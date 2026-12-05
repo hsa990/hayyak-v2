@@ -3,9 +3,20 @@
 > **No Visitor Left Offline.**
 > حيّاك.. جوالك يعمل من أول لحظة
 
-Team SYNTRA · Telethon 2026 · Track: Customer Service Facilitation · Challenge 2.3 — SIM Support for Visitors
+Team SYNTRA · Telethon 2026 · Track: Facilitating Customer Service · Challenge 2.3 — SIM Support for Visitors
 
 **Challenge question:** *How might we help visitors of any language get, activate, and manage a SIM easily, and resolve issues quickly throughout their stay?*
+
+---
+
+## Official submission (as entered in the hackathon form)
+
+**Idea title:** Hayyak: No Visitor Left Offline
+**Track:** Facilitating Customer Service
+
+**Problem:** Every year, millions of pilgrims and tourists arrive in Saudi Arabia (19.5M pilgrims and Umrah performers and 29.3M international tourists in 2025). Many struggle to choose, activate and manage a local SIM. Support is mostly in Arabic or English, activation requires registration steps they don't understand, and when something fails they have no internet to ask for help. Elderly pilgrims and large Hajj/Umrah groups are hit hardest.
+
+**SYNTRA Solution:** Hayyak is a multilingual AI support layer that works on top of telecom operators' systems. Visitors get help in their own language through WhatsApp or a toll-free voice call that needs no internet: compatibility checks, guided activation, diagnosis of common failures, and plan recommendations based on their itinerary. A host dashboard lets Hajj/Umrah campaigns and families buy SIMs for their guests and see each line's status (with the visitor's consent), so they can recharge or reach out before the visitor even complains. Operators get lower support costs and a new bulk-sales channel. No visitor is left offline.
 
 ---
 
