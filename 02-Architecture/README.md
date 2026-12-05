@@ -32,7 +32,18 @@ Everything technical the whole team must agree on. Also the guide for every Clau
               Demo controls (06): reset · trigger events
 ```
 
-## Principles
+## Quality principles (أولوياتنا في البناء)
+These come before adding more features or more languages.
+
+| Principle | What it means in practice |
+|---|---|
+| **Quality over quantity** (الجودة أهم من العدد) | Every language and feature we announce is tested end to end. A language not tested with real sentences is not announced. |
+| **Accuracy** (الدقة) | Diagnosis is based on the line's real status from the operator simulator, never a guess. No invented prices or numbers. |
+| **Works without internet** (بدون إنترنت) | The demo never depends on the internet: rules and ready replies cover the core languages; the LLM only improves free text. Fonts and assets bundled locally. |
+| **Reliability** (الاعتمادية) | The full scenario runs twice in a row without errors; one-click reset; backup video ready; no crash if the LLM or network fails. |
+| **Simple design and use** (سهولة التصميم والاستخدام) | One clear action per screen; large readable text; Arabic RTL for hosts; a visitor or a supervisor understands it without explanation. |
+
+## Design principles
 1. **One source of truth**: the store. Agent and dashboard read the same line, so a top-up in chat clears the dashboard alert instantly.
 2. **AI decides, tools act**: the agent chooses a diagnosis; only the operator simulator changes a line.
 3. **Refresh by polling** every 2 seconds (no websockets).

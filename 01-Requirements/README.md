@@ -27,9 +27,12 @@ Millions of pilgrims and tourists arrive every year (19.5M foreign pilgrims and 
 ## Out of scope (mention in the pitch as roadmap only)
 - Real operator integration · real WhatsApp Business API · real payments · user accounts/login · USSD
 
-## Non-functional
-- Demo runs end to end twice in a row without errors
-- Dashboard reflects any change within 2 seconds
+## Non-functional (see Quality principles in `02-Architecture`)
+- **Quality over quantity:** every announced language is tested with real sentences (at least 2 per language) before judging
+- **Offline-first:** the core demo (Indonesian, Urdu, English, Arabic) works with no internet and no LLM key; fonts and assets bundled locally
+- **Accuracy:** answers rely on the line's real status, never guesses
+- **Reliability:** demo runs end to end twice in a row without errors; dashboard reflects any change within 2 seconds
+- **Simple to use:** clear screens, large text, no explanation needed
 - All data fictional; no real personal data anywhere
 
 ## Timeline

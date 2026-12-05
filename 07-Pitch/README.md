@@ -1,5 +1,20 @@
 # 07 · Pitch — owner: Riyadh
 
+## Focus split in the pitch (توزيع التركيز)
+*A strategic split for the presentation, not an official judging criterion.*
+
+| Focus | Share | ≈ in a 5-min pitch | What goes in it |
+|---|---|---|---|
+| **Smart & proactive customer service** (خدمة العملاء الذكية والاستباقية) | **70%** | ~3.5 min | Visitor chat in their language, diagnosis, support without internet, host dashboard alerts and fix-before-complaint (most of the live demo) |
+| **Connection prep & activation** (تجهيز الاتصال والتفعيل) | **20%** | ~1 min | Plan ready before travel, activation on arrival (live if the pre-arrival screen is built, otherwise one slide + story line) |
+| **Group management & integration** (إدارة الحملات والتكامل) | **10%** | ~30 s | Operator partnership, integration levels, business model |
+
+Why 70% on customer service: our track is **Facilitating Customer Service**, so judges score this axis first.
+
+## What we stress on stage
+Quality over quantity · accuracy · works without internet · reliability · simple design and use.
+Say the number of languages only if every one of them was tested.
+
 ## Slides (≈8)
 1. **Hook**: "The visitor who needs help has no internet to ask for it."
 2. **Problem + numbers**: 19.5M foreign pilgrims & Umrah performers and 29.3M international tourists (2025); language, registration, no-internet trap; groups can't see their pilgrims' lines
