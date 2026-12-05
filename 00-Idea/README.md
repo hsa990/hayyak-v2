@@ -97,7 +97,40 @@ The visitor pays nothing. The **operator** pays 2–4 SAR per visitor line serve
 
 ---
 
-## 4. Target scope (hackathon MVP)
+## 4. The three pillars of Hayyak (المحاور الثلاثة)
+
+### Pillar 1 — Technical integration with telecom operators (التكامل التقني)
+Real integration is **not required during the hackathon**: we build a prototype that simulates it with mock APIs and fictional data.
+After the hackathon, we target a partnership with an operator to connect Hayyak to its systems and apps and give the visitor one unified experience.
+Integration grows in three levels: (1) guidance with no integration · (2) read line status and balance · (3) actions such as top-up and plan activation.
+
+### Pillar 2 — Activation on arrival (التفعيل عند الوصول)
+The plan is prepared before the trip and linked to the visitor's **passport / visa number and flight booking** (border number after entry).
+Hayyak then **detects arrival automatically** using three signals:
+- **Flight data**: the flight has landed.
+- **Network data** (when integrated): the device has attached to the local network.
+- **GPS** (optional, with the visitor's consent): the visitor is within the airport area.
+
+When arrival is confirmed, Hayyak **sends the activation request for the ready plan to the operator** and guides the visitor, in their language, through the operator's identity verification (operator app / Absher / counter).
+**Identity verification and biometrics always stay with the operator**, as required by real-name SIM registration.
+Fallback when GPS is unavailable or declined: flight + network signals, or a one-tap "I've arrived" message from the visitor.
+
+### Pillar 3 — Proving value and reducing human intervention (إثبات القيمة)
+Hayyak uses AI to detect, anticipate and resolve connectivity problems automatically wherever possible, without waiting for a complaint or a support agent.
+Success is measured by:
+- % of issues resolved automatically
+- Reduction in human support requests
+- Reduction in average time to resolve an issue
+- % of issues detected before the visitor noticed them
+
+Measured during the pilot against a control group of visitors who don't use Hayyak.
+
+**In short:** Hayyak prepares the visitor's connection before arrival, activates it on arrival, and manages it intelligently throughout their stay in the Kingdom.
+*حيّاك تجهّز اتصال الزائر قبل وصوله، وتفعّله عند وصوله، وتدير تجربة اتصاله بذكاء طوال إقامته في المملكة.*
+
+---
+
+## 5. Target scope (hackathon MVP)
 
 ### We build and demo live
 - [ ] Visitor chat in **Indonesian, Urdu, English** (+ Arabic) with an Arabic translation under every reply
@@ -122,7 +155,7 @@ The visitor pays nothing. The **operator** pays 2–4 SAR per visitor line serve
 
 ---
 
-## 5. The demo story (summary)
+## 6. The demo story (summary)
 Siti, 62, from Indonesia, lands in Jeddah with Al-Noor Umrah Group and her SIM doesn't work. She writes in Indonesian; Hayyak finds the cause (registration not finished) and guides her, while her supervisor already sees the alert. She registers at the counter, and her line turns green. Days later, Aslam from Pakistan runs out of balance; he asks in Urdu, says "yes", and is topped up. The supervisor fixes another guest before they notice.
 **No visitor left offline.** Full script: [`06-Demo/DEMO_SCENARIO.md`](../06-Demo/DEMO_SCENARIO.md)
 

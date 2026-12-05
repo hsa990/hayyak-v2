@@ -16,7 +16,10 @@
 - [ ] Technical Q&A:
 
 ## Judge Q&A (prepare short answers)
-- Without operator integration, does it work? → 3 integration levels; level 1 works with none
+- Without operator integration, does it work? → 3 integration levels; level 1 works with none; partnership after the hackathon (Pillar 1)
+- Do you activate SIMs without identity checks? → No. Hayyak detects arrival and sends the activation request; identity verification stays with the operator (Pillar 2)
+- Isn't GPS a privacy issue? → Optional, consent-based; flight + network signals work without it
+- How do you prove value? → auto-resolved %, fewer human tickets, faster resolution, issues caught before the visitor notices, vs a control group (Pillar 3)
 - Voice/USSD infrastructure? → cloud telephony toll-free number; USSD later via the operator's own gateway
 - Biometrics/identity? → operator only; Hayyak guides, never collects
 - Visitor refuses consent? → full self-service still works; host just sees "no consent"
