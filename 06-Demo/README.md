@@ -1,4 +1,4 @@
-# 06 · Demo — owner: Khalid
+# 06 · Demo — owner: Khalid (language QA file: Yasser)
 
 Everything that makes the live demo reliable: data, script, controls, tests, backup.
 
@@ -54,6 +54,9 @@ End-to-end tests that mirror the live demo. Run before every merge: `python -m p
 - [ ] Full scenario twice in a row in split view, no errors
 - [ ] Works with Wi-Fi off for the LLM (rules only)
 
+
+## C2. Language QA
+Yasser tests every language in [`LANGUAGE_QA.md`](LANGUAGE_QA.md). Use the ✅ languages in the scenario and the tests.
 
 ## D. Live scenario
 Write and maintain [`DEMO_SCENARIO.md`](DEMO_SCENARIO.md) (Riyadh approves).

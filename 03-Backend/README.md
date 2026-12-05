@@ -1,4 +1,6 @@
-# 03 · Backend — owner: Hisham
+# 03 · Backend — owner: Obai (backend lead)
+
+> The frontend (Hisham) consumes this API exactly as written in `02-Architecture/API_CONTRACTS.md`. Agree on any change with Hisham first.
 
 API server, shared data store, operator simulator and host API.
 

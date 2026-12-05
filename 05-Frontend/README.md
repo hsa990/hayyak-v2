@@ -1,8 +1,8 @@
 # 05 · Frontend
 
-One Vite app with four tabs. Each page has its own owner.
+One Vite app with four tabs. **Owner: Hisham (frontend lead)**, except the presenter panel (Khalid).
 
-## A. Setup & app shell — Hisham (setup) · Riyadh (shell)
+## A. Setup & app shell — Hisham
 - [ ] Vite + React + TypeScript project in this folder (`npm create vite@latest . -- --template react-ts`)
 - [ ] `index.html`: `lang="ar" dir="rtl"`, fonts: Noto Kufi Arabic (titles), IBM Plex Sans Arabic (text)
 - [ ] App shell with tabs: **العرض المزدوج** (split) · **لوحة المستضيف** · **الزائر** · **تحكم العرض**
@@ -61,7 +61,7 @@ The campaign supervisor's view of all 200 guest lines. Arabic, RTL.
 - [ ] Looks clean at 1440px wide in split view
 
 
-## D. Visitor chat (`src/pages/visitor/`) — Obai
+## D. Visitor chat (`src/pages/visitor/`) — Hisham (talks to Obai's `/agent/chat`)
 A WhatsApp-style phone that talks to `POST /agent/chat`.
 
 ### Build

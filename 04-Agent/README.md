@@ -30,6 +30,10 @@ Pipeline: **detect language → detect intent → read line from operator mock �
 ## Safety rules
 - Never invent prices; never act without explicit yes; never ask for passport photos or biometrics.
 
+## Language quality loop
+- Yasser tests every language with real sentences and logs results in `06-Demo/LANGUAGE_QA.md`.
+- Weak or wrong replies come to you as Issues; fix them before adding new languages.
+
 ## Done when
 - [ ] Siti (Indonesian) → registration guidance; after activation → congratulations
 - [ ] Aslam (Urdu) → top-up offer → "جی" → balance updated
@@ -38,5 +42,5 @@ Pipeline: **detect language → detect intent → read line from operator mock �
 
 ## Where the code lives
 - `04-Agent/agent/`: `language.py`, `intents.py`, `diagnosis.py`, `templates.py`, `llm.py`, `router.py`
-- The backend imports `agent.router` and mounts it (Hisham wires it in `03-Backend/app/main.py`).
+- The backend imports `agent.router` and mounts it (Obai wires it in `03-Backend/app/main.py`).
 - Read and change lines **only** through the operator simulator functions from `03-Backend`.

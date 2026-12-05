@@ -2,14 +2,14 @@
 
 Rules for every Claude Code session on this repo. **Read this file fully before doing anything.**
 
-> **Four Claude sessions work on this repo at the same time**, one per teammate (Riyadh, Hisham, Obai, Khalid).
-> Your job is to build your teammate's part **without duplicating, overwriting or contradicting** the other three.
+> **Five Claude sessions work on this repo at the same time**, one per teammate (Riyadh, Hisham, Obai, Khalid, Yasser).
+> Your job is to build your teammate's part **without duplicating, overwriting or contradicting** the other four.
 
 ---
 
 ## 1. Start of every session (do this in order)
 
-1. **Ask who you are working for** if the user hasn't said: Riyadh, Hisham, Obai or Khalid.
+1. **Ask who you are working for** if the user hasn't said: Riyadh, Hisham, Obai, Khalid or Yasser.
 2. **Read the context:** `00-Idea/README.md` → `00-Roles/README.md` → `02-Architecture/README.md` → `02-Architecture/API_CONTRACTS.md` → the README of every folder your teammate owns.
 3. **Sync with the team's latest work:**
    ```bash
@@ -28,10 +28,11 @@ Rules for every Claude Code session on this repo. **Read this file fully before 
 ### Ownership (who may edit what)
 | Path | Owner |
 |---|---|
-| `00-Idea`, `00-Roles`, `01-Requirements`, `02-Architecture`, `07-Pitch`, `CLAUDE.md` | Riyadh |
-| `03-Backend` (incl. `requirements.txt`), frontend setup (`package.json`, config), `05-Frontend/src/pages/host` | Hisham |
-| `04-Agent`, `05-Frontend/src/pages/visitor` | Obai |
-| `06-Demo`, `08-Brand`, `05-Frontend/src/pages/demo` | Khalid |
+| `00-Idea`, `00-Roles`, `01-Requirements`, `02-Architecture`, `CLAUDE.md` | Riyadh |
+| `03-Backend` (incl. `requirements.txt`), `04-Agent` | Obai — backend lead |
+| `05-Frontend` (incl. `package.json`, config, app shell, host dashboard, visitor chat) | Hisham — frontend lead |
+| `06-Demo`, `08-Brand`, `05-Frontend/src/pages/demo` (presenter panel) | Khalid |
+| `07-Pitch`, `06-Demo/LANGUAGE_QA.md` | Yasser |
 | **Shared** (PR + Riyadh approval): `02-Architecture/API_CONTRACTS.md`, `05-Frontend/src/shared/`, backend entry point (`03-Backend/app/main.py`) | all |
 
 - **Edit only your teammate's folders.** Never edit, move, rename or reformat another owner's files, even to "fix" them.
@@ -44,8 +45,8 @@ Rules for every Claude Code session on this repo. **Read this file fully before 
 - Shared constants (status names, group id `alnoor`, persona numbers) come from the contracts, not from new definitions.
 
 ### Avoid conflicts
-- **`API_CONTRACTS.md` is the agreement between all four sessions.** Build exactly to it. To change a shape: propose it in a PR that updates the contract **and** tag the affected owners. Never change a shape silently.
-- **Dependencies:** don't add packages to `requirements.txt` or `package.json` yourself unless you are Hisham's session. Ask in an Issue/PR; one owner keeps these files consistent.
+- **`API_CONTRACTS.md` is the agreement between all five sessions** (above all between Obai's backend and Hisham's frontend). Build exactly to it. To change a shape: propose it in a PR that updates the contract **and** tag the affected owners. Never change a shape silently.
+- **Dependencies:** only Obai's session edits `requirements.txt`; only Hisham's session edits `package.json`. Others ask in an Issue/PR.
 - **Pull `main` often** (at least before each PR) and rebase your branch: `git pull --rebase origin main`.
 - **Small PRs, merged often.** A PR should do one thing and be reviewable in a few minutes.
 - If a merge conflict touches another owner's file, **stop and ask the user**; don't resolve it by guessing.
@@ -54,6 +55,11 @@ Rules for every Claude Code session on this repo. **Read this file fully before 
 - **PR description** (always): what changed · what the other teammates need to know · any contract change · how to test.
 - **Tick the checklist** items you completed in your folder's README in the same PR.
 - New TODOs that affect someone else → an Issue, not a comment buried in code.
+
+### Yasser's session (pitch, language QA, evidence)
+- Works in `07-Pitch` and `06-Demo/LANGUAGE_QA.md` only; never edits code.
+- Tests languages against the running app and reports weak replies to Obai as Issues.
+- Only languages marked ✅ in `LANGUAGE_QA.md` may appear in the pitch.
 
 ## 3. General rules
 

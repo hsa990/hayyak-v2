@@ -1,4 +1,12 @@
-# 07 · Pitch — owner: Riyadh
+# 07 · Pitch — owner: Yasser · story & delivery: Riyadh
+
+## Yasser's tasks
+- [ ] **Slides & design**: build the 8 slides in the Hayyak identity (`08-Brand`), with real app screenshots
+- [ ] **Evidence**: collect proof from the real world in [`EVIDENCE.md`](EVIDENCE.md) (campaign letter of interest, visitor quotes, verified numbers)
+- [ ] **Language QA**: test every language in [`../06-Demo/LANGUAGE_QA.md`](../06-Demo/LANGUAGE_QA.md); only ✅ languages go on the slides
+- [ ] Keep [`JUDGE_QA.md`](JUDGE_QA.md) up to date with new questions from mentors
+- [ ] Riyadh approves the final deck by Dec 8, noon
+
 
 ## Focus split in the pitch (توزيع التركيز)
 *A strategic split for the presentation, not an official judging criterion.*
@@ -26,9 +34,10 @@ Say the number of languages only if every one of them was tested.
 8. **Close**: "No visitor left offline."
 
 ## Roles on stage
-- [ ] Speaker(s):
+- [ ] Speaker: Riyadh
+- [ ] Slides: Yasser
 - [ ] Demo driver:
-- [ ] Technical Q&A:
+- [ ] Technical Q&A: Obai (backend/AI) · Hisham (frontend)
 
 ## Judge Q&A
 Full list of expected questions with short answers, grouped by topic and assigned to team members: [`JUDGE_QA.md`](JUDGE_QA.md)

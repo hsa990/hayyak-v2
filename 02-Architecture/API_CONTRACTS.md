@@ -3,7 +3,7 @@
 Base URL: `http://localhost:8000`. JSON everywhere. Changing a shape = PR + update this file (shared file: Riyadh approves).
 Line status values: `active` · `low_balance` · `not_activated` · `suspended` (host view adds `no_consent`).
 
-## 1. Operator mock (owner: Hisham)
+## 1. Operator mock (owner: Obai)
 Stands in for the partner operator's B2B API. Replaced by a real client after a partnership.
 
 | Method | Path | Body | Returns |
@@ -13,7 +13,7 @@ Stands in for the partner operator's B2B API. Replaced by a real client after a 
 | POST | `/operator/lines/{msisdn}/activate` | — | same as above; simulates the operator finishing registration |
 | POST | `/operator/sims/bulk-order` | `{group_id, count, plan}` | `{order_id, status, ...}` |
 
-## 2. Host dashboard (owner: Hisham)
+## 2. Host dashboard API (owner: Obai · screen: Hisham)
 | Method | Path | Returns |
 |---|---|---|
 | GET | `/host/groups/{group_id}/summary` | `{group, total, counts: {active, low_balance, not_activated, suspended, no_consent}}` |
@@ -23,7 +23,7 @@ Stands in for the partner operator's B2B API. Replaced by a real client after a 
 
 Demo group id: `alnoor`.
 
-## 3. Visitor agent (owner: Obai)
+## 3. Visitor agent (owner: Obai · chat screen: Hisham)
 `POST /agent/chat`
 ```json
 { "session_id": "uuid", "msisdn": "0590000001", "message": "Kartu SIM saya tidak bisa dipakai" }

@@ -75,7 +75,7 @@ Full request/response shapes: [`API_CONTRACTS.md`](API_CONTRACTS.md). Change a s
 - Merge to `main` at least once per session; `main` is always demo-ready.
 
 ## Instructions for Claude Code sessions
-See [`CLAUDE.md`](../CLAUDE.md) at the repo root: start/end rituals, ownership, and how the four parallel Claude sessions avoid duplication and conflicts.
+See [`CLAUDE.md`](../CLAUDE.md) at the repo root: start/end rituals, ownership, and how the five parallel Claude sessions avoid duplication and conflicts.
 
 ## Run (once filled)
 ```bash
