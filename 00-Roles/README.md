@@ -6,7 +6,7 @@
 | **Riyadh Barnawi** | Team Leader · Product & Business | Scope and priorities, requirements, architecture docs, pitch, final say on product decisions |
 | **Hisham Albaiti** | Full-Stack · Host Dashboard & Integration | Backend (`03-Backend`), host dashboard screen, frontend setup, **merges to `main`** |
 | **Obai Merdad** | Full-Stack · AI & Visitor Channels | AI agent (`04-Agent`), visitor chat screen, languages, voice (stretch) |
-| **Khalid Baroud** | QA · Live Demo | Demo data, scenario, demo controls, tests, backup video (`06-Demo`) |
+| **Khalid Baroud** | QA · Live Demo · Brand | Demo data, scenario, demo controls, tests, backup video (`06-Demo`), final logo & brand files (`08-Brand`) |
 
 ## Folder ownership
 Edit only what you own. Anything else goes through a Pull Request reviewed by its owner.
@@ -18,7 +18,7 @@ Edit only what you own. Anything else goes through a Pull Request reviewed by it
 | `04-Agent` | Obai |
 | `05-Frontend/host` · `05-Frontend/visitor` · `05-Frontend/demo-panel` | Hisham · Obai · Khalid |
 | `05-Frontend/shared`, `02-Architecture/API_CONTRACTS.md` | **Shared**: PR + Riyadh approval |
-| `06-Demo` | Khalid |
+| `06-Demo`, `08-Brand` | Khalid |
 
 ## Decision rules
 - **Product / scope / priority** → Riyadh decides.

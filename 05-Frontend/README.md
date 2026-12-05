@@ -25,7 +25,7 @@ One Vite app with four tabs. Each page has its own owner.
 - [ ] Polling hook: refresh every 2 seconds
 
 ### theme
-Identity tokens (from the brand):
+Identity tokens — source of truth is `08-Brand/README.md` (logo files from `08-Brand/final/` only):
 | Token | Value | Use |
 |---|---|---|
 | ink | `#0B2E1E` | header, dark text |
@@ -33,9 +33,13 @@ Identity tokens (from the brand):
 | gold | `#C9A227` | accents, active tab |
 | sand | `#F7F1E6` | page background |
 | line | `#E4DCCB` | borders |
-| red | `#B42318` | not activated / suspended |
-| amber | `#8A5A00` | low balance |
-- [ ] Status badges: green (active), amber (low balance), red (not activated/suspended), grey (no consent)
+| status-active | `#1F7A4D` | يعمل |
+| status-low | `#F2B33D` | رصيد منخفض |
+| status-inactive | `#C2410C` | غير مفعّل |
+| status-suspended | `#9F1D1D` | موقوف |
+| status-off | `#5E6470` | الجوال مغلق |
+- [ ] Status badges use the status colors above, always with a text label (color-blind friendly); grey for no consent
+- [ ] Logo: from `08-Brand/final/`; until then, the word "حيّاك" in Noto Kufi Arabic
 
 
 ## C. Host dashboard (`src/pages/host/`) — Hisham

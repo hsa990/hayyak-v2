@@ -17,6 +17,7 @@ Team SYNTRA · Telethon 2026 · Challenge 2.3 (SIM Support for Visitors).
 | 05 | [`05-Frontend`](05-Frontend) | Host dashboard, visitor chat, presenter panel, theme | Hisham · Obai · Khalid |
 | 06 | [`06-Demo`](06-Demo) | Demo data, live scenario, demo controls, tests, backup video | Khalid |
 | 07 | [`07-Pitch`](07-Pitch) | Slides, script, stage roles, judge Q&A | Riyadh |
+| 08 | [`08-Brand`](08-Brand) | Logo, icon, colors, fonts (drafts in `references/`, final in `final/`) | Khalid |
 
 ## Key dates
 - **Sun Dec 6**, 4:00–9:30 PM — build session 1
