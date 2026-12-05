@@ -8,6 +8,7 @@ Team SYNTRA · Telethon 2026 · Challenge 2.3 (SIM Support for Visitors).
 ## Read in this order
 | # | Folder | What it covers | Owner |
 |---|---|---|---|
+| 00 | [`00-Idea`](00-Idea) | **Start here:** the idea, problem, solution, target scope | Riyadh |
 | 00 | [`00-Roles`](00-Roles) | Team, responsibilities, folder ownership, decision rules | Riyadh |
 | 01 | [`01-Requirements`](01-Requirements) | Problem, MVP scope, must-haves, out of scope, timeline | Riyadh |
 | 02 | [`02-Architecture`](02-Architecture) | Stack, system design, API contracts, coding & Git rules | Riyadh (shared) |
