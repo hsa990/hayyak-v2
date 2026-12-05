@@ -59,4 +59,4 @@ Serves the campaign supervisor's dashboard. Contract: `02-Architecture/API_CONTR
 
 
 ## D. Wiring
-- [ ] Include the agent router from `04-Agent` and the demo router from `06-Demo` in `app/main.py`
+- [ ] Include the agent router from `04-Agent` (Riyadh) and the demo control router (yours, spec in `06-Demo/README.md` §B) in `app/main.py`

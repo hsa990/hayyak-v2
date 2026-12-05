@@ -1,4 +1,4 @@
-# 06 · Demo — owner: Khalid (language QA file: Yasser)
+# 06 · Demo — owner: Khalid (language QA file: Yasser · demo control endpoints: Obai)
 
 Everything that makes the live demo reliable: data, script, controls, tests, backup.
 
@@ -24,7 +24,7 @@ Fictional data only. No real names linked to real numbers; numbers use the fake 
 - [ ] A small generator script so the file can be regenerated identically (fixed random seed)
 
 
-## B. Demo control endpoints (`api/`, mounted by the backend)
+## B. Demo control endpoints — built by Obai in `03-Backend`, spec owned by Khalid
 Let the presenter trigger story events on cue. Contract: `02-Architecture/API_CONTRACTS.md` §4.
 
 - [ ] `POST /demo/reset` → reload seed data and clear chat sessions
@@ -62,5 +62,6 @@ Yasser tests every language in [`LANGUAGE_QA.md`](LANGUAGE_QA.md). Use the ✅ l
 Write and maintain [`DEMO_SCENARIO.md`](DEMO_SCENARIO.md) (Riyadh approves).
 
 ## E. Backup video
+Owner: **Yasser** (Khalid drives the demo during the recording).
 - [ ] Rough recording at the end of session 2 (Dec 7)
 - [ ] Final recording on Dec 8 morning, full scenario, under 3 minutes, saved on the demo laptop desktop

@@ -23,7 +23,7 @@ Stands in for the partner operator's B2B API. Replaced by a real client after a 
 
 Demo group id: `alnoor`.
 
-## 3. Visitor agent (owner: Obai · chat screen: Hisham)
+## 3. Visitor agent (owner: Riyadh · chat screen: Hisham)
 `POST /agent/chat`
 ```json
 { "session_id": "uuid", "msisdn": "0590000001", "message": "Kartu SIM saya tidak bisa dipakai" }
@@ -40,7 +40,7 @@ Response:
 Diagnoses: `greeting, registration_pending, activated_ok, balance_offer, balance_ok, topup_done, apn, suspended, plan, declined, unknown`.
 `POST /agent/sessions/reset` clears chat memory.
 
-## 4. Demo controls (owner: Khalid)
+## 4. Demo controls (owner: Obai · presenter panel: Khalid)
 | Method | Path | Body |
 |---|---|---|
 | POST | `/demo/reset` | — (reloads seed data, clears sessions) |

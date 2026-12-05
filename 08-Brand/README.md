@@ -1,4 +1,4 @@
-# 08 · Brand — owner: Khalid
+# 08 · Brand — owner: Yasser
 
 > ⚠️ **`references/` = drafts for inspiration only. The app and the pitch use files from `final/` only.**
 > Until `final/` is filled, the frontend writes "حيّاك" as text in Noto Kufi Arabic instead of using an image.
@@ -7,11 +7,11 @@
 | Folder | Content | Status |
 |---|---|---|
 | `references/` | `Hayyak-Brand-Book-draft-v1.pdf` — first brand book draft (12 pages) | Draft · inspiration |
-| `final/` | Final logo, icon and exports | **Empty — Khalid fills it** |
+| `final/` | Final logo, icon and exports | **Empty — Yasser fills it** |
 
 Source design files (Figma / AI / PSD) stay outside the repo. Link: ______
 
-## Khalid's task
+## Yasser's task
 1. Review the draft brand book in `references/` and pick the direction to finalize (see "Directions" below).
 2. Produce the final logo and export to `final/`:
    - [ ] `logo-primary.svg` (on dark green — the approved version) + `logo-primary.png` (1000 px wide)

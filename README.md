@@ -15,11 +15,11 @@ Team SYNTRA · Telethon 2026 · Challenge 2.3 (SIM Support for Visitors).
 | 01 | [`01-Requirements`](01-Requirements) | Problem, MVP scope, must-haves, out of scope, timeline | Riyadh |
 | 02 | [`02-Architecture`](02-Architecture) | Stack, system design, API contracts, coding & Git rules | Riyadh (shared) |
 | 03 | [`03-Backend`](03-Backend) | API server, data store, operator simulator, host API | Obai |
-| 04 | [`04-Agent`](04-Agent) | AI visitor assistant: language, intents, diagnosis, replies | Obai |
+| 04 | [`04-Agent`](04-Agent) | AI visitor assistant: language, intents, diagnosis, replies | Riyadh |
 | 05 | [`05-Frontend`](05-Frontend) | Host dashboard, visitor chat, presenter panel, theme | Hisham (presenter panel: Khalid) |
-| 06 | [`06-Demo`](06-Demo) | Demo data, live scenario, demo controls, tests, backup video · language QA (Yasser) | Khalid · Yasser |
+| 06 | [`06-Demo`](06-Demo) | Demo data, live scenario, presenter controls, tests · language QA (Yasser) | Khalid · Yasser |
 | 07 | [`07-Pitch`](07-Pitch) | Slides & design, script, evidence, judge Q&A | Yasser · Riyadh |
-| 08 | [`08-Brand`](08-Brand) | Logo, icon, colors, fonts (drafts in `references/`, final in `final/`) | Khalid |
+| 08 | [`08-Brand`](08-Brand) | Logo, icon, colors, fonts (drafts in `references/`, final in `final/`) | Yasser |
 
 ## Key dates
 - **Sun Dec 6**, 4:00–9:30 PM — build session 1
