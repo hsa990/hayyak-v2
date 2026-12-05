@@ -1,0 +1,41 @@
+# 01 · Requirements
+
+## Challenge
+Telethon 2026 · Challenge 2.3 — *How might we help visitors of any language get, activate, and manage a SIM easily, and resolve issues quickly throughout their stay?*
+
+## Problem (one paragraph)
+Millions of pilgrims and tourists arrive every year (19.5M foreign pilgrims and Umrah performers and 29.3M international tourists in 2025). Many cannot activate or manage a local SIM: support speaks Arabic or English, registration steps are unclear, and when the SIM fails they have **no internet to ask for help**. Hajj/Umrah groups responsible for hundreds of pilgrims cannot see whose line works until someone complains or gets lost.
+
+## Solution
+**Hayyak**: one AI engine, two pillars.
+1. **Visitor** — chat in the visitor's own language that diagnoses SIM problems and fixes them (with the visitor's explicit yes).
+2. **Host** — a dashboard for groups: every guest line's status, alerts, one-tap top-up.
+
+## MVP scope (must have for the demo)
+- [ ] Visitor chat in **Indonesian, Urdu, English** (+ Arabic), with an Arabic translation under each reply
+- [ ] Diagnosis of **5 faults**: registration pending · zero/low balance · data settings · suspended line · plan choice
+- [ ] Host dashboard for **200 fictional lines**: KPIs, alerts, table, search, top-up button
+- [ ] Simulated operator API (status, top-up, activation)
+- [ ] Split view: visitor phone beside the dashboard
+- [ ] Presenter controls to trigger story events
+- [ ] Privacy: lines without visitor consent hide balance and usage
+- [ ] Works with **no LLM key** and survives weak internet
+
+## Stretch (only after the scenario is stable)
+- Voice call simulation · more languages (Bengali, Turkish) · bulk SIM order screen
+
+## Out of scope (mention in the pitch as roadmap only)
+- Real operator integration · real WhatsApp Business API · real payments · user accounts/login · USSD
+
+## Non-functional
+- Demo runs end to end twice in a row without errors
+- Dashboard reflects any change within 2 seconds
+- All data fictional; no real personal data anywhere
+
+## Timeline
+| When | Milestone |
+|---|---|
+| Dec 5 (tonight) | Repo ready, everyone runs an empty app, scenario drafted |
+| Dec 6, 9:00 PM | First merge: chat answers Siti, dashboard lists 200 lines |
+| Dec 7, 9:00 PM | **Feature freeze**: full scenario works |
+| Dec 8, before 4 PM | Backup video, final slides, two rehearsals |
