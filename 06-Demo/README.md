@@ -1,4 +1,4 @@
-# 06 · Demo — owner: Khalid (language QA file: Yasser · demo control endpoints: Obai)
+# 06 · Demo — owner: Khalid (scenario: Riyadh · language QA: Yasser · demo control endpoints: Obai)
 
 Everything that makes the live demo reliable: data, script, controls, tests, backup.
 
@@ -58,8 +58,8 @@ End-to-end tests that mirror the live demo. Run before every merge: `python -m p
 ## C2. Language QA
 Yasser tests every language in [`LANGUAGE_QA.md`](LANGUAGE_QA.md). Use the ✅ languages in the scenario and the tests.
 
-## D. Live scenario
-Write and maintain [`DEMO_SCENARIO.md`](DEMO_SCENARIO.md) (Riyadh approves).
+## D. Live scenario — Riyadh
+Riyadh writes and maintains [`DEMO_SCENARIO.md`](DEMO_SCENARIO.md) and runs the full scenario after each merge (acceptance testing). Khalid's automated tests mirror it.
 
 ## E. Backup video
 Owner: **Yasser** (Khalid drives the demo during the recording).

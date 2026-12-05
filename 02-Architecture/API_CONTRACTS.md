@@ -23,7 +23,7 @@ Stands in for the partner operator's B2B API. Replaced by a real client after a 
 
 Demo group id: `alnoor`.
 
-## 3. Visitor agent (owner: Riyadh · chat screen: Hisham)
+## 3. Visitor agent (owner: Khalid · chat screen: Hisham)
 `POST /agent/chat`
 ```json
 { "session_id": "uuid", "msisdn": "0590000001", "message": "Kartu SIM saya tidak bisa dipakai" }

@@ -28,10 +28,10 @@ Rules for every Claude Code session on this repo. **Read this file fully before 
 ### Ownership (who may edit what)
 | Path | Owner |
 |---|---|
-| `00-Idea`, `00-Roles`, `01-Requirements`, `02-Architecture`, `CLAUDE.md`, `04-Agent` | Riyadh — lead + AI agent |
+| `00-Idea`, `00-Roles`, `01-Requirements`, `02-Architecture`, `CLAUDE.md`, `06-Demo/DEMO_SCENARIO.md` | Riyadh — lead & product owner |
 | `03-Backend` (incl. `requirements.txt`, demo control endpoints) | Obai — backend lead |
 | `05-Frontend` (incl. `package.json`, config, app shell, split view, host dashboard, visitor chat) | Hisham — frontend lead |
-| `06-Demo`, `05-Frontend/src/pages/demo` (presenter panel) | Khalid |
+| `04-Agent`, `06-Demo` (data, tests), `05-Frontend/src/pages/demo` (presenter panel) | Khalid — AI agent & demo tooling |
 | `07-Pitch`, `08-Brand`, `06-Demo/LANGUAGE_QA.md` | Yasser |
 | **Shared** (PR + Riyadh approval): `02-Architecture/API_CONTRACTS.md`, `05-Frontend/src/shared/`, backend entry point (`03-Backend/app/main.py`) | all |
 
@@ -56,13 +56,13 @@ Rules for every Claude Code session on this repo. **Read this file fully before 
 - **Tick the checklist** items you completed in your folder's README in the same PR.
 - New TODOs that affect someone else → an Issue, not a comment buried in code.
 
-### Riyadh's session (agent)
+### Khalid's session (agent)
 - `04-Agent` needs a new Python package? Ask Obai (owner of `requirements.txt`).
 - The agent changes lines only through Obai's operator simulator functions; never touch the store directly.
 
 ### Yasser's session (pitch, brand, language QA, evidence)
 - Works in `07-Pitch`, `08-Brand` and `06-Demo/LANGUAGE_QA.md` only; never edits code.
-- Tests languages against the running app and reports weak replies to Riyadh (agent owner) as Issues.
+- Tests languages against the running app and reports weak replies to Khalid (agent owner) as Issues.
 - Only languages marked ✅ in `LANGUAGE_QA.md` may appear in the pitch.
 
 ## 3. General rules

@@ -1,7 +1,7 @@
 # Language QA — owner: Yasser
 
 **Quality over quantity:** a language goes on the slides only when it is ✅ here.
-Test against the running app (visitor chat). Send weak replies to Riyadh (agent owner) as GitHub Issues (`language: <code>` in the title).
+Test against the running app (visitor chat). Send weak replies to Khalid (agent owner) as GitHub Issues (`language: <code>` in the title).
 
 ## How to test each language
 1. At least **2 real sentences** per scenario case: SIM not working · zero balance · no internet · "yes" confirmation.
@@ -19,7 +19,7 @@ Test against the running app (visitor chat). Send weak replies to Riyadh (agent 
 | Bengali | bn | | | | | | ⏳ |
 | Turkish | tr | | | | | | ⏳ |
 
-Legend: ⏳ not tested · ⚠️ issues sent to Riyadh · ✅ approved for the pitch
+Legend: ⏳ not tested · ⚠️ issues sent to Khalid · ✅ approved for the pitch
 
 ## Test sentences
 | Language | Case | Sentence | Expected diagnosis | Result |

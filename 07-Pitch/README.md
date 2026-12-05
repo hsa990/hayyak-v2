@@ -39,7 +39,7 @@ Say the number of languages only if every one of them was tested.
 - [ ] Speaker: Riyadh
 - [ ] Slides: Yasser
 - [ ] Demo driver: Khalid
-- [ ] Technical Q&A: Riyadh (AI) · Obai (backend) · Hisham (frontend)
+- [ ] Technical Q&A: Khalid (AI) · Obai (backend) · Hisham (frontend)
 
 ## Judge Q&A
 Full list of expected questions with short answers, grouped by topic and assigned to team members: [`JUDGE_QA.md`](JUDGE_QA.md)

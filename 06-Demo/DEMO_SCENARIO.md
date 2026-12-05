@@ -1,4 +1,4 @@
-# Live Demo Scenario — owner: Khalid · approved by: Riyadh
+# Live Demo Scenario — owner: Riyadh · demo driver: Khalid
 
 > Fill this in tonight. Every feature we build must serve a row in this table.
 > Target length: under 3 minutes. Screen: split view (visitor phone + host dashboard).
