@@ -22,7 +22,7 @@ Millions of pilgrims and tourists arrive every year (19.5M foreign pilgrims and 
 - [ ] Works with **no LLM key** and survives weak internet
 
 ## Stretch (only after the scenario is stable)
-- Voice call simulation · more languages (Bengali, Turkish) · bulk SIM order screen
+- Pre-arrival screen (plan chosen before the trip, activates on arrival) · Voice call simulation · more languages (Bengali, Turkish) · bulk SIM order screen
 
 ## Out of scope (mention in the pitch as roadmap only)
 - Real operator integration · real WhatsApp Business API · real payments · user accounts/login · USSD

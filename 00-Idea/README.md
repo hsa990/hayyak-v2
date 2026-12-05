@@ -69,9 +69,18 @@ One AI engine, **two pillars**:
 - Fix problems **before the pilgrim complains**
 - Privacy first: visitors consent in their language; no consent → no balance or usage shown
 
-### Why it's different
+### Hayyak's 6 key strengths (أقوى 6 نقاط تميز)
+1. **End-to-end connectivity journey (حل متكامل):** not just selling a SIM. Hayyak covers the whole connectivity journey, from before travel until the visitor leaves the Kingdom.
+2. **Ready before arrival (الاستعداد قبل الوصول):** the plan is prepared up to 15 days before the trip and activated on arrival. *One of the project's strongest differentiators.*
+3. **Breaking the language barrier (حاجز اللغة):** support in many languages, especially for visitors who speak neither Arabic nor English.
+4. **Support without internet (الدعم دون إنترنت):** a voice channel that needs no mobile data, as long as the phone can make calls.
+5. **Group management (إدارة المجموعات):** a dashboard for campaigns and organizers to follow their visitors' connection status, with the visitors' consent.
+6. **Proactive, not reactive (الاستباقية):** Hayyak doesn't wait for the visitor to hit a problem; it monitors connection status and helps detect and fix issues early.
+
+### Comparison
 | | Operator apps | International eSIM | **Hayyak** |
 |---|---|---|---|
+| Ready before arrival | limited | ✓ | **✓ (with a local number)** |
 | Works without internet | ✗ | ✗ | **✓ voice** |
 | Visitor's own language | limited | limited | **✓** |
 | Proactive (fix before complaint) | ✗ | ✗ | **✓** |
@@ -99,6 +108,7 @@ The visitor pays nothing. The **operator** pays 2–4 SAR per visitor line serve
 - [ ] Presenter controls to trigger story events on cue
 
 ### Stretch (only if time remains)
+- **Pre-arrival screen** (strength #2): visitor picks a plan before the trip; the dashboard shows it as "ready, activates on arrival"
 - Voice call simulation · Bengali and Turkish · bulk SIM order screen
 
 ### Out of scope (roadmap in the pitch only)
