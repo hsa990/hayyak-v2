@@ -75,9 +75,7 @@ Full request/response shapes: [`API_CONTRACTS.md`](API_CONTRACTS.md). Change a s
 - Merge to `main` at least once per session; `main` is always demo-ready.
 
 ## Instructions for Claude Code sessions
-- Ask which teammate owns the session, then work only inside their folders (see `00-Roles`).
-- Read the `README.md` of the folder before writing code; tick checklist items you complete.
-- Follow `API_CONTRACTS.md` exactly; propose changes instead of silently changing shapes.
+See [`CLAUDE.md`](../CLAUDE.md) at the repo root: start/end rituals, ownership, and how the four parallel Claude sessions avoid duplication and conflicts.
 
 ## Run (once filled)
 ```bash

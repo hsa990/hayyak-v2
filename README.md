@@ -5,6 +5,8 @@ Team SYNTRA · Telethon 2026 · Challenge 2.3 (SIM Support for Visitors).
 
 > Skeleton repository: folders and instructions only. Each folder's `README.md` says what to build, who owns it, and when it is done.
 
+> Using Claude Code? It reads [`CLAUDE.md`](CLAUDE.md) automatically: the rules for the four parallel sessions.
+
 ## Read in this order
 | # | Folder | What it covers | Owner |
 |---|---|---|---|
