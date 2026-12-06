@@ -11,6 +11,10 @@ Millions of pilgrims and tourists arrive every year (19.5M foreign pilgrims and 
 1. **Visitor** — chat in the visitor's own language that diagnoses SIM problems and fixes them (with the visitor's explicit yes).
 2. **Host** — a dashboard for groups: every guest line's status, alerts, one-tap top-up.
 
+## Languages
+Hayyak supports **15 languages in 3 groups** (shared · Hajj & Umrah · tourism), chosen from Ministry of Hajj & Umrah and Ministry of Tourism data: [`Hayyak-Languages-Plan.pdf`](Hayyak-Languages-Plan.pdf).
+Live demo languages: **Indonesian, Urdu, Turkish, Hindi** (+ Arabic), offline. Only ✅ languages in `06-Demo/LANGUAGE_QA.md` are announced.
+
 ## MVP scope (must have for the demo)
 - [ ] Visitor chat in **Indonesian, Urdu, English** (+ Arabic), with an Arabic translation under each reply
 - [ ] Diagnosis of **5 faults**: registration pending · zero/low balance · data settings · suspended line · plan choice
