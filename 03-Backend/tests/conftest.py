@@ -9,22 +9,24 @@ if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))
 
 
-def _agent_down(request):
+def _llm_down(request):
     import httpx
 
     raise httpx.ConnectError("connection refused", request=request)
 
 
 @pytest.fixture(autouse=True)
-def no_real_agent():
-    """Never reach a real agent service on 8001 from the tests; default to 'agent is down'."""
+def no_real_llm():
+    """Never reach a real Ollama from the tests; default to 'LLM is down'."""
     import httpx
 
-    from app import agent_proxy
+    from app import llm_health
 
-    agent_proxy._transport = httpx.MockTransport(_agent_down)
+    llm_health._transport = httpx.MockTransport(_llm_down)
+    llm_health.clear_cache()
     yield
-    agent_proxy._transport = None
+    llm_health._transport = None
+    llm_health.clear_cache()
 
 
 @pytest.fixture()
