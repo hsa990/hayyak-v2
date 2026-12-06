@@ -41,7 +41,13 @@ In production it is replaced by a client for the partner operator. Contract: `02
 - [x] Wrong cases return clear 404/409 errors (bad amount: 422)
 - [x] `GET /operator/plans`: fictional package catalogue, the only source of prices (Hayyak report pages 5 and 7)
 
-**For Khalid's agent:** import the functions, don't call HTTP: `from app.operator_mock.service import get_line, topup, activate, plans, LineNotFound, InvalidLineState`. Pass `source="agent"` and `channel="whatsapp"|"sms"|"app"` to `topup()` so the event log shows where it came from.
+**For Khalid's agent:** import the functions, don't call HTTP: `from app.operator_mock.service import get_line, topup, activate, plans, LineNotFound, InvalidLineState`. **The agent never calls `topup()` itself.** It creates a pending offer, and the money moves only when the visitor confirms:
+- [x] `create_offer(msisdn, amount_sar, source="agent", channel=...)` → `{offer_id, msisdn, amount_sar, status: "pending", source, channel, created_at, expires_at, confirmed_at}`. One open offer per line (a new one replaces it), expires after 10 minutes. 409 if the line is not activated or suspended.
+- [x] `confirm_offer(offer_id, channel=...)` → `{offer, line}`. Call it only after the visitor's explicit yes: the app's button, or a chat "yes" that the agent detects with code rules, never the LLM. A second confirm returns the same result and charges nothing. Declined, replaced or expired: 409 (`OfferClosed`). Unknown id: `OfferNotFound`.
+- [x] `decline_offer(offer_id)`, `list_offers(msisdn, status=None)`. `/demo/reset` forgets every offer.
+- HTTP for the frontend: `POST /operator/lines/{msisdn}/topup-offers` `{amount_sar, source?, channel?}` · `GET /operator/lines/{msisdn}/topup-offers?status=pending` · `POST /operator/topup-offers/{offer_id}/confirm` `{channel?}` · `POST /operator/topup-offers/{offer_id}/decline` (404 unknown offer).
+- In the chat reply, put the offer in `actions`: `[{"type": "topup_offer", "offer_id": "OF-…", "amount_sar": 30}]` so the app can show the confirm button.
+- The host's top-up (`POST /host/lines/{msisdn}/topup`) doesn't use offers: there the host is the person confirming.
 
 
 ## C. Host API (`app/host/`)

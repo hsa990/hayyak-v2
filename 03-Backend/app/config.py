@@ -21,6 +21,7 @@ MB_PER_SAR = 180             # rule of thumb: 1 SAR is about 180 MB
 STARTER_BALANCE_SAR = 20     # balance given when the operator finishes registration
 STARTER_DATA_MB = STARTER_BALANCE_SAR * MB_PER_SAR
 TOPUP_MAX_SAR = 500
+OFFER_TTL_MINUTES = 10       # a pending top-up offer expires after this
 EVENTS_KEEP = 50
 
 # Phone-off alerts (report page 8): under 3 h nothing, 3-6 h a quiet note, over 6 h an alert
