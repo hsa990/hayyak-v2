@@ -41,7 +41,7 @@ In production it is replaced by a client for the partner operator. Contract: `02
 - [x] Wrong cases return clear 404/409 errors (bad amount: 422)
 - [x] `GET /operator/plans`: fictional package catalogue, the only source of prices (Hayyak report pages 5 and 7)
 
-**For Khalid's agent:** import the functions, don't call HTTP: `from app.operator_mock.service import get_line, topup, activate, plans, LineNotFound, InvalidLineState`. Pass `source="agent"` and `channel="whatsapp"|"sms"|"app"` to `topup()` so the event log shows where it came from.
+**For Khalid's agent:** the agent is a separate service and talks to the backend over HTTP only (it never imports `03-Backend`). Read lines with `GET /operator/lines/{msisdn}` and prices with `GET /operator/plans`. Top up with `POST /operator/lines/{msisdn}/topup` and body `{"amount_sar": 20, "source": "agent", "channel": "whatsapp"|"sms"|"app"}` (`activate` takes the same optional `source` and `channel`), so the event log shows who did it and on which channel. Both fields are optional; without them the event says `operator`.
 
 
 ## C. Host API (`app/host/`)
@@ -66,7 +66,10 @@ Serves the campaign supervisor's dashboard. Contract: `02-Architecture/API_CONTR
 
 
 ## D. Wiring
-- [x] Include the agent router from `04-Agent` (Khalid): `main.py` mounts `04-Agent/agent/router.py` when it imports cleanly; otherwise it logs why and mounts `app/agent_stub.py` (same response shape, diagnosis `unknown`), so the demo always starts. `/health` shows which one is live (`"agent": "04-Agent"` or `"stub"`).
+- [x] Connect Khalid's agent over HTTP (`app/agent_proxy.py`). The agent runs as its own service (default `http://127.0.0.1:8001`). `POST /agent/chat` on 8000 forwards the body (`session_id`, `msisdn`, `message`, `channel`) to the agent's `POST /api/chat`. The reply keeps the contract shape, and `line` is always re-read from the simulator. If the agent is off (about 0.3 s to notice), slower than 15 s, errors, or sends no `reply`, the visitor gets `app/agent_stub.py`'s answer (`"stub": true`, diagnosis `unknown`). A crashed model never takes the dashboard down. `/demo/reset` and `POST /agent/sessions/reset` also call the agent's `POST /api/sessions/reset` (best effort). `/health` shows `"agent": "real"` when something answers at the agent URL, else `"stub"`.
+  - Settings in the root `.env` (all optional): `AGENT_URL`, `AGENT_CHAT_PATH` (default `/api/chat`), `AGENT_RESET_PATH` (default `/api/sessions/reset`), `AGENT_TIMEOUT_S` (default 15).
+  - Field names are mapped in one place, `to_contract()` in `app/agent_proxy.py`. Until Khalid's `api/API.md` is in the repo, the agent should answer with the contract's field names; extra fields pass through.
+  - Run for the demo: the agent on 8001 (Khalid's instructions), then the backend on 8000 as above.
 - [x] `app/privacy.py`: `mask_for_llm(text, names)` hides numbers, e-mails and names before anything goes to an LLM (Hayyak report). Khalid: call it in `llm.py`.
 - [x] `POST /agent/chat` accepts an optional `channel` (`whatsapp` · `sms` · `app`, default `app`): the agent works in these 3 channels.
 - [x] Include the demo control router (yours, spec in `06-Demo/README.md` §B) in `app/main.py`

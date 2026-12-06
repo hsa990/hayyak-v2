@@ -1,8 +1,8 @@
-"""Stand-in /agent/chat so the frontend can talk to the real backend before the agent exists.
+"""Fallback reply for /agent/chat when Khalid's agent service is down, slow or broken.
 
-TODO: replace when Khalid ships 04-Agent/agent/router.py. main.py mounts his router when it
-imports cleanly and falls back to this one otherwise (D10). This stub does NOT diagnose
-anything: it detects the language roughly, reads the line, and answers with diagnosis "unknown".
+app/agent_proxy.py forwards each chat to the agent at AGENT_URL and calls chat() below when
+that fails (D10). This stub does NOT diagnose anything: it detects the language roughly,
+reads the line, and answers with diagnosis "unknown". Its router is no longer mounted.
 """
 from __future__ import annotations
 
