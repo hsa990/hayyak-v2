@@ -7,7 +7,7 @@ API server, shared data store, operator simulator and host API.
 ## A. Setup
 - [x] `requirements.txt`: fastapi, uvicorn, httpx, pytest (+ anthropic, optional), pinned
 - [x] `app/main.py`: FastAPI app, CORS open for `localhost` / `127.0.0.1` on any port (Vite 5173, 5174, Next.js 3000), include the routers
-- [x] `GET /health` → `{ "ok": true, "lines": 200, "seed": ..., "llm": false }`
+- [x] `GET /health` → `{ "ok": true, "lines": 200, "seed": ..., "agent": "real"|"stub", "llm": false, "llm_ms": null, "llm_url": ..., ... }`
 - [x] `app/store.py`: in-memory store loaded from `06-Demo/data/seed_lines.json`
   - functions: `reset()`, `all_lines()`, `get_line(msisdn)`, `update_line(msisdn, **changes)`, `events()`
   - every update stamps `updated_at` and logs an event (keep the last 50)
@@ -41,7 +41,7 @@ In production it is replaced by a client for the partner operator. Contract: `02
 - [x] Wrong cases return clear 404/409 errors (bad amount: 422)
 - [x] `GET /operator/plans`: fictional package catalogue, the only source of prices (Hayyak report pages 5 and 7)
 
-**For Khalid's agent:** the agent is a separate service and talks to the backend over HTTP only (it never imports `03-Backend`). Read lines with `GET /operator/lines/{msisdn}` and prices with `GET /operator/plans`. Top up with `POST /operator/lines/{msisdn}/topup` and body `{"amount_sar": 20, "source": "agent", "channel": "whatsapp"|"sms"|"app"}` (`activate` takes the same optional `source` and `channel`), so the event log shows who did it and on which channel. Both fields are optional; without them the event says `operator`.
+**For Khalid's agent:** import the functions, don't call HTTP: `from app.operator_mock.service import get_line, topup, activate, plans, LineNotFound, InvalidLineState`. Pass `source="agent"` and `channel="whatsapp"|"sms"|"app"` to `topup()` so the event log shows where it came from.
 
 
 ## C. Host API (`app/host/`)
@@ -66,10 +66,9 @@ Serves the campaign supervisor's dashboard. Contract: `02-Architecture/API_CONTR
 
 
 ## D. Wiring
-- [x] Connect Khalid's agent over HTTP (`app/agent_proxy.py`). The agent runs as its own service (default `http://127.0.0.1:8001`). `POST /agent/chat` on 8000 forwards the body (`session_id`, `msisdn`, `message`, `channel`) to the agent's `POST /api/chat`. The reply keeps the contract shape, and `line` is always re-read from the simulator. If the agent is off (about 0.3 s to notice), slower than 15 s, errors, or sends no `reply`, the visitor gets `app/agent_stub.py`'s answer (`"stub": true`, diagnosis `unknown`). A crashed model never takes the dashboard down. `/demo/reset` and `POST /agent/sessions/reset` also call the agent's `POST /api/sessions/reset` (best effort). `/health` shows `"agent": "real"` when something answers at the agent URL, else `"stub"`.
-  - Settings in the root `.env` (all optional): `AGENT_URL`, `AGENT_CHAT_PATH` (default `/api/chat`), `AGENT_RESET_PATH` (default `/api/sessions/reset`), `AGENT_TIMEOUT_S` (default 15).
-  - Field names are mapped in one place, `to_contract()` in `app/agent_proxy.py`. Until Khalid's `api/API.md` is in the repo, the agent should answer with the contract's field names; extra fields pass through.
-  - Run for the demo: the agent on 8001 (Khalid's instructions), then the backend on 8000 as above.
+- [x] Include the agent router from `04-Agent` (Khalid): `main.py` mounts `04-Agent/agent/router.py` when it imports cleanly; otherwise it logs why and mounts `app/agent_stub.py` (same response shape, diagnosis `unknown`), so the demo always starts. `/health` shows which one is live (`"agent": "real"` or `"stub"`). Decided with Khalid on 6 Dec: the agent is mounted in this process (no separate service on 8001). Khalid: export `router` (prefix `/agent`) from `04-Agent/agent/router.py`, keep the package name `agent`, and register your "clear sessions" function with `store.register_reset_hook(fn)`.
+- [x] LLM server address: `HAYYAK_LLM_BASE_URL` in the root `.env` (default `http://localhost:11434`), read in `app/config.py` only. Ollama may run on a second machine with a GPU; nothing else hardcodes `localhost:11434`. The backend never runs a model, never reads Ollama's files and never runs `nvidia-smi` (the demo GPU is shared with the model). Khalid's agent reads the same variable and sets its own timeout on every LLM call.
+- [x] `/health` checks the LLM: it calls `GET {HAYYAK_LLM_BASE_URL}/api/version` (0.3 s connect, 1 s total, cached 3 s) and returns `llm` (reachable), `llm_ms`, `llm_url`, `llm_version` and `llm_error`.
 - [x] `app/privacy.py`: `mask_for_llm(text, names)` hides numbers, e-mails and names before anything goes to an LLM (Hayyak report). Khalid: call it in `llm.py`.
 - [x] `POST /agent/chat` accepts an optional `channel` (`whatsapp` · `sms` · `app`, default `app`): the agent works in these 3 channels.
 - [x] Include the demo control router (yours, spec in `06-Demo/README.md` §B) in `app/main.py`
