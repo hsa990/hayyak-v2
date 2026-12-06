@@ -1,0 +1,51 @@
+"""Hayyak backend entry point. Shared file: changes go through a PR with Riyadh's approval.
+
+Run from 03-Backend:  uvicorn app.main:app --reload --host 127.0.0.1 --port 8000   (docs at /docs)
+"""
+import logging
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from . import config, store
+from .operator_mock import router as operator_router
+from .operator_mock.service import InvalidAmount, InvalidLineState, LineNotFound
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+
+app = FastAPI(title="Hayyak API", version="0.1.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origin_regex=config.CORS_ORIGIN_REGEX,   # D12: localhost / 127.0.0.1 on any port
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.exception_handler(LineNotFound)
+def _not_found(_: Request, exc: LineNotFound):
+    return JSONResponse(status_code=404, content={"detail": f"Unknown line {exc.args[0]}"})
+
+
+@app.exception_handler(InvalidLineState)
+def _bad_state(_: Request, exc: InvalidLineState):
+    return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+
+@app.exception_handler(InvalidAmount)
+def _bad_amount(_: Request, exc: InvalidAmount):
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+
+store.reset()
+
+app.include_router(operator_router.router)
+
+
+@app.get("/health")
+def health():
+    return {"ok": True, "lines": len(store.all_lines()), "seed": store.seed_source,
+            "llm": config.ANTHROPIC_API_KEY is not None}
