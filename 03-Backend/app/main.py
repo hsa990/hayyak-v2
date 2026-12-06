@@ -3,6 +3,7 @@
 Run from 03-Backend:  uvicorn app.main:app --reload --host 127.0.0.1 --port 8000   (docs at /docs)
 """
 import logging
+import sys
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -60,7 +61,29 @@ app.include_router(host_router.router)
 app.include_router(demo_router.router)
 
 
+
+
+def _mount_agent() -> str:
+    """D10: mount Khalid's 04-Agent router if it imports; otherwise the stub, so the demo still starts."""
+    log = logging.getLogger("hayyak.main")
+    if str(config.AGENT_DIR) not in sys.path:
+        sys.path.insert(0, str(config.AGENT_DIR))
+    try:
+        from agent.router import router as agent_router  # 04-Agent/agent/router.py
+    except Exception as exc:  # missing folder or a bug in the agent: never take the demo down
+        log.warning("04-Agent not mounted (%s: %s); using app/agent_stub.py", type(exc).__name__, exc)
+        from .agent_stub import router as stub_router
+
+        app.include_router(stub_router)
+        return "stub"
+    app.include_router(agent_router)
+    return "04-Agent"
+
+
+AGENT_SOURCE = _mount_agent()
+
+
 @app.get("/health")
 def health():
     return {"ok": True, "lines": len(store.all_lines()), "seed": store.seed_source,
-            "llm": config.ANTHROPIC_API_KEY is not None}
+            "agent": AGENT_SOURCE, "llm": config.ANTHROPIC_API_KEY is not None}
