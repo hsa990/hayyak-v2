@@ -66,5 +66,7 @@ Serves the campaign supervisor's dashboard. Contract: `02-Architecture/API_CONTR
 
 
 ## D. Wiring
-- [ ] Include the agent router from `04-Agent` (Khalid)
+- [x] Include the agent router from `04-Agent` (Khalid): `main.py` mounts `04-Agent/agent/router.py` when it imports cleanly; otherwise it logs why and mounts `app/agent_stub.py` (same response shape, diagnosis `unknown`), so the demo always starts. `/health` shows which one is live (`"agent": "04-Agent"` or `"stub"`).
+- [x] `app/privacy.py`: `mask_for_llm(text, names)` hides numbers, e-mails and names before anything goes to an LLM (Hayyak report). Khalid: call it in `llm.py`.
+- [x] `POST /agent/chat` accepts an optional `channel` (`whatsapp` · `sms` · `app`, default `app`): the agent works in these 3 channels.
 - [x] Include the demo control router (yours, spec in `06-Demo/README.md` §B) in `app/main.py`
