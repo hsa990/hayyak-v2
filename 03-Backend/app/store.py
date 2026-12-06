@@ -24,6 +24,7 @@ _lines: dict = {}          # msisdn -> line dict, in seed order
 _events: deque = deque(maxlen=config.EVENTS_KEEP)
 _reset_hooks: list = []
 seed_source = "none"
+_rev = 0                   # increases on every change; breaks timestamp ties
 
 COUNTRY_BY_NATIONALITY = {
     "indonesia": "ID", "pakistan": "PK", "india": "IN", "bangladesh": "BD",
@@ -36,7 +37,7 @@ class LineNotFound(Exception):
 
 
 def now_iso() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
 
 def _load_seed() -> dict:
@@ -66,8 +67,9 @@ def _normalise(raw: dict, index: int, loaded_at: datetime) -> dict:
     line["balance_sar"] = round(float(line.get("balance_sar", 0)), 2)   # D4
     line["data_mb_left"] = int(line.get("data_mb_left", 0))
     hours = float(line.pop("hours_since_seen", 0) or 0)
-    line.setdefault("last_seen_at", (loaded_at - timedelta(hours=hours)).replace(microsecond=0).isoformat())
-    line["updated_at"] = loaded_at.replace(microsecond=0).isoformat()
+    line.setdefault("last_seen_at", (loaded_at - timedelta(hours=hours)).isoformat(timespec="milliseconds"))
+    line["updated_at"] = loaded_at.isoformat(timespec="milliseconds")
+    line["rev"] = 0
     return line
 
 
@@ -132,10 +134,13 @@ def get_line(msisdn: str) -> dict:
 def update_line(msisdn: str, *, event_type: str, source: str, channel: Optional[str] = None,
                 **changes) -> dict:
     """Apply changes, stamp updated_at and log one event. Only the operator simulator calls this."""
+    global _rev
     with _lock:
         line = _lines.get(str(msisdn))
         if line is None:
             raise LineNotFound(msisdn)
+        _rev += 1
+        line["rev"] = _rev
         watched = ("status", "balance_sar", "data_mb_left")
         before = {k: line.get(k) for k in watched}
         line.update(changes)
