@@ -37,7 +37,7 @@ In production it is replaced by a client for the partner operator. Contract: `02
 - [x] `POST /operator/sims/bulk-order` `{group_id, count, plan}` → returns an order id (no real effect, stretch)
 
 ### Done when
-- [ ] Top-up on Aslam changes his balance and status, visible from both agent and host
+- [x] Top-up on Aslam changes his balance and status, visible from both agent and host
 - [x] Wrong cases return clear 404/409 errors (bad amount: 422)
 - [x] `GET /operator/plans`: fictional package catalogue, the only source of prices (Hayyak report pages 5 and 7)
 
@@ -48,20 +48,23 @@ In production it is replaced by a client for the partner operator. Contract: `02
 Serves the campaign supervisor's dashboard. Contract: `02-Architecture/API_CONTRACTS.md` §2. Demo group id: `alnoor`.
 
 ### Endpoints
-- [ ] `GET /host/groups/{group_id}/summary` → total + counts per status (+ `no_consent`)
-- [ ] `GET /host/groups/{group_id}/lines?status=&q=`
+- [x] `GET /host/groups/{group_id}/summary` → total + counts per status (+ `no_consent`)
+- [x] `GET /host/groups/{group_id}/lines?status=&q=`
   - filter by status, search by name or number
   - sort: not_activated → suspended → low_balance → no_consent → active
-- [ ] `GET /host/groups/{group_id}/alerts` → lines needing action (low balance, not activated, suspended), newest first, Arabic message
-- [ ] `POST /host/lines/{msisdn}/topup` → forwards to the operator mock; 403 without consent
+- [x] `GET /host/groups/{group_id}/alerts` → lines needing action (low balance, not activated, suspended), newest first, Arabic message
+- [x] `POST /host/lines/{msisdn}/topup` → forwards to the operator mock; 403 without consent
 
 ### Privacy rule (must have)
-- [ ] Lines with `consent: false`: status shown as `no_consent`, number masked (e.g. `0590••••07`), **no balance or usage**
+- [x] Lines with `consent: false`: status shown as `no_consent`, number masked (e.g. `0590••••07`), **no balance or usage**
 
 ### Done when
-- [ ] Summary counts add up to 200
-- [ ] Zeroing Aslam's balance makes an alert appear within one refresh
+- [x] Summary counts add up to 200
+- [x] Zeroing Aslam's balance makes an alert appear within one refresh
+
+**Extras (additive, from the Hayyak report):** each host line also has `id`, `nationality`, `language`, `last_seen_at` and `phone_off` (`null` · `"note"` 3-6 h · `"alert"` over 6 h). The summary adds `group_name`, `group_name_en` and `phone_off_6h`. Alerts add `id` and `kind` (a phone off over 6 h is an alert of kind `phone_off`). `phone_off` is not a status value yet, so the frontend's status labels don't break.
 
 
 ## D. Wiring
-- [ ] Include the agent router from `04-Agent` (Khalid) and the demo control router (yours, spec in `06-Demo/README.md` §B) in `app/main.py`
+- [ ] Include the agent router from `04-Agent` (Khalid)
+- [x] Include the demo control router (yours, spec in `06-Demo/README.md` §B) in `app/main.py`

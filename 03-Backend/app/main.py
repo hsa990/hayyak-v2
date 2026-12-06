@@ -9,6 +9,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from . import config, store
+from .demo import router as demo_router
+from .host import router as host_router
+from .host.service import GroupNotFound, NoConsent
 from .operator_mock import router as operator_router
 from .operator_mock.service import InvalidAmount, InvalidLineState, LineNotFound
 
@@ -40,9 +43,21 @@ def _bad_amount(_: Request, exc: InvalidAmount):
     return JSONResponse(status_code=422, content={"detail": str(exc)})
 
 
+@app.exception_handler(GroupNotFound)
+def _no_group(_: Request, exc: GroupNotFound):
+    return JSONResponse(status_code=404, content={"detail": f"Unknown group {exc.args[0]}"})
+
+
+@app.exception_handler(NoConsent)
+def _no_consent(_: Request, exc: NoConsent):
+    return JSONResponse(status_code=403, content={"detail": "This visitor has not given consent"})
+
+
 store.reset()
 
 app.include_router(operator_router.router)
+app.include_router(host_router.router)
+app.include_router(demo_router.router)
 
 
 @app.get("/health")
