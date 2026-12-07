@@ -184,7 +184,7 @@ export const SITE_TEXT: Record<SiteLang, SiteText> = {
   en: {
     langName: 'English',
     skip: 'Skip to content',
-    nav: { home: 'Home', prepare: 'Prepare', here: 'My connection', help: 'Get help', circle: 'Trusted Circle' },
+    nav: { home: 'Home', prepare: 'Plan My Journey', here: 'During My Stay', help: 'Support', circle: 'Trusted Circle' },
     footer: 'Telethon 2026 prototype. Operator data on this site is simulated. HAYYAK is not affiliated with any mobile operator.',
     home: {
       kicker: 'For pilgrims, visitors and their hosts',
@@ -390,7 +390,7 @@ export const SITE_TEXT: Record<SiteLang, SiteText> = {
   ar: {
     langName: 'العربية',
     skip: 'تخطَّ إلى المحتوى',
-    nav: { home: 'الرئيسية', prepare: 'استعد', here: 'اتصالي', help: 'المساعدة', circle: 'الدائرة الموثوقة' },
+    nav: { home: 'الرئيسية', prepare: 'خطّط لرحلتي', here: 'أثناء إقامتي', help: 'الدعم', circle: 'الدائرة الموثوقة' },
     footer: 'نموذج أولي لهاكاثون تيليثون 2026. بيانات المشغّل في هذا الموقع محاكاة. حيّاك غير تابع لأي مشغّل اتصالات.',
     home: {
       kicker: 'للحجاج والمعتمرين والزوار ومستضيفيهم',
@@ -596,7 +596,7 @@ export const SITE_TEXT: Record<SiteLang, SiteText> = {
   ur: {
     langName: 'اردو',
     skip: 'مواد پر جائیں',
-    nav: { home: 'ہوم', prepare: 'تیاری', here: 'میرا کنکشن', help: 'مدد', circle: 'قابلِ اعتماد حلقہ' },
+    nav: { home: 'ہوم', prepare: 'سفر کی منصوبہ بندی', here: 'قیام کے دوران', help: 'مدد', circle: 'قابلِ اعتماد حلقہ' },
     footer: 'ٹیلی تھون 2026 کا پروٹوٹائپ۔ اس سائٹ پر آپریٹر کا ڈیٹا فرضی ہے۔ حیّاک کسی موبائل آپریٹر سے وابستہ نہیں۔',
     home: {
       kicker: 'حاجیوں، زائرین اور ان کے میزبانوں کے لیے',
@@ -802,7 +802,7 @@ export const SITE_TEXT: Record<SiteLang, SiteText> = {
   id: {
     langName: 'Bahasa Indonesia',
     skip: 'Lewati ke konten',
-    nav: { home: 'Beranda', prepare: 'Persiapan', here: 'Koneksi saya', help: 'Bantuan', circle: 'Lingkar Tepercaya' },
+    nav: { home: 'Beranda', prepare: 'Rencanakan Perjalanan', here: 'Selama Tinggal', help: 'Bantuan', circle: 'Lingkar Tepercaya' },
     footer: 'Prototipe Telethon 2026. Data operator di situs ini adalah simulasi. HAYYAK tidak berafiliasi dengan operator seluler mana pun.',
     home: {
       kicker: 'Untuk jemaah, pengunjung, dan tuan rumah mereka',

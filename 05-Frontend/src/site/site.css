@@ -415,3 +415,9 @@
 [dir='rtl'] .page-hero::after { -webkit-mask-image: linear-gradient(to right, #000 55%, transparent); mask-image: linear-gradient(to right, #000 55%, transparent); }
 .page-hero-inner { z-index: 1; }
 @media (max-width: 760px) { .page-hero::after { width: 100%; opacity: .16; } }
+
+/* Header "Get Started" button (reference mockup) */
+.site a.site-start { display: inline-flex; align-items: center; height: 40px; padding: 0 18px; border-radius: 999px; background: var(--forest); color: #fff; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.site a.site-start:hover { background: var(--forest-deep); }
+.site a.site-start:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@media (max-width: 900px) { .site a.site-start { display: none; } }

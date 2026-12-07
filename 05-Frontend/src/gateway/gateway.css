@@ -214,3 +214,4 @@ body:has(.geo) .chrome .sw-btn, body:has(.ops) .chrome .sw-btn { border-radius: 
   .gw-intro { grid-template-columns: 1fr; }
   .gw-photo { grid-column: 1; grid-row: auto; order: -1; height: 210px; border-radius: 120px 120px 18px 18px; margin-bottom: 14px; }
 }
+@media (min-width: 761px) { body:has(.geo) .sw { top: auto; bottom: 120px; transform: none; } }
