@@ -1,0 +1,10 @@
+# Backend + agent dependencies. Owner: Obai (ask in an Issue/PR to add one).
+# Install from the repo root:  python -m pip install -r 03-Backend/requirements.txt
+fastapi==0.165.2
+uvicorn[standard]==0.55.0
+pydantic==2.14.4
+httpx==0.29.0
+pytest==9.2.0
+python-dotenv==1.2.4
+# optional: only used when ANTHROPIC_API_KEY is set; the demo runs without it
+anthropic==2.17.0
