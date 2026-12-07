@@ -409,3 +409,9 @@
 .hero-frame { background: #1a2a24; }
 [dir='rtl'] .hero-photo { transform-origin: 40% 45%; transform: scale(1.7) translateX(17.6%); }
 @media (max-width: 900px) { [dir='rtl'] .hero-photo { transform: none; } }
+
+/* Inner visitor pages: a real Saudi photograph at the end of the page header */
+.page-hero::after { content: ''; position: absolute; inset-block: 0; inset-inline-end: 0; width: min(42%, 560px); background: var(--hero-img, url('/img/diriyah.webp')) center / cover no-repeat; -webkit-mask-image: linear-gradient(to left, #000 55%, transparent); mask-image: linear-gradient(to left, #000 55%, transparent); opacity: .95; pointer-events: none; }
+[dir='rtl'] .page-hero::after { -webkit-mask-image: linear-gradient(to right, #000 55%, transparent); mask-image: linear-gradient(to right, #000 55%, transparent); }
+.page-hero-inner { z-index: 1; }
+@media (max-width: 760px) { .page-hero::after { width: 100%; opacity: .16; } }

@@ -82,7 +82,7 @@ export default function Pass({ ctx }: { ctx: SiteCtx }) {
 
   return (
     <div className="s-page">
-      <PageHead kicker={t.kicker} title={t.title} />
+      <PageHead photo="makkah-aerial" kicker={t.kicker} title={t.title} />
       <div className="page-body pass-page">
         <div className="pass-tools">
           <PersonaPick ctx={ctx} />

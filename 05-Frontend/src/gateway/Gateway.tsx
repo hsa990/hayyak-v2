@@ -62,6 +62,10 @@ export default function Gateway() {
           <p className="kicker">{t.kicker}</p>
           <h1 className="gw-title">{t.title}</h1>
           <p className="gw-sub">{t.sub}</p>
+          <figure className="gw-photo">
+            <img src="/img/makkah-tower.webp" alt="" fetchPriority="high" />
+            <figcaption><a href="/credits.html" lang="en" dir="ltr">Photo: Richard Mortel, CC BY 2.0</a></figcaption>
+          </figure>
         </section>
 
         <TryOnPhone t={t} />

@@ -13,9 +13,9 @@ const ROUTES: Record<Situation, { first: Channel[]; also: Channel[]; icon: strin
 }
 const ORDER: Situation[] = ['noData', 'noService', 'notActive', 'noBalance']
 
-export function PageHead({ kicker, title, sub }: { kicker: string; title: string; sub?: string }) {
+export function PageHead({ kicker, title, sub, photo = 'diriyah' }: { kicker: string; title: string; sub?: string; photo?: 'diriyah' | 'jeddah' | 'madinah' | 'makkah-aerial' }) {
   return (
-    <header className="page-hero">
+    <header className="page-hero" style={{ ['--hero-img' as string]: `url('/img/${photo}.webp')` }}>
       <Contours className="page-contours" lines={6} />
       <div className="page-hero-inner">
         <p className="kicker">{kicker}</p>
