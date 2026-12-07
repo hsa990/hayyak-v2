@@ -246,9 +246,9 @@
   .geo-title h1 { font-size: 15px; overflow: hidden; text-overflow: ellipsis; }
   .geo-tools { flex: none; }
   .geo-tools button { font-size: 12px; }
-  .geo-agent.is-open .geo-ask { padding-bottom: 72px; }
-  .geo-details-body { padding-bottom: 72px; }
-  .geo-layers.is-open .geo-layers-body { padding-bottom: 72px; }
+  .geo-agent.is-open .geo-ask { padding-bottom: 16px; }
+  .geo-details-body { padding-bottom: 16px; }
+  .geo-layers.is-open .geo-layers-body { padding-bottom: 16px; }
   .geo-search { order: 4; width: 100%; }
   .geo-presets { order: 5; width: 100%; justify-content: flex-start; flex: none; }
   .geo-tools button { padding: 6px 9px; }
@@ -276,3 +276,4 @@
 .geo-done li { display: flex; gap: 6px; align-items: flex-start; }
 .geo .gm-fac, .geo .gm-fac .gm-label { color: #0c2d21; }
 .z-far .gm-land.gm-airport .gm-label small { display: none; }
+.geo-lite { color: #ffd690; }

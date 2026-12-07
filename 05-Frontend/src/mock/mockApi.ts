@@ -175,14 +175,14 @@ const REPLIES: Record<string, Record<Language, string> & { ar_tr: string }> = {
     ar_tr: 'رصيدك {b} ريال. كل شيء على ما يرام.',
   },
   apn: {
-    id: 'Saluran Anda aktif dan ada saldo. Coba: Pengaturan → Seluler → Data seluler AKTIF, lalu nyalakan ulang ponsel.',
+    id: 'Nomor Anda aktif dan ada saldo. Coba: Pengaturan → Seluler → Data seluler AKTIF, lalu nyalakan ulang ponsel.',
     ur: 'آپ کی لائن فعال ہے۔ سیٹنگز ← موبائل ڈیٹا آن کریں، پھر فون دوبارہ شروع کریں۔',
     en: 'Your line is active with balance. Try: Settings → Mobile data ON, then restart the phone.',
     ar: 'خطك يعمل وفيه رصيد. جرّب: الإعدادات ← بيانات الجوال تشغيل، ثم أعد تشغيل الجوال.',
     ar_tr: 'خطك يعمل وفيه رصيد. جرّب: الإعدادات ← بيانات الجوال تشغيل، ثم أعد تشغيل الجوال.',
   },
   suspended: {
-    id: 'Saluran Anda ditangguhkan. Saya menghubungkan Anda dengan petugas manusia.',
+    id: 'Nomor Anda ditangguhkan. Saya menghubungkan Anda dengan petugas manusia.',
     ur: 'آپ کی لائن معطل ہے۔ میں آپ کو انسانی نمائندے سے ملا رہا ہوں۔',
     en: 'Your line is suspended. I am connecting you to a human agent.',
     ar: 'خطك موقوف. سأحوّلك إلى موظف.',

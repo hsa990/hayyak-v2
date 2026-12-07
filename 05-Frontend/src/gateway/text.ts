@@ -5,10 +5,11 @@ export interface GText {
   kicker: string; title: string; sub: string
   visitor: { role: string; title: string; body: string; paths: [string, string, string][]; noReg: string }
   provider: { role: string; title: string; body: string; cta: string; alerts: string; resolved: string; handoffs: string; live: string; connecting: string }
+  geo: { role: string; title: string; body: string; cta: string }
   care: { role: string; title: string; body: string; guardian: [string, string]; host: [string, string]; consent: string }
   guide: { title: string; body: string; cta: string }
   foot: string
-  sw: { label: string; gateway: string; visitor: string; provider: string; guardian: string; host: string; guide: string; restart: string; restartAsk: string; session: string; local: string }
+  sw: { label: string; gateway: string; visitor: string; provider: string; guardian: string; host: string; geo: string; guide: string; restart: string; restartAsk: string; session: string; local: string }
   steps: {
     title: string; close: string; live: string; next: string; done: string; offline: string
     s: { title: string; body: string; act: string }[]
@@ -33,6 +34,7 @@ export const G: Record<SiteLang, GText> = {
       cta: 'Open the operations center', alerts: 'Open alerts', resolved: 'Top-ups by HAYYAK', handoffs: 'Lines active',
       live: 'Live from your demo session', connecting: 'Connecting…',
     },
+    geo: { role: 'Operations map', title: 'Geo intelligence', body: 'A live satellite map of the campaign: where each group stays, which lines need help, and an assistant that moves the map for you. Simulated demo data.', cta: 'Open the map' },
     care: {
       role: 'Guardian · Host', title: 'Stay connected to those who depend on you.',
       body: 'Family members and campaign supervisors see what a visitor chose to share, and can help with one tap.',
@@ -41,7 +43,7 @@ export const G: Record<SiteLang, GText> = {
     },
     guide: { title: 'Guided demo · 4 steps', body: 'A balance runs out, HAYYAK steps in, a guardian approves, and every screen shows the verified result. All on the live system.', cta: 'Start the guided demo' },
     foot: 'Synthetic demo. Every visitor, number and balance is fictional, and the mobile operator is simulated. HAYYAK is not affiliated with any operator.',
-    sw: { label: 'Switch experience', gateway: 'Start screen', visitor: 'Visitor', provider: 'Service provider', guardian: 'Personal guardian', host: 'Organizational host', guide: 'Guided demo', restart: 'Start a fresh demo', restartAsk: 'Start a fresh demo? Your current progress in this demo will be cleared.', session: 'Your private demo session', local: 'Local demo' },
+    sw: { label: 'Switch experience', gateway: 'Start screen', visitor: 'Visitor', provider: 'Service provider', guardian: 'Personal guardian', host: 'Organizational host', geo: 'Geo intelligence map', guide: 'Guided demo', restart: 'Start a fresh demo', restartAsk: 'Start a fresh demo? Your current progress in this demo will be cleared.', session: 'Your private demo session', local: 'Local demo' },
     steps: {
       title: 'Guided demo', close: 'Close', live: 'Each step is checked against the live system.', next: 'Do this step', done: 'Done', offline: 'Cannot reach the server. Steps will update when it is back.',
       s: [
@@ -70,6 +72,7 @@ export const G: Record<SiteLang, GText> = {
       cta: 'افتح مركز العمليات', alerts: 'تنبيهات مفتوحة', resolved: 'شحن عبر حيّاك', handoffs: 'خطوط نشطة',
       live: 'مباشرة من جلستك التجريبية', connecting: 'جارٍ الاتصال…',
     },
+    geo: { role: 'خريطة العمليات', title: 'الذكاء الجغرافي', body: 'خريطة أقمار صناعية حية للحملة: أين تقيم كل مجموعة، وأي الخطوط تحتاج مساعدة، ومساعد يحرّك الخريطة لك. بيانات تجريبية محاكاة.', cta: 'افتح الخريطة' },
     care: {
       role: 'مرافق · جهة مستضيفة', title: 'ابقَ قريباً ممن يعتمدون عليك.',
       body: 'يرى أفراد العائلة ومشرفو الحملات ما اختار الزائر مشاركته، ويساعدون بضغطة واحدة.',
@@ -78,7 +81,7 @@ export const G: Record<SiteLang, GText> = {
     },
     guide: { title: 'عرض موجّه · 4 خطوات', body: 'ينفد رصيد زائر، يتدخل حيّاك، يوافق المرافق، وتظهر النتيجة المتحقَّق منها في كل الشاشات. كله على النظام الحي.', cta: 'ابدأ العرض الموجّه' },
     foot: 'عرض تجريبي ببيانات مصطنعة. كل الزوار والأرقام والأرصدة خيالية، والمشغّل محاكى. حيّاك غير تابع لأي مشغّل.',
-    sw: { label: 'تبديل التجربة', gateway: 'شاشة البداية', visitor: 'الزائر', provider: 'مقدّم الخدمة', guardian: 'مرافق شخصي', host: 'جهة مستضيفة', guide: 'العرض الموجّه', restart: 'ابدأ عرضاً جديداً', restartAsk: 'بدء عرض جديد؟ سيُمسح تقدّمك في هذا العرض.', session: 'جلستك التجريبية الخاصة', local: 'عرض محلي' },
+    sw: { label: 'تبديل التجربة', gateway: 'شاشة البداية', visitor: 'الزائر', provider: 'مقدّم الخدمة', guardian: 'مرافق شخصي', host: 'جهة مستضيفة', geo: 'الخريطة والذكاء الجغرافي', guide: 'العرض الموجّه', restart: 'ابدأ عرضاً جديداً', restartAsk: 'بدء عرض جديد؟ سيُمسح تقدّمك في هذا العرض.', session: 'جلستك التجريبية الخاصة', local: 'عرض محلي' },
     steps: {
       title: 'العرض الموجّه', close: 'إغلاق', live: 'كل خطوة تُتحقق من النظام الحي.', next: 'نفّذ هذه الخطوة', done: 'تمت', offline: 'تعذّر الوصول للخادم. ستتحدث الخطوات عند عودته.',
       s: [
@@ -107,6 +110,7 @@ export const G: Record<SiteLang, GText> = {
       cta: 'آپریشنز سینٹر کھولیں', alerts: 'کھلے الرٹس', resolved: 'حیّاک کے ری چارج', handoffs: 'فعال لائنیں',
       live: 'آپ کے ڈیمو سیشن سے لائیو', connecting: 'جڑ رہا ہے…',
     },
+    geo: { role: 'آپریشنز نقشہ', title: 'جغرافیائی معلومات', body: 'قافلے کا لائیو سیٹلائٹ نقشہ: ہر گروپ کہاں ٹھہرا ہے، کن لائنوں کو مدد چاہیے، اور ایک معاون جو نقشہ آپ کے لیے چلاتا ہے۔ نقلی ڈیمو ڈیٹا۔', cta: 'نقشہ کھولیں' },
     care: {
       role: 'سرپرست · میزبان', title: 'ان سے جڑے رہیں جو آپ پر بھروسہ کرتے ہیں۔',
       body: 'گھر والے اور قافلے کے نگران وہی دیکھتے ہیں جو مہمان نے شیئر کیا، اور ایک ٹیپ سے مدد کرتے ہیں۔',
@@ -115,7 +119,7 @@ export const G: Record<SiteLang, GText> = {
     },
     guide: { title: 'رہنمائی والا ڈیمو · 4 مراحل', body: 'بیلنس ختم ہوتا ہے، حیّاک مدد کو آتا ہے، سرپرست منظوری دیتا ہے، اور ہر اسکرین تصدیق شدہ نتیجہ دکھاتی ہے۔ سب لائیو سسٹم پر۔', cta: 'رہنمائی والا ڈیمو شروع کریں' },
     foot: 'مصنوعی ڈیمو۔ تمام مہمان، نمبر اور بیلنس فرضی ہیں، اور موبائل آپریٹر نقلی ہے۔ حیّاک کسی آپریٹر سے وابستہ نہیں۔',
-    sw: { label: 'تجربہ بدلیں', gateway: 'شروع کی اسکرین', visitor: 'مہمان', provider: 'سروس فراہم کنندہ', guardian: 'ذاتی سرپرست', host: 'میزبان ادارہ', guide: 'رہنمائی والا ڈیمو', restart: 'نیا ڈیمو شروع کریں', restartAsk: 'نیا ڈیمو شروع کریں؟ اس ڈیمو کی پیش رفت مٹ جائے گی۔', session: 'آپ کا نجی ڈیمو سیشن', local: 'مقامی ڈیمو' },
+    sw: { label: 'تجربہ بدلیں', gateway: 'شروع کی اسکرین', visitor: 'مہمان', provider: 'سروس فراہم کنندہ', guardian: 'ذاتی سرپرست', host: 'میزبان ادارہ', geo: 'جغرافیائی نقشہ', guide: 'رہنمائی والا ڈیمو', restart: 'نیا ڈیمو شروع کریں', restartAsk: 'نیا ڈیمو شروع کریں؟ اس ڈیمو کی پیش رفت مٹ جائے گی۔', session: 'آپ کا نجی ڈیمو سیشن', local: 'مقامی ڈیمو' },
     steps: {
       title: 'رہنمائی والا ڈیمو', close: 'بند کریں', live: 'ہر مرحلہ لائیو سسٹم سے جانچا جاتا ہے۔', next: 'یہ مرحلہ کریں', done: 'ہو گیا', offline: 'سرور تک رسائی نہیں۔ واپس آنے پر مراحل اپ ڈیٹ ہوں گے۔',
       s: [
@@ -144,6 +148,7 @@ export const G: Record<SiteLang, GText> = {
       cta: 'Buka pusat operasi', alerts: 'Peringatan terbuka', resolved: 'Isi ulang oleh HAYYAK', handoffs: 'Nomor aktif',
       live: 'Langsung dari sesi demo Anda', connecting: 'Menghubungkan…',
     },
+    geo: { role: 'Peta operasional', title: 'Intelijen geografis', body: 'Peta satelit langsung untuk rombongan: di mana setiap grup menginap, nomor mana yang butuh bantuan, dan asisten yang menggerakkan peta untuk Anda. Data demo simulasi.', cta: 'Buka peta' },
     care: {
       role: 'Pendamping · Penyelenggara', title: 'Tetap dekat dengan mereka yang bergantung pada Anda.',
       body: 'Keluarga dan pembimbing rombongan melihat apa yang dibagikan pengunjung, dan bisa membantu dengan satu ketukan.',
@@ -152,7 +157,7 @@ export const G: Record<SiteLang, GText> = {
     },
     guide: { title: 'Demo terpandu · 4 langkah', body: 'Saldo habis, HAYYAK turun tangan, pendamping menyetujui, dan setiap layar menampilkan hasil terverifikasi. Semua di sistem langsung.', cta: 'Mulai demo terpandu' },
     foot: 'Demo sintetis. Semua pengunjung, nomor, dan saldo fiktif, dan operator seluler disimulasikan. HAYYAK tidak berafiliasi dengan operator mana pun.',
-    sw: { label: 'Ganti pengalaman', gateway: 'Layar awal', visitor: 'Pengunjung', provider: 'Penyedia layanan', guardian: 'Pendamping pribadi', host: 'Penyelenggara grup', guide: 'Demo terpandu', restart: 'Mulai demo baru', restartAsk: 'Mulai demo baru? Kemajuan demo ini akan dihapus.', session: 'Sesi demo pribadi Anda', local: 'Demo lokal' },
+    sw: { label: 'Ganti pengalaman', gateway: 'Layar awal', visitor: 'Pengunjung', provider: 'Penyedia layanan', guardian: 'Pendamping pribadi', host: 'Penyelenggara grup', geo: 'Peta intelijen geografis', guide: 'Demo terpandu', restart: 'Mulai demo baru', restartAsk: 'Mulai demo baru? Kemajuan demo ini akan dihapus.', session: 'Sesi demo pribadi Anda', local: 'Demo lokal' },
     steps: {
       title: 'Demo terpandu', close: 'Tutup', live: 'Setiap langkah diperiksa terhadap sistem langsung.', next: 'Lakukan langkah ini', done: 'Selesai', offline: 'Server tidak terjangkau. Langkah akan diperbarui saat tersambung.',
       s: [

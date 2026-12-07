@@ -63,6 +63,16 @@ export default function Gateway() {
           <p className="gw-sub">{t.sub}</p>
         </section>
 
+        <a className="gw-geo" href="#/geo">
+          <span className="gw-geo-ico"><Ico name="globe" size={28} /></span>
+          <span className="gw-geo-text">
+            <span className="gw-role"><Ico name="pin" size={16} />{t.geo.role}</span>
+            <b>{t.geo.title}</b>
+            <small>{t.geo.body}</small>
+          </span>
+          <span className="s-btn gw-geo-cta">{t.geo.cta}<Ico name="arrow" size={16} /></span>
+        </a>
+
         <div className="gw-grid">
           <article className="gw-card gw-visitor">
             <StarLattice className="gw-lattice" id="gw-lattice" />
