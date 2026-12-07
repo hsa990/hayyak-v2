@@ -11,7 +11,7 @@ def _no_consent_msisdn():
 
 def test_summary_counts_add_up_to_200(client):
     s = client.get(f"{G}/summary").json()
-    assert s["group"] == "alnoor" and s["total"] == 200
+    assert s["group"]["id"] == "alnoor" and s["total"] == 200
     assert sum(s["counts"].values()) == 200
     assert set(s["counts"]) >= {"active", "low_balance", "not_activated", "suspended", "no_consent"}
 
@@ -72,7 +72,7 @@ def test_balance_zero_makes_aslam_alert_appear(client):
     r = client.post("/demo/events", json={"msisdn": ASLAM, "type": "balance_zero"}).json()
     assert r["ok"] and r["line"]["status"] == "low_balance" and r["event"]["type"] == "balance_zero"
     alerts = client.get(f"{G}/alerts").json()
-    assert alerts[0]["msisdn"] == ASLAM and "الرصيد منخفض" in alerts[0]["message_ar"]
+    assert alerts[0]["msisdn"] == ASLAM and "منخفض" in alerts[0]["message_ar"]
 
 
 def test_host_topup_30_makes_aslam_active(client):

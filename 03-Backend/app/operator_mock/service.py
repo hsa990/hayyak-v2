@@ -5,27 +5,25 @@ In production this is replaced by a client for the partner operator's B2B API.
 """
 from __future__ import annotations
 
-import threading
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from .. import config, store
-from ..store import LineNotFound  # re-exported for callers
+from ..errors import (  # re-exported: the agent catches op.OperatorError
+    InvalidAmount, InvalidLineState, LineNotFound, OfferClosed, OfferNotFound, OperatorError,
+)
 
 __all__ = [
-    "LineNotFound", "InvalidLineState", "InvalidAmount", "get_line", "topup", "activate",
-    "set_balance_zero", "suspend", "bulk_order", "plans",
+    "OperatorError", "LineNotFound", "InvalidLineState", "InvalidAmount", "MB_PER_SAR", "LOW_BALANCE",
+    "operator_view", "public", "get_line", "topup", "activate", "set_balance_zero", "balance_zero",
+    "suspend", "resume", "bulk_order", "plans",
     "OfferNotFound", "OfferClosed", "create_offer", "confirm_offer", "decline_offer", "list_offers",
 ]
 
-
-class InvalidLineState(Exception):
-    """The line is in a state that doesn't allow this action (HTTP 409)."""
-
-
-class InvalidAmount(ValueError):
-    """Top-up amount outside 0-TOPUP_MAX_SAR (HTTP 422)."""
+# Names the agent reads (op.MB_PER_SAR, op.LOW_BALANCE); the values live in config.
+MB_PER_SAR = config.MB_PER_SAR
+LOW_BALANCE = config.LOW_BALANCE_SAR
 
 
 # Fictional demo catalogue: the ONLY source of prices (report pages 5 and 7). The LLM never makes one up.
@@ -48,12 +46,16 @@ def operator_view(line: dict) -> dict:
     }
 
 
+public = operator_view   # the judging build's name for the same shape
+
+
 def _status_for_balance(balance: float) -> str:
     return "low_balance" if balance < config.LOW_BALANCE_SAR else "active"
 
 
 def get_line(msisdn: str) -> dict:
-    return operator_view(store.get_line(msisdn))
+    """The full line (name, language, plan...) for the agent. The HTTP route returns operator_view()."""
+    return store.get_line(msisdn)
 
 
 def topup(msisdn: str, amount_sar: float, *, source: str = "operator", channel: Optional[str] = None) -> dict:
@@ -71,7 +73,18 @@ def topup(msisdn: str, amount_sar: float, *, source: str = "operator", channel: 
     data = line["data_mb_left"] + int(round(amount * config.MB_PER_SAR))
     updated = store.update_line(msisdn, event_type="topup", source=source, channel=channel,
                                 balance_sar=balance, data_mb_left=data, status=_status_for_balance(balance))
+    store.metric_inc("topups")
+    _close_offers_after_topup(msisdn)
     return operator_view(updated)
+
+
+def _close_offers_after_topup(msisdn: str) -> None:
+    """Money just moved by some route: an older offer for this line must not charge a second time."""
+    store.pop_offer(msisdn)                       # the agent's chat offer
+    with store._lock:
+        for offer in store.topup_offers().values():
+            if offer["msisdn"] == msisdn and offer["status"] == "pending":
+                offer["status"] = "replaced"
 
 
 def activate(msisdn: str, *, source: str = "operator", channel: Optional[str] = None) -> dict:
@@ -101,11 +114,24 @@ def set_balance_zero(msisdn: str, *, source: str = "demo") -> dict:
     return operator_view(updated)
 
 
+balance_zero = set_balance_zero   # the judging build's name
+
+
 def suspend(msisdn: str, *, source: str = "demo") -> dict:
     line = store.get_line(msisdn)
     if line["status"] == "suspended":
         return operator_view(line)
     updated = store.update_line(msisdn, event_type="suspend", source=source, status="suspended")
+    return operator_view(updated)
+
+
+def resume(msisdn: str, *, source: str = "demo") -> dict:
+    """Undo a suspension: back to active or low_balance, depending on the balance."""
+    line = store.get_line(msisdn)
+    if line["status"] != "suspended":
+        return operator_view(line)
+    updated = store.update_line(msisdn, event_type="resume", source=source,
+                                status=_status_for_balance(line["balance_sar"]))
     return operator_view(updated)
 
 
@@ -126,16 +152,8 @@ def plans() -> list:
 # visitor confirms (the app's button, or a chat "yes" that the agent detects with code rules,
 # never with the LLM). Confirming twice can't charge twice.
 
-class OfferNotFound(KeyError):
-    """Unknown offer id (HTTP 404)."""
-
-
-class OfferClosed(InvalidLineState):
-    """The offer was declined, replaced or expired, so it can't be confirmed (HTTP 409)."""
-
-
-_offers: dict = {}
-_offers_lock = threading.RLock()
+# Offers live in the bound demo session (store.topup_offers()), so a reset or a new judge starts clean.
+_offers_lock = store._lock
 
 
 def _now() -> datetime:
@@ -171,6 +189,7 @@ def create_offer(msisdn: str, amount_sar: float, *, source: str = "agent",
         "confirmed_at": None,
     }
     with _offers_lock:
+        _offers = store.topup_offers()
         for old in _offers.values():
             if old["msisdn"] == msisdn and old["status"] == "pending":
                 old["status"] = "replaced"
@@ -179,7 +198,7 @@ def create_offer(msisdn: str, amount_sar: float, *, source: str = "agent",
 
 
 def _get_offer(offer_id: str) -> dict:
-    offer = _offers.get(offer_id)
+    offer = store.topup_offers().get(offer_id)
     if offer is None:
         raise OfferNotFound(offer_id)
     _expire_if_due(offer)
@@ -191,7 +210,7 @@ def confirm_offer(offer_id: str, *, channel: Optional[str] = None) -> dict:
     with _offers_lock:   # a double tap can't run two top-ups
         offer = _get_offer(offer_id)
         if offer["status"] == "done":
-            return {"offer": dict(offer), "line": get_line(offer["msisdn"])}
+            return {"offer": dict(offer), "line": operator_view(store.get_line(offer["msisdn"]))}
         if offer["status"] != "pending":
             raise OfferClosed(f"Offer {offer_id} is {offer['status']}")
         line = topup(offer["msisdn"], offer["amount_sar"], source=offer["source"],
@@ -215,16 +234,9 @@ def list_offers(msisdn: str, status: Optional[str] = None) -> list:
     store.get_line(msisdn)   # 404 if unknown
     with _offers_lock:
         found = []
-        for offer in _offers.values():
+        for offer in store.topup_offers().values():
             _expire_if_due(offer)
             if offer["msisdn"] == msisdn and (status is None or offer["status"] == status):
                 found.append(dict(offer))
     return sorted(found, key=lambda o: o["created_at"], reverse=True)
 
-
-def _clear_offers() -> None:
-    with _offers_lock:
-        _offers.clear()
-
-
-store.register_reset_hook(_clear_offers)   # /demo/reset forgets every offer

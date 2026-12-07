@@ -59,8 +59,9 @@ def test_broken_agent_falls_back_to_stub(tmp_path, monkeypatch):
 
 def test_health_reports_llm_down(client):
     health = client.get("/health").json()
-    assert health["llm"] is False and health["llm_ms"] is None
-    assert health["llm_url"] == "http://localhost:11434" and health["llm_error"] == "ConnectError"
+    assert health["llm_reachable"] is False and health["llm_ms"] is None
+    assert health["llm_url"] == "http://127.0.0.1:11434" and health["llm_error"] == "ConnectError"
+    assert isinstance(health["llm"], dict) and "enabled" in health["llm"]   # the agent's own status
 
 
 def test_health_reports_llm_up_with_latency(client):
@@ -76,7 +77,7 @@ def test_health_reports_llm_up_with_latency(client):
     llm_health.clear_cache()
     health = client.get("/health").json()
     assert seen == ["/api/version"]
-    assert health["llm"] is True and isinstance(health["llm_ms"], int) and health["llm_version"] == "0.13.0"
+    assert health["llm_reachable"] is True and isinstance(health["llm_ms"], int) and health["llm_version"] == "0.13.0"
     client.get("/health")
     assert len(seen) == 1                               # cached: /health polling doesn't hammer the LLM
 
