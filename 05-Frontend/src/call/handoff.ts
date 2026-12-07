@@ -21,12 +21,29 @@ export interface HandoffRecord {
   nextAr: string
   summaryAr: string
   durationSec: number
+  // Added for the live human call and ticketing (optional: older records lack them)
+  intent?: 'internet' | 'balance' | 'sim' | null
+  profileLang?: CallLang
+  langHow?: 'profile' | 'detected' | 'caller_choice'
+  escalationAr?: string
+  history?: { who: 'caller' | 'hayyak'; text: string; ar: string; lang: CallLang }[]
+  diagnostics?: { ar: string; state: string }[]
 }
 
 const KEY = 'hayyak.handoff.latest'
 
+const LIST = 'hayyak.handoff.list'
+
+/** Recent hand-offs, newest first (the agent's queue) */
+export function readHandoffs(): HandoffRecord[] {
+  try { const v = localStorage.getItem(LIST); return v ? (JSON.parse(v) as HandoffRecord[]) : [] } catch { return [] }
+}
+
 export function saveHandoff(r: HandoffRecord) {
-  try { localStorage.setItem(KEY, JSON.stringify(r)) } catch { /* private mode */ }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(r))
+    localStorage.setItem(LIST, JSON.stringify([r, ...readHandoffs().filter((x) => x.id !== r.id)].slice(0, 12)))
+  } catch { /* private mode */ }
   window.dispatchEvent(new Event('hayyak:handoff'))
 }
 export function readHandoff(): HandoffRecord | null {

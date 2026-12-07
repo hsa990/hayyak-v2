@@ -71,3 +71,47 @@
   .ad-summary-text { font-size: 17px; }
 }
 @media (prefers-reduced-motion: reduce) { .ad-banner { animation: none; } }
+
+/* ---------- Agent workspace: queue · live conversation · context + copilot ---------- */
+.aw-grid { display: grid; grid-template-columns: minmax(200px, 240px) minmax(0, 1fr) minmax(300px, 380px); gap: 14px; padding: 14px 24px; align-items: start; }
+.aw-side { display: flex; flex-direction: column; gap: 14px; }
+.aw-queue ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.aw-queue button { width: 100%; text-align: start; font: inherit; background: var(--ivory); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 3px; cursor: pointer; }
+.aw-queue button.is-on { border-color: var(--forest); box-shadow: inset 3px 0 0 var(--forest); }
+.aw-queue small { color: var(--text-2); font-size: 12px; }
+.aw-queue .ad-pill { align-self: flex-start; font-size: 11px; }
+.aw-conv { display: flex; flex-direction: column; min-height: 520px; }
+.aw-toggle { font-size: 13px; color: var(--text-2); display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.aw-trstatus { font-size: 12px; color: var(--text-2); margin: 0 0 8px !important; }
+.aw-turns { flex: 1; overflow-y: auto; max-height: 56vh; display: flex; flex-direction: column; gap: 10px; padding: 4px 2px; }
+.aw-sep { text-align: center; font-size: 12px; color: var(--text-2); border-top: 1px dashed var(--line-strong); padding-top: 6px; margin-top: 4px; }
+.aw-turn { max-width: 86%; border-radius: 14px; padding: 9px 12px; display: flex; flex-direction: column; gap: 3px; }
+.aw-turn p { margin: 0; }
+.aw-turn.is-caller { align-self: flex-start; background: var(--ivory); border: 1px solid var(--line); }
+.aw-turn.is-agent { align-self: flex-end; background: var(--forest); color: var(--ivory); }
+.aw-turn.is-hayyak { align-self: flex-end; background: var(--sage); color: var(--forest); }
+.aw-turn.is-old { opacity: .72; font-size: 14px; }
+.aw-who { font-size: 12px; font-weight: 700; opacity: .8; }
+.aw-main { font-size: 17px; font-weight: 600; line-height: 1.6; }
+.aw-orig, .aw-tr { font-size: 14px; opacity: .85; }
+.aw-orig i { font-style: normal; font-size: 12px; opacity: .8; }
+.aw-src { font-size: 11px; opacity: .75; }
+.aw-src.is-failed { color: var(--bad); opacity: 1; font-weight: 700; }
+.aw-turn.is-agent .aw-src.is-failed { color: var(--gold-soft); }
+.cs-turn.is-warn { background: var(--warn-bg); color: var(--warn); }
+.aw-compose { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.aw-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.aw-quick button { font: inherit; font-size: 13px; border: 1px solid var(--line-strong); background: var(--gold-soft); color: var(--gold-text); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.aw-row { display: flex; gap: 8px; align-items: center; }
+.aw-row input { flex: 1; font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--paper); }
+.aw-row .cs-btn-speak.is-on { outline: 2px solid currentColor; }
+.aw-copilot { border-color: var(--forest-2); }
+.aw-copilot ul { margin: 0 0 8px; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.6; }
+.aw-copilot li.is-done { color: var(--text-2); }
+.aw-copilot li.is-done::after { content: ' ?'; color: var(--ok); }
+.aw-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.aw-actions .cs-btn { width: 100%; justify-content: center; }
+.aw-diag { margin: 0; padding-inline-start: 18px; font-size: 13px; line-height: 1.7; }
+.aw-diag .st-bad, .aw-diag .st-warn { color: var(--warn); }
+@media (max-width: 1180px) { .aw-grid { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); } .aw-queue { grid-column: 1 / -1; } .aw-queue ul { flex-direction: row; flex-wrap: wrap; } .aw-queue li { flex: 1 1 200px; } }
+@media (max-width: 860px) { .aw-grid { grid-template-columns: minmax(0, 1fr); padding-inline: 12px; } .aw-turn { max-width: 100%; } }
