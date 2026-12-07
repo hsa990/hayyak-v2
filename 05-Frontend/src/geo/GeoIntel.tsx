@@ -16,6 +16,7 @@ import {
 } from './geoData'
 import { SUGGESTIONS, describe, respond, understand, validate, type GeoCommand, type LayerId } from './geoAgent'
 import './geo.css'
+import { ProviderMark } from '../ui/ProviderMark'
 
 // Real photographs of the city (Wikimedia Commons, see /credits.html). The facility itself is a demo placement.
 const CITY_PHOTO: Record<'makkah' | 'madinah' | 'jeddah', { src: string; credit: string }> = {
@@ -90,8 +91,8 @@ export default function GeoIntel() {
   const [filters, setFilters] = useState<Filters>({ provider: 'all', kind: 'all' })
   const [highlight, setHighlight] = useState<Set<string>>(new Set())
   const [selected, setSelected] = useState<string | null>(null)
-  const [panel, setPanel] = useState<'layers' | null>(window.innerWidth > 760 ? 'layers' : null)
-  const [agentOpen, setAgentOpen] = useState(window.innerWidth > 1100)
+  const [panel, setPanel] = useState<'layers' | null>(null)
+  const [agentOpen, setAgentOpen] = useState(false)
   const [full, setFull] = useState(false)
   const [zoom, setZoom] = useState(4)
   const [data, setData] = useState<Data>({ lines: [], alerts: [], tickets: [], events: [], groupName: '', syncedAt: null })
@@ -484,15 +485,24 @@ export default function GeoIntel() {
 
   return (
     <div ref={rootRef} className={`geo ${zoomCls}${full ? ' geo-full' : ''}`} dir="rtl" lang="ar">
-      <header className="geo-top">
-        <a className="geo-back" href="#/ops" aria-label="العودة إلى مساحة العمل">{svgEl('arrow')}</a>
-        <div className="geo-title">
-          <h1>حيّاك — الذكاء الجغرافي <span lang="en" dir="ltr">HAYYAK Geo Intelligence</span></h1>
-          <p lang="en" dir="ltr">Every campaign. Every connection. One intelligent view.</p>
-        </div>
-        <nav className="geo-presets" aria-label="مناطق سريعة">
-          {PRESETS.map((p) => <button key={p.id} type="button" onClick={() => goPreset(p)} disabled={listView}>{p.ar}</button>)}
+      <aside className="geo-rail" aria-label="التنقل">
+        <a className="geo-brand" href="#/"><span className="geo-brand-ar">حيّاك</span><span className="geo-brand-en" lang="en" dir="ltr">HAYYAK</span></a>
+        <nav>
+          <a href="#/ops">{svgEl('host')}<span>نظرة عامة</span></a>
+          <a href="#/geo" aria-current="page">{svgEl('pin')}<span>خريطة الحملة</span></a>
+          <a href="#/ops/visitors">{svgEl('signal')}<span>المجموعات والخطوط</span></a>
+          <a href="#/ops/cases">{svgEl('help')}<span>حالات الدعم</span>{model.all.tickets > 0 && <b>{model.all.tickets}</b>}</a>
+          <a href="#/ops/alerts">{svgEl('bell')}<span>الموافقات والتنبيهات</span>{model.all.attention > 0 && <b>{model.all.attention}</b>}</a>
+          <a href="#/ops/analytics">{svgEl('wallet')}<span>التحليلات</span></a>
         </nav>
+        <div className="geo-rail-art" aria-hidden />
+      </aside>
+      <div className="geo-col">
+      <header className="geo-top">
+        <div className="geo-title">
+          <h1>ذكاء الحملات</h1>
+          <p>تشغيل اتصال حملات الحج والعمرة لحظةً بلحظة</p>
+        </div>
         <div className="geo-search">
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث عن منشأة أو مجموعة أو مكان"
             aria-label="بحث في المواقع" onKeyDown={(e) => { if (e.key === 'Enter' && results[0]) pick(results[0].id) }} />
@@ -504,10 +514,10 @@ export default function GeoIntel() {
             </ul>
           )}
         </div>
-        <div className="geo-tools">
-          <button type="button" className={listView ? 'on' : ''} onClick={() => setListView((v) => !v)} aria-pressed={listView}>{listView ? 'الخريطة' : 'قائمة'}</button>
-          <button type="button" onClick={toggleFull} aria-pressed={full}>{full ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}</button>
+        <div className="geo-logos" aria-label="مشغّلو خطوط الحملة (بيانات محاكاة)">
+          {(['stc', 'mobily', 'zain', 'virgin'] as const).map((id) => <ProviderMark key={id} id={id} size={18} />)}
         </div>
+        <span className="geo-user">{svgEl('guardian')}<span>عمليات الحملة</span></span>
       </header>
 
       <div className="geo-body">
@@ -516,26 +526,33 @@ export default function GeoIntel() {
 
         {/* Summary over the map */}
         <section className="geo-summary" aria-live="polite">
-          <Chip n={model.all.total} label="خط مخصص" />
-          <Chip n={model.all.attention} label="تحتاج مساعدة" tone={model.all.attention ? 'warn' : 'ok'} icon="bell" />
-          <Chip n={model.all.tickets} label="حالة دعم مفتوحة" tone={model.all.tickets ? 'bad' : undefined} icon="help" />
-          <Chip n={model.all.hidden} label="دون موافقة" tone="off" icon="eyeoff" />
+          <div className="geo-stat"><span className="geo-stat-ico">{svgEl('host')}</span><span><b>{model.all.total}</b><small>خط مخصص</small></span></div>
+          <div className="geo-stat t-ok"><span className="geo-stat-ico">{svgEl('check')}</span><span><b>{model.all.ok}</b><small>يعمل ({model.all.total - model.all.hidden ? Math.round((100 * model.all.ok) / (model.all.total - model.all.hidden)) : 0}% من المرئي)</small></span></div>
+          <div className="geo-stat t-warn"><span className="geo-stat-ico">{svgEl('bell')}</span><span><b>{model.all.attention}</b><small>تحتاج مساعدة</small></span></div>
           <span className={`geo-sync${stale ? ' is-stale' : ''}${loadErr ? ' is-err' : ''}`}>
             {loadErr ? loadErr : data.syncedAt ? `آخر مزامنة ${clock(data.syncedAt)}${stale ? ' · قديمة' : ''}` : 'جارٍ التحميل…'}
             {USE_MOCK && ' · بيانات محلية'}
           </span>
         </section>
 
+        <div className="geo-ctl" role="toolbar" aria-label="أدوات الخريطة">
+          <button type="button" className={panel === 'layers' ? 'on' : ''} onClick={() => setPanel((p) => (p ? null : 'layers'))} aria-pressed={panel === 'layers'} title="الطبقات والمرشحات" aria-label="الطبقات والمرشحات">{svgEl('menu')}</button>
+          <button type="button" className={listView ? 'on' : ''} onClick={() => setListView((v) => !v)} aria-pressed={listView} title="قائمة" aria-label="عرض القائمة">{svgEl('desk')}</button>
+          <button type="button" onClick={toggleFull} aria-pressed={full} title="ملء الشاشة" aria-label="ملء الشاشة">{svgEl('plus')}</button>
+        </div>
+
         {notice && <div className="geo-notice" role="status">{notice}<button type="button" onClick={() => setNotice(null)} aria-label="إغلاق">×</button></div>}
 
         {/* Layer manager */}
-        {!sel && (
-          <aside className={`geo-layers${panel === 'layers' ? ' is-open' : ''}`} aria-label="الطبقات">
-            <button type="button" className="geo-layers-toggle" onClick={() => setPanel((p) => (p ? null : 'layers'))} aria-expanded={panel === 'layers'}>
-              {svgEl('menu')} الطبقات والمرشحات
+        {panel === 'layers' && (
+          <aside className="geo-layers is-open" aria-label="الطبقات">
+            <button type="button" className="geo-layers-toggle" onClick={() => setPanel(null)} aria-expanded>
+              {svgEl('menu')} الطبقات والمرشحات <span className="geo-x">×</span>
             </button>
             {panel === 'layers' && (
               <div className="geo-layers-body">
+                <h3>انتقال سريع</h3>
+                <div className="geo-seg">{PRESETS.map((p) => <button key={p.id} type="button" onClick={() => goPreset(p)} disabled={listView}>{p.ar}</button>)}</div>
                 <h3>الخريطة الأساسية <small>جغرافيا حقيقية</small></h3>
                 <div className="geo-seg" role="radiogroup">
                   {BASEMAPS.map((b) => (
@@ -594,11 +611,9 @@ export default function GeoIntel() {
 
         {/* Agent */}
         <section className={`geo-agent${agentOpen ? ' is-open' : ''}`} aria-label="مساعد حيّاك الجغرافي">
-          <button type="button" className="geo-agent-toggle" onClick={() => setAgentOpen((v) => !v)} aria-expanded={agentOpen}>
-            {svgEl('signal')} <span>HAYYAK Geo Intelligence</span>
-          </button>
           {agentOpen && (
             <div className="geo-agent-body">
+              <button type="button" className="geo-agent-close" onClick={() => setAgentOpen(false)} aria-label="إخفاء المحادثة">×</button>
               <p className="geo-agent-note">مخطِّط بالقواعد على هذه الصفحة: يصدر أوامر خريطة من قائمة مسموحة فقط، وكل رقم من سجلات الخادم. لا يشحن ولا ينفّذ عمليات مالية.</p>
               <div className="geo-turns">
                 {turns.length === 0 && (
@@ -621,18 +636,22 @@ export default function GeoIntel() {
                   </article>
                 ))}
               </div>
-              <form className="geo-ask" onSubmit={(e) => { e.preventDefault(); askAgent(ask) }}>
-                <input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="اسأل: أي مجموعة تحتاج مساعدة في مكة؟" aria-label="سؤال للمساعد الجغرافي" />
-                <button type="submit" disabled={busy || !ask.trim()}>{busy ? '…' : 'اسأل'}</button>
-              </form>
             </div>
           )}
+          <form className="geo-ask" onSubmit={(e) => { e.preventDefault(); setAgentOpen(true); askAgent(ask) }}>
+            <button type="button" className="geo-ai" onClick={() => setAgentOpen((v) => !v)} aria-expanded={agentOpen}>
+              <span className="geo-ai-ico">{svgEl('signal')}</span><span><b>HAYYAK AI</b><small>مساعد الحملة</small></span>
+            </button>
+            <input value={ask} onFocus={() => setAgentOpen(true)} onChange={(e) => setAsk(e.target.value)} placeholder="أظهر المجموعات في مكة التي تحتاج مساعدة" aria-label="سؤال للمساعد الجغرافي" />
+            <button type="submit" className="geo-send" disabled={busy || !ask.trim()} aria-label="إرسال">{busy ? '…' : svgEl('arrow')}</button>
+          </form>
         </section>
 
         {/* Operational timeline: recorded events only */}
         <Timeline events={data.events} lines={data.lines} onOpen={setSelected} />
 
         <p className="geo-privacy">مؤشرات الخريطة تمثّل منشآت الحملة المخصصة وسجلات الاتصال، وليست مواقع حيّة للأفراد. المنشآت والمجموعات والمشغّلون إعداد تجريبي.</p>
+      </div>
       </div>
     </div>
   )
@@ -643,9 +662,6 @@ const nLines = (n: number) => (n === 1 ? 'خط واحد' : n === 2 ? 'خطان' 
 
 function svgEl(name: string) { return <Ico name={name} size={18} /> }
 
-function Chip({ n, label, tone, icon }: { n: number; label: string; tone?: 'ok' | 'warn' | 'bad' | 'off'; icon?: string }) {
-  return <span className={`geo-chip${tone ? ` t-${tone}` : ''}`}>{icon && <Ico name={icon} size={14} />}<b>{n}</b>{label}</span>
-}
 
 function HealthBar({ s }: { s: Stats }) {
   const parts: [keyof Stats, string, string][] = [['ok', 'يعمل', 'ok'], ['activation', 'بانتظار التفعيل', 'warn'], ['low', 'رصيد منخفض', 'low'], ['suspended', 'موقوف', 'bad'], ['hidden', 'دون موافقة', 'off']]

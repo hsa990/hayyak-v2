@@ -156,7 +156,8 @@ export default function Site({ page }: { page: SitePage }) {
   }, [lang, page, t, dir])
 
   const ctx: SiteCtx = { lang, t, personaId, setPersonaId, trip, setTrip }
-  const nav: SitePage[] = ['prepare', 'here', 'help', 'circle']
+  const nav: SitePage[] = ['prepare', 'here', 'circle', 'help']
+  const start = { en: 'Get Started', ar: 'ابدأ الآن', ur: 'شروع کریں', id: 'Mulai' }[lang] ?? 'Get Started'
 
   return (
     <div className="site" dir={dir} lang={lang}>
@@ -179,6 +180,7 @@ export default function Site({ page }: { page: SitePage }) {
             {SITE_LANGS.map((l) => <option key={l.id} value={l.id} lang={l.id}>{l.label}</option>)}
           </select>
         </label>
+        <a className="site-start" href="#/prepare">{start}</a>
         <button type="button" className="menu-btn" aria-expanded={menu} onClick={() => setMenu(!menu)}>
           <Ico name="menu" /><span className="sr-only">Menu</span>
         </button>
