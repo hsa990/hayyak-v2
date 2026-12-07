@@ -82,7 +82,7 @@ function ticketInput(rec: HandoffRecord, line: OperatorLine | undefined): Ticket
     msisdn: rec.msisdnRaw,
     language: rec.language,
     intent: rec.intent ?? null,
-    outage: /عطل:/.test(rec.outageAr),
+    outage: rec.outageAr.startsWith('عطل'),
     original_issue: rec.words.map((w) => w.text).join(' / '),
     summary_ar: rec.summaryAr,
     history: rec.history ?? [],
@@ -102,7 +102,8 @@ function copilotTips(rec: HandoffRecord, line: OperatorLine | undefined): Tip[] 
   tips.push({ ar: 'لا تسأل العميل عن مشكلته من جديد: الملخص وكلماته الأصلية أمامك.', en: "Don't ask the caller to repeat: the summary and their own words are on screen." })
   if (rec.intent === 'internet' || /إنترنت|البيانات/.test(rec.reasonAr)) {
     tips.push({ ar: 'الرصيد والتفعيل والإعدادات فُحصت سلفًا؛ لا تعد فحصها.', en: 'Balance, activation and settings are already checked; skip them.', done: /الرصيد|التفعيل/.test(d) })
-    if (/عطل:/.test(rec.outageAr)) tips.push({ ar: 'يوجد عطل في منطقته: أعطه موعد الإصلاح ولا تعرض أي شراء.', en: 'There is an outage near them: give the fix time, offer nothing for sale.' })
+    if (rec.outageAr.startsWith('عطل')) tips.push({ ar: 'يوجد عطل في منطقته: أعطه موعد الإصلاح ولا تعرض أي شراء.', en: 'There is an outage near them: give the fix time, offer nothing for sale.' })
+    else if (rec.triedAr.some((t) => t.startsWith('أُعيد تسجيل الخط'))) tips.push({ ar: 'حيّاك أعاد تسجيل الخط بموافقة العميل ثم تحقق: ما زالت جلسة البيانات مقطوعة. لا تكرر الإجراء.', en: 'HAYYAK already re-registered the line on the caller\'s yes and verified: data session still down. Do not repeat it.', done: true })
     else tips.push({ ar: 'لا عطل في خليته: جرّب إعادة تسجيل الخط في الشبكة (إجراء مصرّح، بموافقة العميل) ثم تحقق.', en: 'No outage on the cell: try a network re-registration (authorized, with consent), then verify.' })
     tips.push({ ar: 'إن لم تُحل بعد التحقق: افتح تذكرة «تحقيق فني» بأولوية عالية، وستصله التحديثات بلغته.', en: 'If still unresolved after verifying: open a "technical investigation" ticket, high priority; updates go out in their language.' })
   } else if (rec.intent === 'balance') {

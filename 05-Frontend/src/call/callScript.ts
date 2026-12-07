@@ -5,7 +5,7 @@
 
 export type CallLang = 'ur' | 'id' | 'en' | 'ar'
 export type Intent = 'internet' | 'balance' | 'sim'
-export type ScenarioId = 'outage_switch' | 'outage' | 'zero_balance' | 'sim' | 'unclear'
+export type ScenarioId = 'no_data' | 'outage_switch' | 'outage' | 'zero_balance' | 'sim' | 'unclear'
 
 export const LANG_NAME: Record<CallLang, { ar: string; en: string; native: string }> = {
   ur: { ar: 'الأردية', en: 'Urdu', native: 'اردو' },
@@ -62,6 +62,25 @@ export interface Scenario {
 }
 
 export const SCENARIOS: Scenario[] = [
+  {
+    // The three levels in one call: the AI acts with consent, verifies, finds it still broken, and hands over
+    // everything to an agent (live translation), who opens a ticket. The network checks are simulated (/netsim).
+    id: 'no_data',
+    msisdn: '0590000010',
+    lang: 'id',
+    title: { ar: 'الإنترنت لا يعمل ← إجراء ← تحقق ← موظف ← تذكرة', en: 'No internet → act → verify → agent → ticket' },
+    hint: { ar: 'إعادة تسجيل الخط بموافقته، ثم تحقق: ما زال مقطوعًا فيُحوّل بكامل السياق', en: 'Re-register on a yes, verify: still down, so it hands over with the full context' },
+    says: [{ text: 'Internet saya tidak jalan sejak pagi, padahal pulsa masih ada.', ar: 'الإنترنت عندي لا يعمل منذ الصباح، مع أن الرصيد ما زال موجودًا.', en: "My internet hasn't worked since this morning, even though I still have credit." }],
+    expect: 'internet',
+    cache: {
+      plan: { ar: 'باقة زائر 21 يومًا', en: 'Visitor 21-day plan' },
+      recent: { ar: 'لا اتصالات خلال 30 يومًا', en: 'No contacts in 30 days' },
+      known: { ar: 'لا عطل معروف على البرج الذي يخدمه', en: 'No known fault on the serving tower' },
+    },
+    outage: null,
+    outageCheckMs: 130,
+    fallbackLine: { status: 'active', balance_sar: 30, data_mb_left: 5400, plan: 'Umrah 21 days' },
+  },
   {
     // The headline demo: the profile says Urdu, the caller answers in English, HAYYAK switches on its own
     id: 'outage_switch',
@@ -173,6 +192,7 @@ export type PromptKey =
   | 'confirm_internet' | 'confirm_balance' | 'confirm_sim'
   | 'outage_answer' | 'internet_settings' | 'balance_offer' | 'balance_done' | 'balance_ok'
   | 'sim_answer' | 'sim_done' | 'sim_ok'
+  | 'rereg_offer' | 'rereg_check' | 'rereg_fixed' | 'rereg_failed' | 'rereg_declined'
   | 'reprompt' | 'keypad' | 'handoff' | 'declined' | 'bye' | 'lang_switched'
 
 export const PROMPTS: Record<PromptKey, P> = {
@@ -271,6 +291,36 @@ export const PROMPTS: Record<PromptKey, P> = {
     ar: 'شريحتك مفعّلة ومتصلة بالشبكة. إن بقيت المشكلة، اضغط 0 للتحدث مع موظف.',
     ur: 'آپ کی سم فعال ہے اور نیٹ ورک سے جڑی ہے۔ اگر مسئلہ باقی ہے تو نمائندے کے لیے 0 دبائیں۔',
     id: 'Kartu SIM Anda aktif dan terhubung. Jika masih ada masalah, tekan 0 untuk petugas.',
+  },
+  rereg_offer: {
+    en: "Your balance and line are fine, and there is no outage near you, but your phone has no data connection. I can re-register your line on the network now. It's free and takes a few seconds. Press 1 for yes, or 2 for no.",
+    ar: 'رصيدك وخطك سليمان، ولا يوجد عطل قربك، لكن جوالك بلا اتصال بيانات. يمكنني إعادة تسجيل خطك في الشبكة الآن، مجانًا وخلال ثوانٍ. اضغط 1 للموافقة أو 2 للرفض.',
+    ur: 'آپ کا بیلنس اور لائن ٹھیک ہیں اور آپ کے قریب کوئی خرابی نہیں، لیکن آپ کے فون کا ڈیٹا کنکشن بند ہے۔ میں ابھی آپ کی لائن نیٹ ورک پر دوبارہ رجسٹر کر سکتا ہوں۔ یہ مفت ہے اور چند سیکنڈ لگتے ہیں۔ ہاں کے لیے 1 دبائیں، نہیں کے لیے 2۔',
+    id: 'Pulsa dan nomor Anda normal, dan tidak ada gangguan di dekat Anda, tetapi ponsel Anda tidak punya koneksi data. Saya bisa mendaftarkan ulang nomor Anda ke jaringan sekarang. Gratis dan hanya beberapa detik. Tekan 1 untuk ya, atau 2 untuk tidak.',
+  },
+  rereg_check: {
+    en: "Done. Now I'm checking whether your data connection is back.",
+    ar: 'تم. أتحقق الآن هل عاد اتصال البيانات.',
+    ur: 'ہو گیا۔ اب میں دیکھ رہا ہوں کہ آپ کا ڈیٹا کنکشن بحال ہوا یا نہیں۔',
+    id: 'Selesai. Sekarang saya periksa apakah koneksi data Anda sudah kembali.',
+  },
+  rereg_fixed: {
+    en: 'Your data connection is working again. If you still have trouble, restart your phone.',
+    ar: 'عاد اتصال البيانات يعمل. إن بقيت مشكلة، أعد تشغيل جوالك.',
+    ur: 'آپ کا ڈیٹا کنکشن دوبارہ چل رہا ہے۔ اگر پھر بھی مسئلہ ہو تو فون دوبارہ چلائیں۔',
+    id: 'Koneksi data Anda sudah berfungsi lagi. Jika masih bermasalah, nyalakan ulang ponsel Anda.',
+  },
+  rereg_failed: {
+    en: 'I checked again and the data connection is still down, so this needs a technical investigation.',
+    ar: 'تحققت مرة أخرى، واتصال البيانات ما زال مقطوعًا، لذا يحتاج الأمر إلى فحص فني.',
+    ur: 'میں نے دوبارہ چیک کیا، ڈیٹا کنکشن اب بھی بند ہے، اس لیے اس کی تکنیکی جانچ ضروری ہے۔',
+    id: 'Saya sudah periksa lagi dan koneksi data masih terputus, jadi ini perlu pemeriksaan teknis.',
+  },
+  rereg_declined: {
+    en: "Okay, I won't change anything on your line.",
+    ar: 'حسنًا، لن أغيّر شيئًا على خطك.',
+    ur: 'ٹھیک ہے، میں آپ کی لائن میں کچھ تبدیل نہیں کروں گا۔',
+    id: 'Baik, saya tidak akan mengubah apa pun pada nomor Anda.',
   },
   reprompt: {
     en: "Sorry, I didn't catch that. Please say it again in one short sentence.",

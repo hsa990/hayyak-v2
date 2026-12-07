@@ -107,5 +107,8 @@ export const cases = {
   outcome: (case_ref: string, kind: 'ai_verified' | 'agent_resolved' | 'transferred' | 'ticket_created' | 'abandoned', translated = false) =>
     call('POST', '/cases/outcomes', { case_ref, kind, translated }).catch(() => null), // counting never blocks the call
   metrics: () => call<Metrics>('GET', '/cases/metrics'),
+  // Simulated network checks and the re-registration action (03-Backend/app/network, /netsim)
+  dataSession: (msisdn: string) => call<{ data_session: 'up' | 'down'; registered: boolean; last_reregistration: string | null; simulated: boolean }>('GET', `/netsim/lines/${encodeURIComponent(msisdn)}`),
+  reregister: (msisdn: string) => call<{ done: boolean; at: string }>('POST', `/netsim/lines/${encodeURIComponent(msisdn)}/reregister`, { consent: true }),
   inbox: (msisdn: string) => call<{ id: string; text: string; text_ar?: string; ticket_id?: string; simulated?: boolean; kind?: string; at?: string }[]>('GET', `/agent/inbox/${encodeURIComponent(msisdn)}`),
 }
