@@ -1,0 +1,42 @@
+/* Presenter panel. Uses the shared tokens from src/shared/theme.css only; every class starts with demo-
+   so nothing here can restyle another page. No transitions or animations (GPU budget, Issue #21). */
+.demo-page { max-width: 1100px; margin: 0 auto; width: 100%; }
+.demo-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s4); }
+.demo-head h2 { font-size: var(--fs-h1); }
+.demo-muted { color: var(--muted); font-size: var(--fs-small); margin: 0; }
+
+.demo-banner { margin: 0; padding: var(--s3) var(--s4); border-radius: var(--radius-sm); background: var(--bad-bg); color: var(--bad); font-weight: 600; }
+
+.demo-btn { border: 0; border-radius: var(--radius-sm); min-height: 40px; padding: 0 var(--s4); font-weight: 600; font-size: var(--fs-body); white-space: nowrap; }
+.demo-btn:disabled { opacity: 0.6; cursor: wait; }
+.demo-btn-go { background: var(--emerald); color: var(--white); align-self: flex-start; }
+.demo-btn-go:hover:not(:disabled) { background: var(--emerald-hover); }
+.demo-btn-quiet { background: var(--paper); color: var(--ink); border: 1px solid var(--line-strong); }
+.demo-btn-quiet:hover:not(:disabled) { background: var(--hover); }
+.demo-btn-danger { background: var(--bad); color: var(--white); }
+
+.demo-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
+.demo-step, .demo-card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s4); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: var(--s3); }
+.demo-step-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+.demo-step-top h3 { font-size: var(--fs-h2); }
+.demo-row { min-width: 28px; height: 28px; padding: 0 var(--s2); border-radius: 14px; background: var(--forest); color: var(--white); font-size: var(--fs-small); font-weight: 700; display: inline-grid; place-items: center; }
+.demo-persona { display: inline-flex; align-items: center; gap: var(--s2); color: var(--text-2); }
+.demo-line { display: inline-flex; align-items: center; gap: var(--s2); margin-inline-start: auto; font-size: var(--fs-small); }
+.demo-expect { margin: 0; color: var(--text-2); }
+
+.demo-messages { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.demo-chip { display: inline-flex; align-items: center; gap: var(--s2); border: 1px solid var(--line-strong); background: var(--ivory); color: var(--ink); border-radius: var(--radius-sm); padding: var(--s1) var(--s3); font-size: var(--fs-body); }
+.demo-chip:hover { background: var(--hover); }
+.demo-chip-hint { color: var(--gold-text); font-size: var(--fs-small); font-weight: 600; }
+
+.demo-logs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+.demo-card h3 { font-size: var(--fs-h2); }
+.demo-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); }
+.demo-log li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2); }
+.demo-ok > span:first-child { color: var(--ok); font-weight: 700; }
+.demo-fail > span:first-child { color: var(--bad); font-weight: 700; }
+
+@media (max-width: 800px) {
+  .demo-logs { grid-template-columns: 1fr; }
+  .demo-line { margin-inline-start: 0; }
+}

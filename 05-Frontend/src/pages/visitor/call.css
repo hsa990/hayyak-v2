@@ -1,0 +1,68 @@
+/* Simulated call to 900: calm dark screen, captions in the visitor's language + Arabic. No fake waveforms. */
+.phone-call { background: var(--forest); }
+.call {
+  position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; color: #fff;
+  background: var(--forest);
+}
+.call .call-status { background: transparent; color: rgba(255, 255, 255, 0.92); }
+
+.call-idle { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; }
+.call-orb { width: 80px; height: 80px; border-radius: 50%; display: grid; place-items: center; color: var(--forest); background: var(--gold); margin-bottom: 12px; }
+.call-idle h1 { margin: 0; font-size: 24px; font-weight: 700; }
+.call-idle p { margin: 0; color: rgba(255, 255, 255, 0.85); font-size: 15px; line-height: 1.6; max-width: 260px; }
+.call-idle small { color: rgba(255, 255, 255, 0.7); font-size: 13px; }
+.call-start { margin-top: 12px; display: inline-flex; align-items: center; gap: 10px; border: 0; border-radius: 28px; min-height: 52px; padding: 0 30px; font: inherit; font-size: 16px; font-weight: 700; color: #fff; background: var(--ok); cursor: pointer; }
+.call-start:hover { background: #0c6a3b; }
+
+.call-top { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 16px 8px; }
+.call-avatar { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: var(--forest); font-family: var(--font-brand); font-weight: 800; font-size: 24px; }
+.call-top strong { font-size: 17px; margin-top: 4px; }
+.call-sub { font-size: 14px; color: rgba(255, 255, 255, 0.8); }
+
+/* The call path, lit step by step (Arabic, for the judges) */
+.call-flow { list-style: none; margin: 4px 12px 6px; padding: 8px 6px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; border-block: 1px solid rgba(255, 255, 255, 0.12); }
+.call-flow li { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; text-align: center; line-height: 1.3; color: rgba(255, 255, 255, 0.55); transition: color 0.3s; }
+.call-flow li span { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; background: rgba(255, 255, 255, 0.14); }
+.call-flow li.on { color: #fff; }
+.call-flow li.on span { background: var(--gold); color: var(--forest); }
+
+.call-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 6px 14px 10px; display: flex; flex-direction: column; gap: 8px; }
+.call-body::-webkit-scrollbar { display: none; }
+.cap { max-width: 92%; padding: 9px 12px; border-radius: 14px; font-size: 15px; line-height: 1.55; animation: pop 0.2s var(--ease); }
+.cap-hayyak { align-self: flex-start; background: rgba(255, 255, 255, 0.1); }
+.cap-ar { margin-top: 5px; font-size: 14px; color: rgba(255, 255, 255, 0.78); border-inline-start: 2px solid var(--gold); padding-inline-start: 8px; }
+.cap-visitor { align-self: flex-end; background: rgba(255, 255, 255, 0.18); }
+.cap-who { display: block; font-size: 13px; font-weight: 700; color: rgba(255, 255, 255, 0.75); margin-bottom: 2px; }
+.cap-error { align-self: center; background: rgba(179, 38, 30, 0.6); font-size: 14px; }
+.cap-reply { align-self: flex-start; max-width: 92%; }
+.call .cap-reply .bubble { max-width: 100%; background: rgba(255, 255, 255, 0.1); color: #fff; border: 0; border-radius: 14px; box-shadow: none; }
+.call .cap-reply .translation { background: rgba(0, 0, 0, 0.2); color: rgba(255, 255, 255, 0.82); }
+.call .cap-reply .meta { display: none; }
+.call .cap-reply .reasoning { border-top-color: rgba(255, 255, 255, 0.14); }
+.call .cap-reply .reasoning-label { color: rgba(255, 255, 255, 0.75); }
+.call .cap-reply .chip { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.call .cap-reply .chip-action { background: rgba(255, 255, 255, 0.18); color: #fff; }
+
+.call-state { align-self: center; font-size: 14px; font-weight: 600; color: var(--gold); padding: 6px 0; }
+
+.call-speak { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; padding: 8px 14px 4px; }
+.mic { grid-row: span 2; width: 56px; height: 56px; border-radius: 50%; border: 0; display: grid; place-items: center; color: var(--forest); background: #fff; cursor: pointer; }
+.mic:disabled { opacity: 0.4; cursor: default; }
+.mic-hint { font-size: 13px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: right; }
+.mic-hint .muted { color: rgba(255, 255, 255, 0.7); }
+.call-type input { width: 100%; font: inherit; font-size: 14px; color: #fff; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 20px; padding: 7px 12px; }
+.call-type input::placeholder { color: rgba(255, 255, 255, 0.6); }
+.call-type input:focus { outline: 2px solid var(--gold); }
+
+.call-controls { display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; justify-items: center; padding: 10px 24px 18px; }
+.ctl { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px; border: 0; background: transparent; color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+.ctl svg { width: 48px; height: 48px; padding: 12px; border-radius: 50%; background: rgba(255, 255, 255, 0.12); }
+.ctl-on svg { background: #fff; color: var(--forest); }
+.ctl:disabled { opacity: 0.4; cursor: default; }
+.ctl-end { width: 64px; height: 64px; border-radius: 50%; background: var(--bad); display: grid; place-items: center; }
+.ctl-end svg { width: auto; height: auto; padding: 0; background: none; }
+.flip-phone { display: inline-flex; transform: rotate(135deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .call *, .call *::before, .call *::after { animation: none !important; }
+}
