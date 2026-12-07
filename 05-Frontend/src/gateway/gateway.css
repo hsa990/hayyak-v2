@@ -215,3 +215,6 @@ body:has(.geo) .chrome .sw-btn, body:has(.ops) .chrome .sw-btn { border-radius: 
   .gw-photo { grid-column: 1; grid-row: auto; order: -1; height: 210px; border-radius: 120px 120px 18px 18px; margin-bottom: 14px; }
 }
 @media (min-width: 761px) { body:has(.geo) .sw { top: auto; bottom: 120px; transform: none; } }
+/* Ops in English: the sidebar is on the left, so the switcher tab goes to the right edge */
+body:has(.ops.is-en) .sw { left: auto; right: 0; }
+body:has(.ops.is-en) .chrome .sw-btn { border-radius: 14px 0 0 14px; border: 1px solid rgba(212, 175, 88, .55); border-right: 0; }
