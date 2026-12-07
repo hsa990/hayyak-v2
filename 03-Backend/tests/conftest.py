@@ -30,13 +30,17 @@ def no_real_llm():
 
 
 @pytest.fixture()
-def client():
+def client(monkeypatch, tmp_path):
+    """A fresh "main" store on the fallback seed, so these tests don't depend on 06-Demo's data
+    (Khalid's 06-Demo/tests cover the real seed)."""
     from fastapi.testclient import TestClient
 
-    from app import store
+    from app import config, store
     from app.main import app
 
+    monkeypatch.setattr(config, "SEED_PATH", tmp_path / "no_seed.json")
     store.reset()
     with TestClient(app) as c:
         yield c
+    monkeypatch.undo()
     store.reset()
