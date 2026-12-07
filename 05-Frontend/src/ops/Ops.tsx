@@ -85,7 +85,7 @@ function AlertQueue({ alerts, role, refresh, limit }: { alerts: Alert[]; role: R
         <li key={a.id} className={`queue-item queue-${a.kind}`}>
           <span className="queue-kind">{KIND_AR[a.kind]}</span>
           <span className="queue-who">
-            <b>{a.visitor_name}</b>
+            <b><bdi>{a.visitor_name}</bdi></b>
             <small dir="ltr">{role === 'agent' ? mask(a.msisdn) : a.msisdn}</small>
           </span>
           <span className="queue-msg">{a.message_ar}</span>

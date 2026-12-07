@@ -138,8 +138,8 @@ export default function Chrome() {
             {hasDemoSession() && <button type="button" role="menuitem" className="sw-restart" onClick={restart}>{t.restart}</button>}
           </div>
         )}
-        <button type="button" className="sw-btn" aria-expanded={open} onClick={() => { setLang(readLang()); setOpen(!open) }}>
-          <Ico name="menu" size={18} />{t.label}
+        <button type="button" className="sw-btn" aria-expanded={open} aria-label={t.label} title={t.label} onClick={() => { setLang(readLang()); setOpen(!open) }}>
+          <Ico name="menu" size={18} /><span className="sw-label">{t.label}</span>
         </button>
       </div>
     </div>

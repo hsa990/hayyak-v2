@@ -78,7 +78,7 @@ export const PRE_TEXT: Record<AppLang, Text> = {
     airports: { JED: 'Jeddah', MED: 'Madinah', RUH: 'Riyadh' },
     group: 'Grup Anda',
     groupName: 'Al-Noor Umrah Group',
-    consent: 'Bagikan status saluran ke pembimbing grup',
+    consent: 'Bagikan status nomor ke pembimbing grup',
     consentSub: 'Hanya status, saldo, dan kuota. Bisa dimatikan kapan saja.',
     simTitle: 'Jenis kartu SIM',
     simSub: 'Pilih yang paling mudah untuk Anda.',
