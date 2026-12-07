@@ -12,8 +12,9 @@ import { Waves } from '../site/Art'
 import { setOpsLang, useOpsLang, type OpsLang } from '../ops/opsLang'
 import {
   CHECK_LIMIT_MS, LANG_NAME, PROMPTS, RTL_LANGS, SCENARIOS, detectCallLang, fill, isCallLang,
-  type CallLang, type Intent, type PromptKey, type Scenario, type ScenarioId,
+  type CallLang, type Intent, type PromptKey, type Scenario, type ScenarioId, type Utterance,
 } from './callScript'
+import { lastListenError, listen, pickVoice, speak, stopListening, stopSpeaking, sttSupported, ttsSupported, yesNo } from './voice'
 import { maskMsisdn, saveHandoff, type HandoffRecord } from './handoff'
 import './call.css'
 
@@ -60,7 +61,7 @@ interface Call {
 
 const T = {
   title: { ar: 'محاكاة مكالمة', en: 'Call simulation' },
-  label: { ar: 'محاكاة مكالمة · الصوت غير مبني · بيانات محاكاة', en: 'Call simulation · voice not built · simulated data' },
+  label: { ar: 'محاكاة مكالمة · صوت المتصفح وليس اتصالًا هاتفيًا (SIP) · بيانات محاكاة', en: 'Call simulation · browser voice, not phone telephony (SIP) · simulated data' },
   pick: { ar: 'اختر متصلًا (شخصيات خيالية)', en: 'Pick a caller (fictional personas)' },
   start: { ar: 'ابدأ المكالمة', en: 'Start the call' },
   restart: { ar: 'مكالمة جديدة', en: 'New call' },
@@ -97,11 +98,13 @@ const SRC = {
   outage: { ar: 'مصدر الأعطال · محاكاة', en: 'outage source · simulated' },
   bg: { ar: 'خلفية · محاكاة', en: 'background · simulated' },
   prompt: { ar: 'رسالة مسجّلة مسبقًا', en: 'pre-recorded prompt' },
+  mic: { ar: 'من المايك · تعرّف على الكلام', en: 'microphone · speech recognition' },
 }
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#']
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const LANG_KEY = (m: string) => `hayyak.call.lang.${m}`
+const VOICE_KEY = 'hayyak.call.voice'
 const gb = (mb: number) => (mb / 1024).toFixed(1)
 
 function rememberedLang(sc: Scenario): CallLang {
@@ -155,6 +158,11 @@ export default function CallSim() {
   const ids = useRef(0)
   const c = useRef<Call>(newCall(SCENARIOS[0], 0))
   const convRef = useRef<HTMLDivElement>(null)
+  // Voice: HAYYAK's prompts spoken aloud + the caller's mic. Off falls back to subtitles only.
+  const voiceOn = useRef<boolean>((() => { try { return localStorage.getItem(VOICE_KEY) !== 'off' } catch { return true } })() && ttsSupported())
+  const noVoiceWarned = useRef(new Set<CallLang>())
+  const listening = useRef<null | (() => void)>(null)
+  const skipKey = useRef(false) // a spoken yes/no drives the keypad logic without showing a key press
   const cur = c.current
 
   useEffect(() => {
@@ -168,7 +176,7 @@ export default function CallSim() {
   const live = (id: number) => c.current.id === id && c.current.phase !== 'ended'
   const set = (patch: Partial<Call>) => { Object.assign(c.current, patch); render() }
   let tid = cur.turns.length
-  const push = (t: Omit<Turn, 'id'>) => { c.current.turns = [...c.current.turns, { ...t, id: ++tid + Math.random() }]; render() }
+  const push = (t: Omit<Turn, 'id'>) => { if (t.key && skipKey.current) return; c.current.turns = [...c.current.turns, { ...t, id: ++tid + Math.random() }]; render() }
   const note = (ar: string, en: string) => push({ who: 'system', text: '', ar, en })
   const say = (keys: { key: PromptKey; vars?: Record<string, string | number> }[], remember = true) => {
     const lang = c.current.lang
@@ -176,6 +184,14 @@ export default function CallSim() {
     const ar = keys.map((k) => fill(PROMPTS[k.key].ar, k.vars)).join(' ')
     if (remember) c.current.lastPrompt = keys.map((k) => ({ key: k.key, vars: k.vars ?? {} }))
     push({ who: 'hayyak', text, lang, ar: lang === 'ar' ? undefined : ar, src: SRC.prompt })
+    if (voiceOn.current) {
+      void speak(text, lang).then((ok) => {
+        if (!ok && !noVoiceWarned.current.has(lang)) {
+          noVoiceWarned.current.add(lang)
+          note(`لا يوجد صوت ${LANG_NAME[lang].ar} مثبّت في هذا المتصفح: الترجمة النصية فقط (جرّب Edge)`, `No ${LANG_NAME[lang].en} voice installed in this browser: subtitles only (try Edge)`)
+        }
+      })
+    }
   }
   const row = (layer: 'l1' | 'l2' | 'l3', r: Row) => {
     const list = c.current[layer]
@@ -187,8 +203,52 @@ export default function CallSim() {
   // ---------- the call ----------
   function pickScenario(id: ScenarioId) {
     const sc = SCENARIOS.find((s) => s.id === id)!
+    silence()
     c.current = newCall(sc, ++ids.current)
     render()
+  }
+
+  function silence() {
+    stopSpeaking()
+    listening.current?.(); listening.current = null
+    stopListening()
+  }
+
+  function toggleVoice() {
+    voiceOn.current = !voiceOn.current
+    try { localStorage.setItem(VOICE_KEY, voiceOn.current ? 'on' : 'off') } catch { /* ignore */ }
+    if (!voiceOn.current) stopSpeaking()
+    render()
+  }
+
+  /**
+   * The caller speaks into the mic. Recognition runs in the call's current language; the transcript then goes
+   * through the same agent + language detection as the scripted line. In confirm / consent steps a spoken
+   * yes / no works like pressing 1 / 2.
+   */
+  async function micTurn() {
+    const call = c.current
+    const id = call.id
+    if (listening.current) { listening.current(); return } // second tap: stop listening now
+    const h = listen(call.lang)
+    listening.current = h.stop
+    render()
+    const heard = await h.done
+    listening.current = null
+    render()
+    if (!live(id)) return
+    if (!heard) {
+      const err = lastListenError()
+      note(`لم يُلتقط كلام${err ? ` (${err})` : ''}: جرّب مرة أخرى أو استخدم الجملة المكتوبة`, `Nothing heard${err ? ` (${err})` : ''}: try again or use the scripted line`)
+      return
+    }
+    const phase = c.current.phase
+    if (phase === 'listen') return callerSpeaks(heard.text)
+    if (phase === 'keypad') return callerSpeaks(heard.text)
+    const yn = yesNo(heard.text)
+    push({ who: 'caller', text: heard.text, lang: detectCallLang(heard.text) ?? call.lang, src: SRC.mic })
+    if (yn) { skipKey.current = true; try { press(yn === 'yes' ? '1' : '2') } finally { skipKey.current = false } }
+    else note('لم يتضح إن كان «نعم» أو «لا»: اضغط 1 أو 2', 'Not clear if that was yes or no: press 1 or 2')
   }
 
   /** The caller's saved language (press 9) survives between calls; the presenter can clear it for a fresh demo */
@@ -286,12 +346,16 @@ export default function CallSim() {
     }
   }
 
-  async function callerSpeaks() {
+  /** The caller's sentence: the scripted line, or (mic) what speech recognition heard */
+  async function callerSpeaks(heard?: string) {
     const call = c.current
     const id = call.id
-    const u = call.sc.says[Math.min(call.unclear, call.sc.says.length - 1)]
+    const mic = heard !== undefined
+    const u: Utterance = mic
+      ? { text: heard, ar: '', en: '', lang: detectCallLang(heard) ?? call.lang }
+      : call.sc.says[Math.min(call.unclear, call.sc.says.length - 1)]
     const spoken = u.lang ?? call.sc.lang
-    push({ who: 'caller', text: u.text, lang: spoken, ar: u.ar, en: u.en })
+    push({ who: 'caller', text: u.text, lang: spoken, ar: u.ar || undefined, en: u.en || undefined, src: mic ? SRC.mic : undefined })
     set({ phase: 'thinking', expect: [] })
     const r = await timed(api.chat({ session_id: call.session, msisdn: call.sc.msisdn, message: u.text }), 6000)
     if (!live(id)) return
@@ -300,7 +364,12 @@ export default function CallSim() {
     // The agent reads the sentence. The scripted sentence carries a known need; if the agent disagrees or is
     // unreachable, the screen says so instead of hiding it.
     let understood: Intent | null
-    if (r.v && got && got === call.sc.expect) {
+    if (mic) {
+      // Live speech: no script to fall back on; the agent's reading is the answer
+      understood = r.v ? got : null
+      note(r.v ? `فهم الوكيل (مايك): ${r.v.intent} · ${r.v.diagnosis} · لغة ${r.v.language} · ${r.ms} م.ث` : 'تعذّر الوصول للوكيل',
+        r.v ? `Agent understood (mic): ${r.v.intent} · ${r.v.diagnosis} · language ${r.v.language} · ${r.ms} ms` : 'Agent unreachable')
+    } else if (r.v && got && got === call.sc.expect) {
       understood = got
       note(`فهم الوكيل: ${r.v.intent} · ${r.v.diagnosis} · لغة ${r.v.language} · ${r.v.engine === 'llm' ? 'نموذج لغوي' : 'قواعد'} · ${r.ms} م.ث`,
         `Agent understood: ${r.v.intent} · ${r.v.diagnosis} · language ${r.v.language} · ${r.v.engine} engine · ${r.ms} ms`)
@@ -520,7 +589,7 @@ export default function CallSim() {
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  function hangUp() { set({ phase: 'ended', expect: [], outcome: c.current.outcome ?? { kind: 'resolved', ar: 'أنهى المتصل المكالمة', en: 'Caller hung up' } }) }
+  function hangUp() { silence(); set({ phase: 'ended', expect: [], outcome: c.current.outcome ?? { kind: 'resolved', ar: 'أنهى المتصل المكالمة', en: 'Caller hung up' } }) }
 
   // ---------- view ----------
   const sc = cur.sc
@@ -540,6 +609,7 @@ export default function CallSim() {
         </div>
         <div className="cs-head-tools">
           <span className="cs-src">{tx(T.src, ui)}: {tx(USE_MOCK ? T.srcMock : T.srcApi, ui)}</span>
+          {ttsSupported() && <button type="button" className="cs-lang" aria-pressed={voiceOn.current} onClick={toggleVoice} title={pickVoice(cur.lang)?.name ?? ''}>{voiceOn.current ? '🔊' : '🔇'} {tx(voiceOn.current ? { ar: 'الصوت يعمل', en: 'Voice on' } : { ar: 'الصوت متوقف', en: 'Voice off' }, ui)}</button>}
           <button type="button" className="cs-lang" onClick={() => setOpsLang(ui === 'ar' ? 'en' : 'ar')}>{ui === 'ar' ? 'English' : 'العربية'}</button>
         </div>
       </header>
@@ -620,6 +690,11 @@ export default function CallSim() {
             {cur.phase === 'listen' && (
               <button type="button" className="cs-btn cs-btn-speak" onClick={() => void callerSpeaks()}>
                 🎙 {tx(T.speak, ui)}: <span dir={callerDir(sc.says[Math.min(cur.unclear, sc.says.length - 1)].lang ?? sc.lang)}>«{sc.says[Math.min(cur.unclear, sc.says.length - 1)].text}»</span>
+              </button>
+            )}
+            {sttSupported() && ['listen', 'confirm', 'consent', 'keypad'].includes(cur.phase) && (
+              <button type="button" className={`cs-btn cs-btn-speak cs-btn-mic${listening.current ? ' is-on' : ''}`} onClick={() => void micTurn()}>
+                {listening.current ? tx({ ar: '⏹ أستمع… اضغط للإيقاف', en: '⏹ Listening… tap to stop' }, ui) : `🎤 ${tx({ ar: 'تكلّم بالمايك', en: 'Speak into the mic' }, ui)} · ${LANG_NAME[cur.lang].native}`}
               </button>
             )}
             {['confirm', 'consent', 'keypad'].includes(cur.phase) && (
