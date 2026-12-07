@@ -119,6 +119,8 @@ const realApi = {
     return http<HostLine[]>('GET', `/host/groups/${groupId}/lines${qs ? `?${qs}` : ''}`)
   },
   getAlerts: (groupId = GROUP_ID) => http<Alert[]>('GET', `/host/groups/${groupId}/alerts`),
+  // Hand-off tickets (#33): open cases for customer-service staff, newest first
+  getTickets: () => http<{ id?: string; msisdn?: string; at?: string; state?: string; summary_ar?: string }[]>('GET', '/host/tickets'),
   hostTopup: (msisdn: string, amount_sar: number) =>
     http<OperatorLine>('POST', `/host/lines/${msisdn}/topup`, { amount_sar }),
 

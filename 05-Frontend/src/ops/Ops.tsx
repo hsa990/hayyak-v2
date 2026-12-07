@@ -348,6 +348,7 @@ export default function Ops({ section }: { section: OpsSection }) {
         </nav>
         <div className="ops-side-foot">
           <span className="ops-env"><span className="ops-dot" />{USE_MOCK ? 'بيانات تجريبية · مشغّل محاكى' : 'متصل بالخادم · مشغّل محاكى'}</span>
+          <a href="#/geo">الذكاء الجغرافي (الخريطة)</a>
           <a href="#/visitor">موقع الزائر</a>
           <a href="#/demo">شاشة العرض</a>
         </div>
