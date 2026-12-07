@@ -96,6 +96,19 @@ let noAgentMessages = false
  *  2 s, so the browser's own clock is closer to when it arrived than a guessed zone */
 const toIso = (at: string) => (/^\d{1,2}:\d{2}(:\d{2})?$/.test(at) ? new Date().toISOString() : at)
 
+/** A top-up request HAYYAK raises for a visitor. Only the visitor's own yes (confirm) runs it; it expires after 10 min. */
+export interface TopupOffer {
+  offer_id: string
+  msisdn: string
+  amount_sar: number
+  status: 'pending' | 'done' | 'declined' | 'expired' | 'replaced'
+  source: string
+  channel: string | null
+  created_at: string
+  expires_at: string
+  confirmed_at: string | null
+}
+
 const realApi = {
   // 1. Operator mock
   getLine: (msisdn: string) => http<OperatorLine>('GET', `/operator/lines/${msisdn}`),
@@ -103,6 +116,13 @@ const realApi = {
     http<OperatorLine>('POST', `/operator/lines/${msisdn}/topup`, { amount_sar }),
   activate: (msisdn: string) => http<OperatorLine>('POST', `/operator/lines/${msisdn}/activate`),
   getPlans: () => http<Plan[]>('GET', '/operator/plans'),
+  // Top-up requests (operator simulator, Obai's /operator/*topup-offers): the agent asks, the visitor decides
+  createTopupOffer: (msisdn: string, amount_sar: number) =>
+    http<TopupOffer>('POST', `/operator/lines/${msisdn}/topup-offers`, { amount_sar, source: 'agent', channel: 'app' }),
+  listTopupOffers: (msisdn: string) => http<TopupOffer[]>('GET', `/operator/lines/${msisdn}/topup-offers`),
+  confirmTopupOffer: (offerId: string) =>
+    http<{ offer: TopupOffer; line: OperatorLine }>('POST', `/operator/topup-offers/${offerId}/confirm`, { channel: 'app' }),
+  declineTopupOffer: (offerId: string) => http<TopupOffer>('POST', `/operator/topup-offers/${offerId}/decline`),
 
   // PROPOSED, not in API_CONTRACTS.md yet (Issue for Obai): the visitor gives or withdraws consent.
   // Withdrawn = the host sees "no_consent" and no balance; the visitor's service never changes.
