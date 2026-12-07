@@ -61,7 +61,7 @@ export default function Prepare({ ctx }: { ctx: SiteCtx }) {
 
   return (
     <div className="s-page">
-      <PageHead kicker={p.kicker} title={p.title} sub={p.sub} />
+      <PageHead photo="jeddah" kicker={p.kicker} title={p.title} sub={p.sub} />
       <div className="page-body concierge">
         <section className="concierge-main" aria-labelledby="prep-step">
           <ol className="stepper" aria-label={p.kicker}>

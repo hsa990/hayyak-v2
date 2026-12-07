@@ -58,7 +58,7 @@ export default function Circle({ ctx }: { ctx: SiteCtx }) {
 
   return (
     <div className="s-page">
-      <PageHead kicker={c.kicker} title={c.title} sub={c.sub} />
+      <PageHead photo="madinah" kicker={c.kicker} title={c.title} sub={c.sub} />
       <div className="page-body circle">
         <p className="callout callout-gold"><Ico name="guardian" size={18} />{c.notLegal}</p>
 

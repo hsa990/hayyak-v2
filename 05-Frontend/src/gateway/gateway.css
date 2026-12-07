@@ -202,3 +202,15 @@ body:has(.geo) .chrome .sw-btn, body:has(.ops) .chrome .sw-btn { border-radius: 
 .jb-note { font-size: 14px; font-weight: 600; color: #0f6b4a; }
 .jb-warn { margin-top: 16px; padding: 10px 16px; border-radius: 12px; background: rgba(255, 255, 255, .1); }
 .jb-foot { margin-top: 20px; color: rgba(255, 255, 255, .55); font-size: 13px; }
+
+/* Start screen: one real photograph beside the headline (approved reference) */
+.gw-intro { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); grid-template-rows: auto auto 1fr; column-gap: clamp(24px, 4vw, 56px); align-items: start; }
+.gw-intro > .kicker, .gw-intro > .gw-title, .gw-intro > .gw-sub { grid-column: 1; }
+.gw-photo { grid-column: 2; grid-row: 1 / span 3; position: relative; margin: 0; height: clamp(300px, 34vw, 440px); border-radius: 220px 220px 24px 24px; overflow: hidden; box-shadow: 0 30px 60px -34px rgba(18, 42, 36, .55); background: #1a2a24; }
+.gw-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 40% 55%; display: block; }
+.gw-photo figcaption { position: absolute; bottom: 10px; inset-inline-start: 14px; }
+.gw-photo figcaption a { font-size: 11px; color: rgba(255,255,255,.88); background: rgba(0,0,0,.38); padding: 2px 8px; border-radius: 6px; text-decoration: none; }
+@media (max-width: 820px) {
+  .gw-intro { grid-template-columns: 1fr; }
+  .gw-photo { grid-column: 1; grid-row: auto; order: -1; height: 210px; border-radius: 120px 120px 18px 18px; margin-bottom: 14px; }
+}
