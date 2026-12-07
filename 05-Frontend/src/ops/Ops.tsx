@@ -13,13 +13,15 @@ import { ago, gb, sar } from '../pages/host/format'
 import { PERSONA_LIST } from '../pages/visitor/personas'
 import { Ico, Waves } from '../site/Art'
 import AutopilotPanel from '../agentic/AutopilotPanel'
+import Business from './Business'
 import './ops.css'
 
-export type OpsSection = 'overview' | 'visitors' | 'connectivity' | 'alerts' | 'cases' | 'orgs' | 'transactions' | 'analytics' | 'audit' | 'guardian'
+export type OpsSection = 'business' | 'overview' | 'visitors' | 'connectivity' | 'alerts' | 'cases' | 'orgs' | 'transactions' | 'analytics' | 'audit' | 'guardian'
 type Role = 'operator' | 'host' | 'guardian' | 'agent'
 
 const SECTIONS: { id: OpsSection; label: string; icon: string }[] = [
   { id: 'overview', label: 'نظرة عامة', icon: 'signal' },
+  { id: 'business', label: 'نموذج العمل', icon: 'wallet' },
   { id: 'visitors', label: 'الزوار', icon: 'host' },
   { id: 'connectivity', label: 'الاتصال', icon: 'wifi' },
   { id: 'alerts', label: 'التنبيهات', icon: 'bell' },
@@ -32,7 +34,7 @@ const SECTIONS: { id: OpsSection; label: string; icon: string }[] = [
 ]
 
 const ROLES: { id: Role; label: string; sub: string; sections: OpsSection[] }[] = [
-  { id: 'operator', label: 'المشغّل', sub: 'كل الجهات والخطوط', sections: ['overview', 'visitors', 'connectivity', 'alerts', 'cases', 'orgs', 'transactions', 'analytics', 'audit'] },
+  { id: 'operator', label: 'المشغّل', sub: 'كل الجهات والخطوط', sections: ['overview', 'business', 'visitors', 'connectivity', 'alerts', 'cases', 'orgs', 'transactions', 'analytics', 'audit'] },
   { id: 'host', label: 'جهة مستضيفة', sub: 'حملة النور للعمرة فقط', sections: ['overview', 'visitors', 'alerts', 'transactions'] },
   { id: 'guardian', label: 'مرافق شخصي', sub: 'زائر واحد وافق على المساعدة', sections: ['guardian'] },
   { id: 'agent', label: 'موظف دعم', sub: 'الحالات وحالة الخطوط، دون أرصدة', sections: ['cases', 'alerts', 'connectivity'] },
@@ -380,6 +382,7 @@ export default function Ops({ section }: { section: OpsSection }) {
           <section className="ops-panel"><TransactionsBody role={role} /></section>
         )}
         {current === 'analytics' && <Analytics />}
+        {current === 'business' && <Business />}
         {current === 'audit' && <Audit role={role} />}
         {current === 'guardian' && <Guardian />}
       </main>
