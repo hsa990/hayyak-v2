@@ -159,3 +159,9 @@ kbd { display: inline-block; min-width: 24px; text-align: center; background: va
 @media (prefers-reduced-motion: reduce) { .cs *, .cs *::before { animation: none !important; transition: none !important; } }
 .cs-saved { margin: 8px 0 0; font-size: 13px; color: var(--text-2); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .cs-saved button { background: none; border: 1px solid var(--line-strong); border-radius: 8px; padding: 2px 10px; font: inherit; color: var(--emerald); cursor: pointer; }
+
+/* mic button (browser speech recognition) */
+.cs-btn-mic { margin-top: 8px; }
+.cs-btn-mic.is-on { outline: 2px solid currentColor; animation: cs-mic 1.2s ease-in-out infinite; }
+@keyframes cs-mic { 50% { opacity: .65; } }
+
