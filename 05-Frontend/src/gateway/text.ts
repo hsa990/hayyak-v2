@@ -6,6 +6,7 @@ export interface GText {
   visitor: { role: string; title: string; body: string; paths: [string, string, string][]; noReg: string }
   provider: { role: string; title: string; body: string; cta: string; alerts: string; resolved: string; handoffs: string; live: string; connecting: string }
   geo: { role: string; title: string; body: string; cta: string }
+  qr: { title: string; sub: string; video: string; videoSub: string; app: string; appSub: string; scan: string; watch: string; board: string }
   care: { role: string; title: string; body: string; guardian: [string, string]; host: [string, string]; consent: string }
   guide: { title: string; body: string; cta: string }
   foot: string
@@ -35,6 +36,7 @@ export const G: Record<SiteLang, GText> = {
       live: 'Live from your demo session', connecting: 'Connecting…',
     },
     geo: { role: 'Operations map', title: 'Geo intelligence', body: 'A live satellite map of the campaign: where each group stays, which lines need help, and an assistant that moves the map for you. Simulated demo data.', cta: 'Open the map' },
+    qr: { title: 'Try it on your phone', sub: 'Scan with your phone camera. Each phone gets its own private demo.', video: 'Watch the idea', videoSub: 'Short video · 46 seconds', app: 'Try HAYYAK yourself', appSub: 'Write to the agent in any language', scan: 'Scan with your camera', watch: 'Play the video', board: 'Full-screen board' },
     care: {
       role: 'Guardian · Host', title: 'Stay connected to those who depend on you.',
       body: 'Family members and campaign supervisors see what a visitor chose to share, and can help with one tap.',
@@ -73,6 +75,7 @@ export const G: Record<SiteLang, GText> = {
       live: 'مباشرة من جلستك التجريبية', connecting: 'جارٍ الاتصال…',
     },
     geo: { role: 'خريطة العمليات', title: 'الذكاء الجغرافي', body: 'خريطة أقمار صناعية حية للحملة: أين تقيم كل مجموعة، وأي الخطوط تحتاج مساعدة، ومساعد يحرّك الخريطة لك. بيانات تجريبية محاكاة.', cta: 'افتح الخريطة' },
+    qr: { title: 'جرّبه على جوالك', sub: 'امسح الرمز بكاميرا الجوال. كل جوال يحصل على نسخة تجريبية خاصة به.', video: 'شاهد الفكرة', videoSub: 'فيديو قصير · 46 ثانية', app: 'جرّب حيّاك بنفسك', appSub: 'اكتب للوكيل بأي لغة', scan: 'امسح الرمز بكاميرا الجوال', watch: 'شغّل الفيديو', board: 'لوحة بملء الشاشة' },
     care: {
       role: 'مرافق · جهة مستضيفة', title: 'ابقَ قريباً ممن يعتمدون عليك.',
       body: 'يرى أفراد العائلة ومشرفو الحملات ما اختار الزائر مشاركته، ويساعدون بضغطة واحدة.',
@@ -111,6 +114,7 @@ export const G: Record<SiteLang, GText> = {
       live: 'آپ کے ڈیمو سیشن سے لائیو', connecting: 'جڑ رہا ہے…',
     },
     geo: { role: 'آپریشنز نقشہ', title: 'جغرافیائی معلومات', body: 'قافلے کا لائیو سیٹلائٹ نقشہ: ہر گروپ کہاں ٹھہرا ہے، کن لائنوں کو مدد چاہیے، اور ایک معاون جو نقشہ آپ کے لیے چلاتا ہے۔ نقلی ڈیمو ڈیٹا۔', cta: 'نقشہ کھولیں' },
+    qr: { title: 'اپنے فون پر آزمائیں', sub: 'فون کے کیمرے سے اسکین کریں۔ ہر فون کو اپنا الگ ڈیمو ملتا ہے۔', video: 'آئیڈیا دیکھیں', videoSub: 'مختصر ویڈیو · 46 سیکنڈ', app: 'حیّاک خود آزمائیں', appSub: 'کسی بھی زبان میں ایجنٹ کو لکھیں', scan: 'کیمرے سے اسکین کریں', watch: 'ویڈیو چلائیں', board: 'پوری اسکرین بورڈ' },
     care: {
       role: 'سرپرست · میزبان', title: 'ان سے جڑے رہیں جو آپ پر بھروسہ کرتے ہیں۔',
       body: 'گھر والے اور قافلے کے نگران وہی دیکھتے ہیں جو مہمان نے شیئر کیا، اور ایک ٹیپ سے مدد کرتے ہیں۔',
@@ -149,6 +153,7 @@ export const G: Record<SiteLang, GText> = {
       live: 'Langsung dari sesi demo Anda', connecting: 'Menghubungkan…',
     },
     geo: { role: 'Peta operasional', title: 'Intelijen geografis', body: 'Peta satelit langsung untuk rombongan: di mana setiap grup menginap, nomor mana yang butuh bantuan, dan asisten yang menggerakkan peta untuk Anda. Data demo simulasi.', cta: 'Buka peta' },
+    qr: { title: 'Coba di ponsel Anda', sub: 'Pindai dengan kamera ponsel. Setiap ponsel mendapat demo pribadinya sendiri.', video: 'Tonton idenya', videoSub: 'Video singkat · 46 detik', app: 'Coba HAYYAK sendiri', appSub: 'Tulis ke agen dalam bahasa apa pun', scan: 'Pindai dengan kamera', watch: 'Putar video', board: 'Papan layar penuh' },
     care: {
       role: 'Pendamping · Penyelenggara', title: 'Tetap dekat dengan mereka yang bergantung pada Anda.',
       body: 'Keluarga dan pembimbing rombongan melihat apa yang dibagikan pengunjung, dan bisa membantu dengan satu ketukan.',
