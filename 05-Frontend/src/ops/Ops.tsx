@@ -14,6 +14,8 @@ import { PERSONA_LIST } from '../pages/visitor/personas'
 import { Ico, Waves } from '../site/Art'
 import AutopilotPanel from '../agentic/AutopilotPanel'
 import Business from './Business'
+import OpsCenter from './OpsCenter'
+import './opsCenter.css'
 import './ops.css'
 
 export type OpsSection = 'business' | 'overview' | 'visitors' | 'connectivity' | 'alerts' | 'cases' | 'orgs' | 'transactions' | 'analytics' | 'audit' | 'guardian'
@@ -101,38 +103,6 @@ function AlertQueue({ alerts, role, refresh, limit }: { alerts: Alert[]; role: R
         </li>
       ))}
     </ol>
-  )
-}
-
-function Overview({ role }: { role: Role }) {
-  const summary = usePolling(() => api.getSummary())
-  const alerts = usePolling(() => api.getAlerts())
-  const events = usePolling(() => api.getDemoEvents())
-  const s = summary.data
-  const consenting = s ? s.total - s.counts.no_consent : 0
-  const connected = s && consenting ? Math.round((100 * s.counts.active) / consenting) : null
-  const need = alerts.data?.length ?? 0
-  const refresh = () => { alerts.refresh(); summary.refresh(); events.refresh() }
-  return (
-    <div className="ops-grid">
-      <AutopilotPanel hideMoney={role === 'agent'} canToggle={role === 'operator' || role === 'host'} limit={6} />
-      <section className="ops-panel ops-span">
-        <header className="ops-panel-head">
-          <h2>تحتاج إجراء <span className="count">{need}</span></h2>
-          <a href="#/ops/alerts">كل التنبيهات</a>
-        </header>
-        <AlertQueue alerts={alerts.data ?? []} role={role} refresh={refresh} limit={6} />
-      </section>
-      <section className="ops-kpis ops-span" aria-label="مؤشرات">
-        <div className="ops-kpi"><span>خطوط الجهة</span><b>{s?.total ?? '—'}</b><small>مجموعة {s?.group_name ?? '—'}</small></div>
-        <div className="ops-kpi"><span>متصلون الآن</span><b>{connected === null ? '—' : `${connected}%`}</b><small>من {consenting} خطاً بموافقة</small></div>
-        <div className="ops-kpi"><span>دون موافقة</span><b>{s?.counts.no_consent ?? '—'}</b><small>لا يظهر رصيدهم لأحد</small></div>
-      </section>
-      <section className="ops-panel ops-span">
-        <header className="ops-panel-head"><h2>آخر العمليات</h2><a href="#/ops/transactions">السجل</a></header>
-        <EventTable events={(events.data ?? []).slice(0, 5)} role={role} />
-      </section>
-    </div>
   )
 }
 
@@ -334,10 +304,10 @@ export default function Ops({ section }: { section: OpsSection }) {
       <aside className="ops-side">
         <a className="ops-brand" href="#/ops">
           <Waves />
-          <span><b>حيّاك</b><small>مساحة عمل المشغّل</small></span>
+          <span><b>حيّاك</b><small lang="en" dir="ltr">HAYYAK</small></span>
         </a>
         <label className="ops-role">
-          <span>العرض حسب الدور</span>
+          <span>الجهة والدور</span>
           <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
             {ROLES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
           </select>
@@ -361,13 +331,18 @@ export default function Ops({ section }: { section: OpsSection }) {
       </aside>
       <main className="ops-main">
         <header className="ops-top">
-          <h1>{SECTIONS.find((s) => s.id === current)?.label}</h1>
-          <span className="ops-role-chip">{r.label}</span>
+          <div className="ops-top-title">
+            <h1>{current === 'overview' ? 'مركز عمليات المشغّل' : SECTIONS.find((s) => s.id === current)?.label}</h1>
+            <p>رعاية اتصال الزوار والمعتمرين والحملات بوكيل ذكي</p>
+          </div>
+          <a className="ops-top-bell" href="#/ops/alerts" aria-label={`التنبيهات: ${alerts.data?.length ?? 0}`}><Ico name="bell" size={20} />{(alerts.data?.length ?? 0) > 0 && <span />}</a>
+          <span className="ops-top-lang" lang="ar">العربية</span>
+          <span className="ops-top-me" title={r.label}><Ico name="guardian" size={20} /><small>{r.label}</small></span>
         </header>
         {offline && (
           <p className="ops-offline" role="status">تعذّر الوصول إلى الخادم. نعرض آخر بيانات وصلت، ونعيد المحاولة تلقائياً كل ثانيتين.</p>
         )}
-        {current === 'overview' && <Overview role={role} />}
+        {current === 'overview' && <OpsCenter role={role} />}
         {current === 'visitors' && <div className="ops-embed"><HostPage /></div>}
         {current === 'connectivity' && <Connectivity />}
         {current === 'alerts' && <AutopilotPanel hideMoney={role === 'agent'} canToggle={role === 'operator' || role === 'host'} />}

@@ -4,26 +4,30 @@
    Old token names are kept as aliases so every page picks up the new palette. */
 :root {
   /* Brand */
-  --forest: #0c2d21;
-  --forest-2: #163f30;
-  --emerald: #006b3c;          /* 6.4:1 on ivory */
-  --emerald-hover: #005a32;
-  --emerald-soft: #e4efe8;
-  --gold: #c8a13b;             /* marks and focus only, never body text */
-  --gold-text: #7d5f12;        /* gold for text: 5.6:1 on ivory */
-  --gold-soft: #f6eed8;
-  --ivory: #f6f4ec;
-  --paper: #ffffff;
+  --forest: #103f32;           /* primary forest */
+  --forest-deep: #092c23;
+  --forest-2: #26745f;         /* secondary green */
+  --emerald: #1d5e4b;          /* actions: 7:1 on ivory */
+  --emerald-hover: #103f32;
+  --emerald-soft: #e4ebe2;
+  --gold: #bd975b;             /* restrained: marks and focus only, never body text */
+  --gold-text: #7a5a26;
+  --gold-soft: #f3eadb;
+  --sand: #d4b48c;
+  --sage: #e4ebe2;
+  --ivory: #f5f0e8;            /* main background */
+  --paper: #fffdf9;            /* cards */
+  --surface: #faf7f2;          /* elevated inner surface */
   --white: #ffffff;
 
   /* Text and lines */
-  --ink: var(--forest);
+  --ink: #122a24;
   --ink-2: var(--forest-2);
-  --text-2: #46534c;           /* secondary text: 7.6:1 on ivory */
+  --text-2: #5a6a64;           /* secondary text: 5.2:1 on ivory */
   --muted: #56635c;            /* never below 13px */
-  --line: #e3e0d4;
-  --line-strong: #cfcabb;
-  --hover: #f1efe6;
+  --line: #e3ded5;
+  --line-strong: #d0c9bb;
+  --hover: #f1ece3;
 
   /* Semantic status */
   --ok: #0f7a45;   --ok-bg: #e4f1e9;
@@ -34,7 +38,6 @@
   /* Aliases for older styles */
   --green: var(--emerald);
   --green-soft: var(--emerald-soft);
-  --sand: var(--ivory);
   --status-active: var(--ok);
   --status-low: var(--warn);
   --status-inactive: var(--warn);
@@ -57,8 +60,9 @@
   /* Shape and depth: two radii, one shadow */
   --radius: 14px;
   --radius-sm: 8px;
-  --shadow: 0 1px 2px rgba(12, 45, 33, 0.05);
-  --shadow-lg: 0 12px 32px -12px rgba(12, 45, 33, 0.22);
+  --shadow: 0 1px 2px rgba(18, 42, 36, 0.05);
+  --shadow-card: 0 1px 2px rgba(18, 42, 36, 0.04), 0 8px 24px -18px rgba(18, 42, 36, 0.28);
+  --shadow-lg: 0 18px 40px -20px rgba(18, 42, 36, 0.32);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
