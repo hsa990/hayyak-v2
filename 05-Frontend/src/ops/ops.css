@@ -179,3 +179,11 @@
   .ops-main { padding: 16px; }
 }
 @media (max-width: 900px) { .ops-side { padding: 12px 14px; gap: 10px; } .ops-top { flex-wrap: wrap; } .oc-hello { align-items: flex-start; } }
+
+/* Language switch (Arabic / English) */
+.ops-ar { display: contents; }
+.ops button.ops-top-lang { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; background: none; border: 0; border-inline-start: 1px solid var(--line); }
+.ops button.ops-top-lang:hover { border-color: var(--forest-2); color: var(--forest); }
+.ops button.ops-top-lang:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.ops-ar-note { margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: var(--sage); color: var(--text-2); font-size: 13px; }
+@media (max-width: 560px) { .ops-top-title p { display: none; } }

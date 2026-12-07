@@ -15,31 +15,32 @@ import { Ico, Waves } from '../site/Art'
 import AutopilotPanel from '../agentic/AutopilotPanel'
 import Business from './Business'
 import OpsCenter from './OpsCenter'
+import { useOpsLang, setOpsLang } from './opsLang'
 import './opsCenter.css'
 import './ops.css'
 
 export type OpsSection = 'business' | 'overview' | 'visitors' | 'connectivity' | 'alerts' | 'cases' | 'orgs' | 'transactions' | 'analytics' | 'audit' | 'guardian'
 type Role = 'operator' | 'host' | 'guardian' | 'agent'
 
-const SECTIONS: { id: OpsSection; label: string; icon: string }[] = [
-  { id: 'overview', label: 'نظرة عامة', icon: 'signal' },
-  { id: 'business', label: 'نموذج العمل', icon: 'wallet' },
-  { id: 'visitors', label: 'الزوار', icon: 'host' },
-  { id: 'connectivity', label: 'الاتصال', icon: 'wifi' },
-  { id: 'alerts', label: 'التنبيهات', icon: 'bell' },
-  { id: 'cases', label: 'حالات الدعم', icon: 'help' },
-  { id: 'orgs', label: 'الجهات المستضيفة', icon: 'desk' },
-  { id: 'transactions', label: 'العمليات', icon: 'wallet' },
-  { id: 'analytics', label: 'التحليلات', icon: 'sim' },
-  { id: 'audit', label: 'الصلاحيات والتدقيق', icon: 'lock' },
-  { id: 'guardian', label: 'الزائر الذي أساعده', icon: 'guardian' },
+const SECTIONS: { id: OpsSection; label: string; en: string; icon: string }[] = [
+  { id: 'overview', label: 'نظرة عامة', en: 'Overview', icon: 'signal' },
+  { id: 'business', label: 'نموذج العمل', en: 'Business model', icon: 'wallet' },
+  { id: 'visitors', label: 'الزوار', en: 'Visitors', icon: 'host' },
+  { id: 'connectivity', label: 'الاتصال', en: 'Connectivity', icon: 'wifi' },
+  { id: 'alerts', label: 'التنبيهات', en: 'Alerts', icon: 'bell' },
+  { id: 'cases', label: 'حالات الدعم', en: 'Support cases', icon: 'help' },
+  { id: 'orgs', label: 'الجهات المستضيفة', en: 'Host organisations', icon: 'desk' },
+  { id: 'transactions', label: 'العمليات', en: 'Transactions', icon: 'wallet' },
+  { id: 'analytics', label: 'التحليلات', en: 'Analytics', icon: 'sim' },
+  { id: 'audit', label: 'الصلاحيات والتدقيق', en: 'Access & audit', icon: 'lock' },
+  { id: 'guardian', label: 'الزائر الذي أساعده', en: 'The visitor I help', icon: 'guardian' },
 ]
 
-const ROLES: { id: Role; label: string; sub: string; sections: OpsSection[] }[] = [
-  { id: 'operator', label: 'المشغّل', sub: 'كل الجهات والخطوط', sections: ['overview', 'business', 'visitors', 'connectivity', 'alerts', 'cases', 'orgs', 'transactions', 'analytics', 'audit'] },
-  { id: 'host', label: 'جهة مستضيفة', sub: 'حملة النور للعمرة فقط', sections: ['overview', 'visitors', 'alerts', 'transactions'] },
-  { id: 'guardian', label: 'مرافق شخصي', sub: 'زائر واحد وافق على المساعدة', sections: ['guardian'] },
-  { id: 'agent', label: 'موظف دعم', sub: 'الحالات وحالة الخطوط، دون أرصدة', sections: ['cases', 'alerts', 'connectivity'] },
+const ROLES: { id: Role; label: string; sub: string; en: string; enSub: string; sections: OpsSection[] }[] = [
+  { id: 'operator', label: 'المشغّل', sub: 'كل الجهات والخطوط', en: 'Operator', enSub: 'All organisations and lines', sections: ['overview', 'business', 'visitors', 'connectivity', 'alerts', 'cases', 'orgs', 'transactions', 'analytics', 'audit'] },
+  { id: 'host', label: 'جهة مستضيفة', sub: 'حملة النور للعمرة فقط', en: 'Host organisation', enSub: 'Al-Noor Umrah Campaign only', sections: ['overview', 'visitors', 'alerts', 'transactions'] },
+  { id: 'guardian', label: 'مرافق شخصي', sub: 'زائر واحد وافق على المساعدة', en: 'Personal guardian', enSub: 'One visitor who agreed to help', sections: ['guardian'] },
+  { id: 'agent', label: 'موظف دعم', sub: 'الحالات وحالة الخطوط، دون أرصدة', en: 'Support agent', enSub: 'Cases and line status, no balances', sections: ['cases', 'alerts', 'connectivity'] },
 ]
 
 const TOPUP = 30
@@ -287,6 +288,9 @@ export default function Ops({ section }: { section: OpsSection }) {
   const r = ROLES.find((x) => x.id === role) ?? ROLES[0]
   const allowed = r.sections
   const current: OpsSection = allowed.includes(section) ? section : allowed[0]
+  const lang = useOpsLang()
+  const en = lang === 'en'
+  const L = (x: { label: string; en: string }) => (en ? x.en : x.label)
   const alerts = usePolling(() => api.getAlerts())
   // Honest connection state: after a failed poll the screens keep the last data they had, and say so
   const offline = !USE_MOCK && alerts.error !== null
@@ -295,54 +299,57 @@ export default function Ops({ section }: { section: OpsSection }) {
     try { window.localStorage.setItem('hayyak.role', role) } catch { /* ignore */ }
   }, [role])
   useEffect(() => {
-    document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'
-    document.title = `حيّاك · ${SECTIONS.find((s) => s.id === current)?.label}`
-  }, [current])
+    document.documentElement.lang = lang; document.documentElement.dir = en ? 'ltr' : 'rtl'
+    const sec = SECTIONS.find((s) => s.id === current)
+    document.title = `${en ? 'HAYYAK' : 'حيّاك'} · ${sec ? L(sec) : ''}`
+  }, [current, lang]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="ops" dir="rtl" lang="ar">
+    <div className={en ? "ops is-en" : "ops"} dir={en ? "ltr" : "rtl"} lang={lang}>
       <aside className="ops-side">
         <a className="ops-brand" href="#/ops">
           <Waves />
           <span><b>حيّاك</b><small lang="en" dir="ltr">HAYYAK</small></span>
         </a>
         <label className="ops-role">
-          <span>الجهة والدور</span>
+          <span>{en ? 'Organisation and role' : 'الجهة والدور'}</span>
           <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
-            {ROLES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+            {ROLES.map((x) => <option key={x.id} value={x.id}>{L(x)}</option>)}
           </select>
-          <small>{r.sub}</small>
+          <small>{en ? r.enSub : r.sub}</small>
         </label>
-        <nav className="ops-nav" aria-label="الأقسام">
+        <nav className="ops-nav" aria-label={en ? "Sections" : "الأقسام"}>
           {SECTIONS.filter((s) => allowed.includes(s.id)).map((s) => (
             <a key={s.id} href={`#/ops/${s.id}`} aria-current={current === s.id ? 'page' : undefined}>
               <Ico name={s.icon} size={18} />
-              <span>{s.label}</span>
+              <span>{L(s)}</span>
               {s.id === 'alerts' && (alerts.data?.length ?? 0) > 0 && <span className="nav-count">{alerts.data?.length}</span>}
             </a>
           ))}
         </nav>
         <div className="ops-side-foot">
-          <span className={offline ? 'ops-env is-off' : 'ops-env'}><span className="ops-dot" />{USE_MOCK ? 'بيانات تجريبية · مشغّل محاكى' : offline ? 'الخادم غير متاح · نعيد المحاولة' : 'متصل بالخادم · مشغّل محاكى'}</span>
-          <a href="#/geo">الذكاء الجغرافي (الخريطة)</a>
-          <a href="#/visitor">موقع الزائر</a>
-          <a href="#/demo">شاشة العرض</a>
+          <span className={offline ? 'ops-env is-off' : 'ops-env'}><span className="ops-dot" />{en ? (USE_MOCK ? 'Sample data · simulated operator' : offline ? 'Server unavailable · retrying' : 'Connected · simulated operator') : USE_MOCK ? 'بيانات تجريبية · مشغّل محاكى' : offline ? 'الخادم غير متاح · نعيد المحاولة' : 'متصل بالخادم · مشغّل محاكى'}</span>
+          <a href="#/geo">{en ? 'Campaign intelligence (map)' : 'الذكاء الجغرافي (الخريطة)'}</a>
+          <a href="#/visitor">{en ? 'Visitor site' : 'موقع الزائر'}</a>
+          <a href="#/demo">{en ? 'Presenter screen' : 'شاشة العرض'}</a>
         </div>
       </aside>
       <main className="ops-main">
         <header className="ops-top">
           <div className="ops-top-title">
-            <h1>{current === 'overview' ? 'مركز عمليات المشغّل' : SECTIONS.find((s) => s.id === current)?.label}</h1>
-            <p>رعاية اتصال الزوار والمعتمرين والحملات بوكيل ذكي</p>
+            <h1>{current === 'overview' ? (en ? 'Provider Operations Center' : 'مركز عمليات المشغّل') : (() => { const sec = SECTIONS.find((s) => s.id === current); return sec ? L(sec) : '' })()}</h1>
+            <p>{en ? 'AI-powered connectivity care for visitors, pilgrims and campaigns' : 'رعاية اتصال الزوار والمعتمرين والحملات بوكيل ذكي'}</p>
           </div>
-          <a className="ops-top-bell" href="#/ops/alerts" aria-label={`التنبيهات: ${alerts.data?.length ?? 0}`}><Ico name="bell" size={20} />{(alerts.data?.length ?? 0) > 0 && <span />}</a>
-          <span className="ops-top-lang" lang="ar">العربية</span>
-          <span className="ops-top-me" title={r.label}><Ico name="guardian" size={20} /><small>{r.label}</small></span>
+          <a className="ops-top-bell" href="#/ops/alerts" aria-label={`${en ? 'Alerts' : 'التنبيهات'}: ${alerts.data?.length ?? 0}`}><Ico name="bell" size={20} />{(alerts.data?.length ?? 0) > 0 && <span />}</a>
+          <button type="button" className="ops-top-lang" onClick={() => setOpsLang(en ? 'ar' : 'en')} lang={en ? 'ar' : 'en'} aria-label={en ? 'التبديل إلى العربية' : 'Switch to English'}><Ico name="globe" size={16} />{en ? 'العربية' : 'English'}</button>
+          <span className="ops-top-me" title={L(r)}><Ico name="guardian" size={20} /><small>{L(r)}</small></span>
         </header>
         {offline && (
-          <p className="ops-offline" role="status">تعذّر الوصول إلى الخادم. نعرض آخر بيانات وصلت، ونعيد المحاولة تلقائياً كل ثانيتين.</p>
+          <p className="ops-offline" role="status">{en ? 'Cannot reach the server. Showing the last data received; retrying every two seconds.' : 'تعذّر الوصول إلى الخادم. نعرض آخر بيانات وصلت، ونعيد المحاولة تلقائياً كل ثانيتين.'}</p>
         )}
         {current === 'overview' && <OpsCenter role={role} />}
+        {current !== 'overview' && en && <p className="ops-ar-note">This section is available in Arabic only for now.</p>}
+        <div className="ops-ar" dir="rtl" lang="ar">
         {current === 'visitors' && <div className="ops-embed"><HostPage /></div>}
         {current === 'connectivity' && <Connectivity />}
         {current === 'alerts' && <AutopilotPanel hideMoney={role === 'agent'} canToggle={role === 'operator' || role === 'host'} />}
@@ -360,6 +367,7 @@ export default function Ops({ section }: { section: OpsSection }) {
         {current === 'business' && <Business />}
         {current === 'audit' && <Audit role={role} />}
         {current === 'guardian' && <Guardian />}
+        </div>
       </main>
     </div>
   )

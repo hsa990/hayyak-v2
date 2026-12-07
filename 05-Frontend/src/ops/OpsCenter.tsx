@@ -5,27 +5,18 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { api, ApiError } from '../shared/api'
 import { usePolling } from '../shared/usePolling'
 import type { Alert, DemoEvent, Summary } from '../shared/types'
-import { autopilot, OFFER_SAR, type AgentCase, type CaseState } from '../agentic/autopilot'
+import { autopilot, type AgentCase, type CaseState } from '../agentic/autopilot'
 import { GROUPS, FACILITIES, type ProviderId } from '../geo/geoData'
 import { ProviderMark } from '../ui/ProviderMark'
 import { Ico } from '../site/Art'
 import { Icon } from '../ui/Icon'
-import { ago } from '../pages/host/format'
+import { useOpsLang, agoIn, type OpsLang } from './opsLang'
+import { ocText, whyEn, nextEn, labelEn, resolvedEn, logEn, type OcText } from './opsCenterText'
 
 type Role = 'operator' | 'host' | 'guardian' | 'agent'
 type Filter = 'all' | 'approval' | 'progress' | 'resolved'
 
-const ISSUE: Record<Alert['kind'], string> = { low_balance: 'نفاد الرصيد أو قربه', not_activated: 'الشريحة لم تُفعّل', suspended: 'خط موقوف', active: 'يعمل', phone_off: 'الجوال مغلق منذ مدة' }
-const STATE: Record<CaseState | 'new', { ar: string; tone: string }> = {
-  new: { ar: 'جديدة', tone: 'info' },
-  watching: { ar: 'الوكيل يعمل', tone: 'agent' },
-  guided: { ar: 'بانتظار تسجيل الزائر', tone: 'info' },
-  awaiting_visitor: { ar: 'بانتظار الموافقة', tone: 'warn' },
-  needs_human: { ar: 'مع موظف', tone: 'info' },
-  declined: { ar: 'رفض الزائر', tone: 'off' },
-  blocked: { ar: 'متوقفة', tone: 'bad' },
-  resolved: { ar: 'حُلّت', tone: 'ok' },
-}
+const TONE: Record<CaseState | 'new', string> = { new: 'info', watching: 'agent', guided: 'info', awaiting_visitor: 'warn', needs_human: 'info', declined: 'off', blocked: 'bad', resolved: 'ok' }
 const lineNo = (id: string) => Number(String(id).replace(/\D/g, '')) || 0
 const groupFor = (id: string) => GROUPS.find((g) => lineNo(id) >= g.from && lineNo(id) <= g.to) ?? null
 const caseRef = (id: string) => `HYK-${String(lineNo(id)).padStart(3, '0')}`
@@ -52,13 +43,13 @@ function rowsFrom(alerts: Alert[], cases: AgentCase[]): Row[] {
 const inFilter = (r: Row, f: Filter) =>
   f === 'all' ? true : f === 'approval' ? r.state === 'awaiting_visitor' : f === 'resolved' ? r.state === 'resolved' : r.state !== 'awaiting_visitor' && r.state !== 'resolved'
 
-function Donut({ s }: { s: Summary | null }) {
+function Donut({ s, t }: { s: Summary | null; t: OcText }) {
   const parts = s ? [
-    { k: 'ok', ar: 'يعمل', n: s.counts.active, c: '#1f6b52' },
-    { k: 'low', ar: 'رصيد منخفض', n: s.counts.low_balance, c: '#d59a3a' },
-    { k: 'act', ar: 'بانتظار التفعيل', n: s.counts.not_activated, c: '#8fa79c' },
-    { k: 'bad', ar: 'موقوف', n: s.counts.suspended, c: '#c4524a' },
-    { k: 'off', ar: 'دون موافقة (مخفي)', n: s.counts.no_consent, c: '#d9d3c7' },
+    { k: 'ok', ar: t.parts.ok, n: s.counts.active, c: '#1f6b52' },
+    { k: 'low', ar: t.parts.low, n: s.counts.low_balance, c: '#d59a3a' },
+    { k: 'act', ar: t.parts.act, n: s.counts.not_activated, c: '#8fa79c' },
+    { k: 'bad', ar: t.parts.bad, n: s.counts.suspended, c: '#c4524a' },
+    { k: 'off', ar: t.parts.off, n: s.counts.no_consent, c: '#d9d3c7' },
   ] : []
   const total = s?.total ?? 0
   const visible = total - (s?.counts.no_consent ?? 0)
@@ -67,10 +58,10 @@ function Donut({ s }: { s: Summary | null }) {
   let acc = 0
   return (
     <section className="oc-card oc-health" aria-labelledby="oc-health">
-      <h2 id="oc-health">صحة الاتصال</h2>
-      {!s ? <p className="oc-muted">جارٍ التحميل…</p> : (
+      <h2 id="oc-health">{t.health}</h2>
+      {!s ? <p className="oc-muted">{t.loading}</p> : (
         <div className="oc-health-body">
-          <svg viewBox="0 0 140 140" className="oc-donut" role="img" aria-label={`${pct}% من الخطوط المرئية تعمل`}>
+          <svg viewBox="0 0 140 140" className="oc-donut" role="img" aria-label={t.pctLabel(pct)}>
             <circle cx="70" cy="70" r={R} fill="none" stroke="#ece6da" strokeWidth="16" />
             {parts.filter((p) => p.n > 0).map((p) => {
               const len = (p.n / total) * C
@@ -79,7 +70,7 @@ function Donut({ s }: { s: Summary | null }) {
               return el
             })}
             <text x="70" y="70" textAnchor="middle" className="oc-donut-n">{pct}%</text>
-            <text x="70" y="90" textAnchor="middle" className="oc-donut-l">تعمل</text>
+            <text x="70" y="90" textAnchor="middle" className="oc-donut-l">{t.working}</text>
           </svg>
           <ul className="oc-legend">
             {parts.map((p) => (
@@ -88,13 +79,13 @@ function Donut({ s }: { s: Summary | null }) {
           </ul>
         </div>
       )}
-      <p className="oc-src">نسبة «تعمل» من الخطوط التي وافق أصحابها على المشاركة · مشغّل محاكى</p>
+      <p className="oc-src">{t.healthSrc}</p>
     </section>
   )
 }
 
 /** Operations per 10 minutes in this session, from the event log. No archive, so no invented week-long trend. */
-function Trend({ events }: { events: DemoEvent[] }) {
+function Trend({ events, t }: { events: DemoEvent[]; t: OcText }) {
   const B = 6, W = 10 * 60_000
   const now = Date.now()
   const buckets = Array.from({ length: B }, (_, i) => {
@@ -107,11 +98,11 @@ function Trend({ events }: { events: DemoEvent[] }) {
   const any = buckets.some((b) => b.n > 0)
   return (
     <section className="oc-card oc-trend" aria-labelledby="oc-trend">
-      <header className="oc-card-head"><h2 id="oc-trend">نشاط العمليات</h2><span className="oc-pill">آخر ساعة · كل 10 دقائق</span></header>
+      <header className="oc-card-head"><h2 id="oc-trend">{t.trend}</h2><span className="oc-pill">{t.trendPill}</span></header>
       {!any ? (
-        <div className="oc-empty"><Ico name="signal" size={22} /><p>لا عمليات في آخر ساعة. كل شحن أو تفعيل يظهر هنا فور حدوثه.<br /><small>النموذج لا يحفظ سجلاً تاريخياً، فلا نعرض اتجاهاً أسبوعياً.</small></p></div>
+        <div className="oc-empty"><Ico name="signal" size={22} /><p>{t.trendEmpty}<br /><small>{t.trendNoArchive}</small></p></div>
       ) : (
-        <svg viewBox="0 0 400 160" className="oc-line" role="img" aria-label="عدد العمليات لكل 10 دقائق في آخر ساعة">
+        <svg viewBox="0 0 400 160" className="oc-line" role="img" aria-label={t.trendAria}>
           {[0, 0.5, 1].map((g) => <line key={g} x1="20" x2="380" y1={130 - g * 110} y2={130 - g * 110} className="oc-grid" />)}
           <path d={`${path} L380,130 L20,130 Z`} className="oc-area" />
           <path d={path} className="oc-stroke" />
@@ -123,111 +114,112 @@ function Trend({ events }: { events: DemoEvent[] }) {
   )
 }
 
-const STEPS = ['رُصدت المشكلة', 'جُمع سياق الخط', 'فُحصت الأهلية', 'أُعدّت التوصية', 'طُلبت الموافقة', 'نُفّذ بإذن', 'تحقّق من النتيجة'] as const
-
-function workflow(r: Row): { label: string; done: boolean; now: boolean; at?: string; na?: boolean }[] {
+function workflow(r: Row, t: OcText): { label: string; done: boolean; now: boolean; at?: string; na?: boolean }[] {
   const c = r.c
   const opened = c ? hhmm(c.openedAt) : undefined
   const money = r.kind === 'low_balance'
   const asked = !!c?.offer || c?.state === 'awaiting_visitor' || c?.state === 'declined'
   const executed = c?.state === 'resolved' && !!c.offer && c.offer.status === 'done'
   const resolved = c?.state === 'resolved'
-  return STEPS.map((label, i) => {
+  return t.steps.map((label, i) => {
     if (i <= 3) return { label, done: !!c, now: !c && i === 0, at: opened }
-    if (i === 4) return money ? { label, done: asked, now: !asked && !!c, at: c?.offer ? hhmm(c.offer.created_at) : undefined } : { label: 'لا يحتاج مالاً: إرشاد أو تحويل', done: !!c, now: false, na: true }
-    if (i === 5) return money ? { label, done: executed, now: c?.state === 'awaiting_visitor', at: c?.offer?.confirmed_at ? hhmm(c.offer.confirmed_at) : undefined } : { label: c?.state === 'needs_human' ? 'حُوّلت لموظف مع ملخص' : 'أُرشد الزائر بلغته', done: !!c && c.state !== 'watching', now: c?.state === 'watching', na: false }
+    if (i === 4) return money ? { label, done: asked, now: !asked && !!c, at: c?.offer ? hhmm(c.offer.created_at) : undefined } : { label: t.noMoney, done: !!c, now: false, na: true }
+    if (i === 5) return money ? { label, done: executed, now: c?.state === 'awaiting_visitor', at: c?.offer?.confirmed_at ? hhmm(c.offer.confirmed_at) : undefined } : { label: c?.state === 'needs_human' ? t.toHuman : t.guided, done: !!c && c.state !== 'watching', now: c?.state === 'watching', na: false }
     return { label, done: resolved, now: false, at: c?.resolvedAt ? hhmm(c.resolvedAt) : undefined }
   })
 }
 
-function TopupNow({ msisdn, onDone }: { msisdn: string; onDone: () => void }) {
+function TopupNow({ msisdn, onDone, t }: { msisdn: string; onDone: () => void; t: OcText }) {
   const [armed, setArmed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   useEffect(() => { if (!armed) return; const t = window.setTimeout(() => setArmed(false), 6000); return () => window.clearTimeout(t) }, [armed])
   const run = async () => {
     setBusy(true); setMsg(null)
-    try { await api.hostTopup(msisdn, 30); setMsg('تم: أضاف المشغّل المحاكى 30 ريالاً. تُحدَّث الحالة خلال ثوانٍ.'); setArmed(false); onDone() }
-    catch (e) { const s = e instanceof ApiError ? e.status : 0; setMsg(s === 403 ? 'لا يمكن: الزائر لم يوافق على المشاركة.' : s === 409 ? 'لا يمكن: الخط غير مفعّل أو موقوف.' : 'تعذّر الشحن. لم يُخصم شيء.') }
+    try { await api.hostTopup(msisdn, 30); setMsg(t.topupOk); setArmed(false); onDone() }
+    catch (e) { const s = e instanceof ApiError ? e.status : 0; setMsg(s === 403 ? t.topup403 : s === 409 ? t.topup409 : t.topupErr) }
     finally { setBusy(false) }
   }
   return (
     <div className="oc-actions">
       {!armed
-        ? <button type="button" className="oc-btn oc-btn-solid" onClick={() => setArmed(true)}><Ico name="check" size={18} />شحن 30 ريالاً نيابةً عن الجهة</button>
-        : <><button type="button" className="oc-btn oc-btn-solid" disabled={busy} onClick={run}>{busy ? '…' : 'تأكيد الشحن (محاكاة)'}</button><button type="button" className="oc-btn" onClick={() => setArmed(false)}>إلغاء</button></>}
+        ? <button type="button" className="oc-btn oc-btn-solid" onClick={() => setArmed(true)}><Ico name="check" size={18} />{t.topupBtn}</button>
+        : <><button type="button" className="oc-btn oc-btn-solid" disabled={busy} onClick={run}>{busy ? '…' : t.topupConfirm}</button><button type="button" className="oc-btn" onClick={() => setArmed(false)}>{t.cancel}</button></>}
       {msg && <p className="oc-note" role="status">{msg}</p>}
     </div>
   )
 }
 
-function CasePanel({ r, role, onClose, refresh }: { r: Row; role: Role; onClose: () => void; refresh: () => void }) {
+function CasePanel({ r, role, onClose, refresh, t, lang }: { r: Row; role: Role; onClose: () => void; refresh: () => void; t: OcText; lang: OpsLang }) {
   const [tab, setTab] = useState<'overview' | 'activity' | 'details'>('overview')
   const g = groupFor(r.id)
   const fac = g ? FACILITIES.find((f) => f.id === g.facility) : undefined
-  const st = STATE[r.state]
+  const tone = TONE[r.state]
   const c = r.c
-  const steps = workflow(r)
+  const steps = workflow(r, t)
   const hide = role === 'agent'
+  const en = lang === 'en'
+  const gName = g ? (en ? g.en : g.ar) : ''
+  const facName = fac ? (en ? fac.en : fac.ar) : ''
   return (
-    <aside className="oc-case" aria-label={`الحالة ${caseRef(r.id)}`}>
+    <aside className="oc-case" aria-label={t.caseAria(caseRef(r.id))}>
       <header className="oc-case-head">
         {g && <span className="oc-case-prov"><ProviderMark id={g.provider} size={16} /></span>}
         <b dir="ltr">{caseRef(r.id)}</b>
-        <span className={`oc-chip oc-${st.tone}`}>{st.ar}</span>
-        <button type="button" className="oc-x" onClick={onClose} aria-label="إغلاق"><Ico name="x" size={18} /></button>
+        <span className={`oc-chip oc-${tone}`}>{t.state[r.state]}</span>
+        <button type="button" className="oc-x" onClick={onClose} aria-label={t.close}><Ico name="x" size={18} /></button>
       </header>
-      <h3>{ISSUE[r.kind]}</h3>
-      <p className="oc-case-who"><Ico name="host" size={16} /><bdi>{r.name}</bdi>{g && <> · {g.ar}{fac ? ` · ${fac.ar}` : ''}</>}</p>
+      <h3>{t.issue[r.kind]}</h3>
+      <p className="oc-case-who"><Ico name="host" size={16} /><bdi>{r.name}</bdi>{g && <> · {gName}{facName ? ` · ${facName}` : ''}</>}</p>
       <nav className="oc-tabs" role="tablist">
-        {([['overview', 'نظرة عامة'], ['activity', 'نشاط الوكيل'], ['details', 'التفاصيل']] as const).map(([k, l]) => (
+        {([['overview', t.tabs.overview], ['activity', t.tabs.activity], ['details', t.tabs.details]] as const).map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>
         ))}
       </nav>
       {tab === 'overview' && (
         <>
           <div className="oc-reco">
-            <b><Icon name="sparkle" size={18} />توصية وكيل حيّاك</b>
-            <p>{c?.next ?? 'يفحص الوكيل الخط الآن ويُعدّ الخطوة التالية خلال ثوانٍ.'}</p>
+            <b><Icon name="sparkle" size={18} />{t.reco}</b>
+            <p>{c ? (en ? nextEn(r.kind, c.next) : c.next) : t.recoWait}</p>
           </div>
           {c && (
             <dl className="oc-facts">
-              {c.evidence.slice(1).filter((e) => !(hide && e.money)).slice(0, 2).map((e) => <div key={e.label}><dt>{e.label}</dt><dd>{e.value}</dd></div>)}
-              {r.kind === 'low_balance' && !hide && <div><dt>الطلب للزائر</dt><dd>{OFFER_SAR} ريال · بموافقته</dd></div>}
+              {c.evidence.slice(1).filter((e) => !(hide && e.money)).slice(0, 2).map((e) => <div key={e.label}><dt>{en ? labelEn(e.label) : e.label}</dt><dd>{en && e.label === 'حالة الخط' ? t.issue[r.kind] : en && e.money ? `${e.value.replace(/[^\d.]/g, '')} SAR` : e.value}</dd></div>)}
+              {r.kind === 'low_balance' && !hide && <div><dt>{t.askVisitor}</dt><dd>{t.askValue}</dd></div>}
             </dl>
           )}
-          <h4>مسار عمل الوكيل</h4>
+          <h4>{t.flow}</h4>
           <ol className="oc-flow">
             {steps.map((s, i) => (
               <li key={i} className={s.done ? 'is-done' : s.now ? 'is-now' : ''}>
                 <span className="oc-flow-dot">{s.done && <Ico name="check" size={13} />}</span>
                 <span>{s.label}</span>
-                <time dir="ltr">{s.done ? s.at ?? '' : s.now ? 'الآن' : ''}</time>
+                <time dir="ltr">{s.done ? s.at ?? '' : s.now ? t.now : ''}</time>
               </li>
             ))}
           </ol>
           {r.kind === 'low_balance' && r.state !== 'resolved' && !hide && (
             <>
-              <p className="oc-gate"><Ico name="lock" size={16} />{r.state === 'awaiting_visitor' ? `أُرسل طلب ${OFFER_SAR} ريالاً للزائر بلغته. لا يُنفَّذ شيء قبل «نعم» منه.` : 'المال لا يتحرك إلا بموافقة الزائر أو الجهة المخوّلة.'}</p>
-              {(role === 'operator' || role === 'host') && <TopupNow msisdn={r.msisdn} onDone={() => { refresh(); autopilot.runNow() }} />}
+              <p className="oc-gate"><Ico name="lock" size={16} />{r.state === 'awaiting_visitor' ? t.gateAwait : t.gate}</p>
+              {(role === 'operator' || role === 'host') && <TopupNow t={t} msisdn={r.msisdn} onDone={() => { refresh(); autopilot.runNow() }} />}
             </>
           )}
-          {r.state === 'resolved' && <p className="oc-done"><Ico name="check" size={16} />{c?.resolvedBy ?? 'حُلّت الحالة'}</p>}
+          {r.state === 'resolved' && <p className="oc-done"><Ico name="check" size={16} />{en ? resolvedEn(c?.resolvedBy) : c?.resolvedBy ?? t.resolved}</p>}
         </>
       )}
       {tab === 'activity' && (
         c && c.log.length ? (
-          <ol className="oc-log">{c.log.map((l, i) => <li key={i}><time dir="ltr">{hhmm(l.at)}</time><span>{l.text}</span></li>)}</ol>
-        ) : <p className="oc-muted">لا نشاط مسجّل بعد. يبدأ الوكيل الحالة عند تشغيله.</p>
+          <ol className="oc-log">{c.log.map((l, i) => <li key={i}><time dir="ltr">{hhmm(l.at)}</time>{(() => { const tx = en ? logEn(l.text, r.kind) : null; return tx ? <span>{tx}</span> : <span lang="ar" dir="rtl">{l.text}</span> })()}</li>)}</ol>
+        ) : <p className="oc-muted">{t.noLog}</p>
       )}
       {tab === 'details' && (
         <dl className="oc-details">
-          <div><dt>رقم الخط</dt><dd dir="ltr">{hide ? `${r.msisdn.slice(0, 4)}••••${r.msisdn.slice(-2)}` : r.msisdn}</dd></div>
-          <div><dt>المشغّل</dt><dd>{g ? <ProviderMark id={g.provider} /> : '—'}</dd></div>
-          <div><dt>الحملة والمجموعة</dt><dd>حملة النور · {g?.ar ?? '—'}</dd></div>
-          <div><dt>آخر تحديث</dt><dd>{ago(new Date(r.updated).toISOString())}</dd></div>
-          <div><dt>السبب</dt><dd>{c?.why ?? '—'}</dd></div>
-          <div><dt>البيانات</dt><dd>مشغّل محاكى · لا عملية مالية حقيقية</dd></div>
+          <div><dt>{t.d.line}</dt><dd dir="ltr">{hide ? `${r.msisdn.slice(0, 4)}••••${r.msisdn.slice(-2)}` : r.msisdn}</dd></div>
+          <div><dt>{t.d.op}</dt><dd>{g ? <ProviderMark id={g.provider} /> : '—'}</dd></div>
+          <div><dt>{t.d.camp}</dt><dd>{t.d.campName} · {gName || '—'}</dd></div>
+          <div><dt>{t.d.upd}</dt><dd>{agoIn(lang, new Date(r.updated).toISOString())}</dd></div>
+          <div><dt>{t.d.why}</dt><dd>{c ? (en ? whyEn(r.kind) : c.why) : '—'}</dd></div>
+          <div><dt>{t.d.data}</dt><dd>{t.d.dataV}</dd></div>
         </dl>
       )}
     </aside>
@@ -239,6 +231,9 @@ export default function OpsCenter({ role }: { role: Role }) {
   const alerts = usePolling(() => api.getAlerts())
   const events = usePolling(() => api.getDemoEvents())
   const ap = useAutopilot()
+  const lang = useOpsLang()
+  const t = ocText(lang)
+  const en = lang === 'en'
   const [filter, setFilter] = useState<Filter>('all')
   const [q, setQ] = useState('')
   const [sel, setSel] = useState<string | null>(null)
@@ -251,7 +246,7 @@ export default function OpsCenter({ role }: { role: Role }) {
   const refresh = () => { alerts.refresh(); summary.refresh(); events.refresh() }
   const count = (f: Filter) => rows.filter((r) => inFilter(r, f)).length
   const hour = new Date().getHours()
-  const hello = hour < 12 ? 'صباح الخير' : 'مساء الخير'
+  const hello = hour < 12 ? t.morning : t.evening
   // Open the most urgent case by default, so the demo starts with the workspace already in view
   useEffect(() => {
     if (closed || (sel && rows.some((r) => r.key === sel))) return
@@ -263,57 +258,56 @@ export default function OpsCenter({ role }: { role: Role }) {
     <div className={picked ? 'oc has-case' : 'oc'}>
       <div className="oc-main">
         <div className="oc-hello">
-          <div><h2>{hello}</h2><p>هذا ما يتولاه حيّاك لحملة النور الآن · بيانات مشغّل محاكاة</p></div>
+          <div><h2>{hello}</h2><p>{t.helloSub}</p></div>
           <button type="button" className={ap.on ? 'oc-auto is-on' : 'oc-auto'} onClick={() => autopilot.setOn(!ap.on)} aria-pressed={ap.on} disabled={!(role === 'operator' || role === 'host')}>
-            <span className="oc-auto-dot" />{ap.on ? 'الوكيل الآلي يعمل' : 'الوكيل الآلي متوقف'}
+            <span className="oc-auto-dot" />{ap.on ? t.autoOn : t.autoOff}
           </button>
         </div>
-        <section className="oc-kpis" aria-label="المؤشرات">
-          <div className="oc-kpi"><span><Ico name="signal" size={20} />خطوط الزوار</span><b>{s?.total ?? '—'}</b><small>{s ? `${s.total - s.counts.no_consent} بموافقة على المشاركة` : ''}</small></div>
-          <div className="oc-kpi"><span><Ico name="help" size={20} />حالات مفتوحة</span><b>{alerts.data?.length ?? '—'}</b><small>{ap.stats.human ? `${ap.stats.human} مع موظف` : 'يعالجها الوكيل أولاً'}</small></div>
-          <div className="oc-kpi oc-kpi-warn"><span><Ico name="wallet" size={20} />بانتظار الموافقة</span><b>{ap.stats.awaiting}</b><small>طلبات شحن عند الزوار</small></div>
-          <div className="oc-kpi"><span><Ico name="check" size={20} />حُلّت في الجلسة</span><b>{ap.stats.resolved}</b><small>{ap.stats.medianMin !== null ? `الوسيط ${ap.stats.medianMin.toFixed(1)} دقيقة` : 'تُقاس من فتح الحالة'}</small></div>
+        <section className="oc-kpis" aria-label={t.kpis}>
+          <div className="oc-kpi"><span><Ico name="signal" size={20} />{t.kLines}</span><b>{s?.total ?? '—'}</b><small>{s ? t.kConsent(s.total - s.counts.no_consent) : ''}</small></div>
+          <div className="oc-kpi"><span><Ico name="help" size={20} />{t.kOpen}</span><b>{alerts.data?.length ?? '—'}</b><small>{ap.stats.human ? t.kHuman(ap.stats.human) : t.kAgentFirst}</small></div>
+          <div className="oc-kpi oc-kpi-warn"><span><Ico name="wallet" size={20} />{t.kAwait}</span><b>{ap.stats.awaiting}</b><small>{t.kAwaitSub}</small></div>
+          <div className="oc-kpi"><span><Ico name="check" size={20} />{t.kResolved}</span><b>{ap.stats.resolved}</b><small>{ap.stats.medianMin !== null ? t.kMedian(ap.stats.medianMin.toFixed(1)) : t.kMeasured}</small></div>
         </section>
         <div className="oc-row">
-          <Donut s={s} />
-          <Trend events={events.data ?? []} />
+          <Donut s={s} t={t} />
+          <Trend events={events.data ?? []} t={t} />
         </div>
         <section className="oc-card oc-cases" aria-labelledby="oc-cases">
           <header className="oc-card-head">
-            <h2 id="oc-cases">الحالات ذات الأولوية</h2>
-            <div className="oc-seg" role="tablist" aria-label="تصفية الحالات">
-              {([['all', 'الكل'], ['approval', 'بانتظار الموافقة'], ['progress', 'قيد المعالجة'], ['resolved', 'حُلّت']] as const).map(([k, l]) => (
+            <h2 id="oc-cases">{t.cases}</h2>
+            <div className="oc-seg" role="tablist" aria-label={t.filterAria}>
+              {(['all', 'approval', 'progress', 'resolved'] as const).map((k) => [k, t.filters[k]] as const).map(([k, l]) => (
                 <button key={k} type="button" role="tab" aria-selected={filter === k} onClick={() => setFilter(k)}>{l} ({count(k)})</button>
               ))}
             </div>
           </header>
-          <label className="oc-search"><Ico name="help" size={16} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث باسم الزائر أو رقم الحالة" aria-label="بحث في الحالات" /></label>
+          <label className="oc-search"><Ico name="help" size={16} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} aria-label={t.searchAria} /></label>
           <div className="oc-table-wrap">
             <table className="oc-table">
-              <thead><tr><th>رقم الحالة</th><th>المشكلة</th><th>الزائر / الحملة</th><th>المشغّل</th><th>الحالة</th><th>آخر تحديث</th><th aria-label="فتح" /></tr></thead>
+              <thead><tr>{t.th.map((h) => <th key={h}>{h}</th>)}<th aria-label={t.open} /></tr></thead>
               <tbody>
                 {shown.map((r) => {
                   const g = groupFor(r.id)
-                  const st = STATE[r.state]
                   return (
                     <tr key={r.key} className={r.key === sel ? 'is-sel' : ''} onClick={() => open(r.key)} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(r.key) } }} aria-selected={r.key === sel}>
                       <td dir="ltr" className="oc-ref">{caseRef(r.id)}</td>
-                      <td>{ISSUE[r.kind]}</td>
-                      <td><bdi>{r.name}</bdi><small>{g ? ` · ${g.ar}` : ''}</small></td>
+                      <td>{t.issue[r.kind]}</td>
+                      <td><bdi>{r.name}</bdi><small>{g ? ` · ${en ? g.en : g.ar}` : ''}</small></td>
                       <td>{g ? <ProviderMark id={g.provider as ProviderId} /> : '—'}</td>
-                      <td><span className={`oc-chip oc-${st.tone}`}>{st.ar}</span></td>
-                      <td className="oc-when">{ago(new Date(r.updated).toISOString())}</td>
+                      <td><span className={`oc-chip oc-${TONE[r.state]}`}>{t.state[r.state]}</span></td>
+                      <td className="oc-when">{agoIn(lang, new Date(r.updated).toISOString())}</td>
                       <td className="oc-go"><Ico name="arrow" size={16} /></td>
                     </tr>
                   )
                 })}
-                {shown.length === 0 && <tr><td colSpan={7} className="oc-muted">لا حالات في هذا التصنيف.</td></tr>}
+                {shown.length === 0 && <tr><td colSpan={7} className="oc-muted">{t.none}</td></tr>}
               </tbody>
             </table>
           </div>
         </section>
       </div>
-      {picked && <CasePanel key={picked.key} r={picked} role={role} onClose={() => { setSel(null); setClosed(true) }} refresh={refresh} />}
+      {picked && <CasePanel key={picked.key} r={picked} role={role} onClose={() => { setSel(null); setClosed(true) }} refresh={refresh} t={t} lang={lang} />}
     </div>
   )
 }
