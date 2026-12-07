@@ -11,7 +11,7 @@ import { OFFER_SAR } from '../agentic/autopilot'
 import { Waves } from '../site/Art'
 import { setOpsLang, useOpsLang, type OpsLang } from '../ops/opsLang'
 import {
-  CHECK_LIMIT_MS, LANG_NAME, PROMPTS, RTL_LANGS, SCENARIOS, fill,
+  CHECK_LIMIT_MS, LANG_NAME, PROMPTS, RTL_LANGS, SCENARIOS, detectCallLang, fill, isCallLang,
   type CallLang, type Intent, type PromptKey, type Scenario, type ScenarioId,
 } from './callScript'
 import { maskMsisdn, saveHandoff, type HandoffRecord } from './handoff'
@@ -290,11 +290,13 @@ export default function CallSim() {
     const call = c.current
     const id = call.id
     const u = call.sc.says[Math.min(call.unclear, call.sc.says.length - 1)]
-    push({ who: 'caller', text: u.text, lang: call.sc.lang, ar: u.ar, en: u.en })
+    const spoken = u.lang ?? call.sc.lang
+    push({ who: 'caller', text: u.text, lang: spoken, ar: u.ar, en: u.en })
     set({ phase: 'thinking', expect: [] })
     const r = await timed(api.chat({ session_id: call.session, msisdn: call.sc.msisdn, message: u.text }), 6000)
     if (!live(id)) return
     const got = intentOf(r.v?.diagnosis)
+    autoSwitch(r.v?.language, u.text)
     // The agent reads the sentence. The scripted sentence carries a known need; if the agent disagrees or is
     // unreachable, the screen says so instead of hiding it.
     let understood: Intent | null
@@ -425,8 +427,8 @@ export default function CallSim() {
     if (call.phase === 'ended') return
     say([{ key: 'handoff' }], false)
     const line = call.line
-    const words = call.turns.filter((t) => t.who === 'caller' && t.text).map((t) => ({ text: t.text, ar: t.ar ?? '', lang: t.lang ?? call.sc.lang }))
-    const langAr = LANG_NAME[call.sc.lang].ar
+    const words = call.turns.filter((t) => t.who === 'caller' && t.text).map((t) => ({ text: t.text, ar: t.ar ?? '', lang: t.lang ?? call.lang }))
+    const langAr = LANG_NAME[call.lang].ar
     const reasonAr = call.understood ? REASON[call.understood].ar : 'غير واضح'
     const outageAr = call.outageSeen === null ? 'تم تخطّي فحص الأعطال (مصدر بطيء)' : call.outageSeen ? `عطل في منطقته: ${call.sc.outage?.area.ar}` : 'لا عطل في خليته'
     const queue = call.understood === 'internet' ? ['الدعم الفني', 'Technical support'] : call.understood === 'balance' ? ['الفوترة والرصيد', 'Billing and balance'] : call.understood === 'sim' ? ['تفعيل الشرائح', 'SIM activation'] : ['الدعم العام', 'General support']
@@ -447,7 +449,7 @@ export default function CallSim() {
       at: new Date().toISOString(),
       msisdn: maskMsisdn(call.sc.msisdn),
       msisdnRaw: call.sc.msisdn,
-      language: call.sc.lang,
+      language: call.lang,
       languageAr: langAr,
       queueAr: queue[0], queueEn: queue[1],
       reasonAr,
@@ -462,6 +464,25 @@ export default function CallSim() {
     saveHandoff(rec)
     note(`حُوّل إلى طابور «${queue[0]}» مع الملخص العربي وكلمات المتصل وحالة الخط · ${rec.id}`, `Transferred to the "${queue[1]}" queue with the Arabic summary, the caller's words and the line status · ${rec.id}`)
     set({ phase: 'ended', expect: [], outcome: { kind: 'handoff', ar: `حُوّل لموظف · طابور ${queue[0]}`, en: `Handed to an agent · ${queue[1]} queue`, verify: { ar: T.noRepeat.ar, en: T.noRepeat.en } } })
+  }
+
+  /**
+   * The profile language is only a first guess. When the caller's own words are in another of the call
+   * languages, switch to it at once (no key press) and remember it for this number.
+   * Source: the agent's detection (/agent/chat → language); offline, the same rules run in the browser.
+   */
+  function autoSwitch(agentLang: string | undefined, text: string) {
+    const call = c.current
+    const viaAgent = isCallLang(agentLang)
+    const heard = viaAgent ? agentLang : detectCallLang(text)
+    if (!heard || heard === call.lang) return
+    const from = call.lang
+    try { localStorage.setItem(LANG_KEY(call.sc.msisdn), heard) } catch { /* ignore */ }
+    set({ lang: heard })
+    row('l1', { id: 'lang', label: { ar: 'اللغة (اكتُشفت من كلام المتصل، محفوظة)', en: 'Language (detected from the caller, saved)' }, value: { ar: `${LANG_NAME[heard].ar} · ${heard}`, en: `${LANG_NAME[heard].en} · ${heard}` }, state: 'ok', src: viaAgent ? { ar: 'كشف اللغة · الوكيل', en: 'language detection · agent' } : { ar: 'كشف اللغة · محلي', en: 'language detection · local' } })
+    note(`اكتُشفت لغة المتصل: ${LANG_NAME[heard].ar} (الملف توقّع ${LANG_NAME[from].ar}) ← تحوّلت المكالمة تلقائيًا`,
+      `Caller's language detected: ${LANG_NAME[heard].en} (profile guessed ${LANG_NAME[from].en}) → call switched automatically`)
+    c.current.tried.push(`تحوّلت اللغة تلقائيًا من ${LANG_NAME[from].ar} إلى ${LANG_NAME[heard].ar}`)
   }
 
   function switchLang() {
@@ -598,7 +619,7 @@ export default function CallSim() {
           <div className="cs-conv-foot">
             {cur.phase === 'listen' && (
               <button type="button" className="cs-btn cs-btn-speak" onClick={() => void callerSpeaks()}>
-                🎙 {tx(T.speak, ui)}: <span dir={callerDir(sc.lang)}>«{sc.says[Math.min(cur.unclear, sc.says.length - 1)].text}»</span>
+                🎙 {tx(T.speak, ui)}: <span dir={callerDir(sc.says[Math.min(cur.unclear, sc.says.length - 1)].lang ?? sc.lang)}>«{sc.says[Math.min(cur.unclear, sc.says.length - 1)].text}»</span>
               </button>
             )}
             {['confirm', 'consent', 'keypad'].includes(cur.phase) && (

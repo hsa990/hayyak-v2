@@ -5,7 +5,7 @@
 
 export type CallLang = 'ur' | 'id' | 'en' | 'ar'
 export type Intent = 'internet' | 'balance' | 'sim'
-export type ScenarioId = 'outage' | 'zero_balance' | 'sim' | 'unclear'
+export type ScenarioId = 'outage_switch' | 'outage' | 'zero_balance' | 'sim' | 'unclear'
 
 export const LANG_NAME: Record<CallLang, { ar: string; en: string; native: string }> = {
   ur: { ar: 'الأردية', en: 'Urdu', native: 'اردو' },
@@ -15,7 +15,25 @@ export const LANG_NAME: Record<CallLang, { ar: string; en: string; native: strin
 }
 export const RTL_LANGS: CallLang[] = ['ar', 'ur']
 
-export interface Utterance { text: string; ar: string; en: string }
+/** `lang` = the language the caller actually speaks; defaults to the profile language (scenario.lang) */
+export interface Utterance { text: string; ar: string; en: string; lang?: CallLang }
+
+const URDU_ONLY = /[ےںٹڈڑھہۓ]/
+const ID_WORDS = new Set('saya tidak bisa kartu pulsa habis mati sejak pagi sudah tolong kuota belum aktif dipakai mau isi terima kasih kenapa jaringan sinyal'.split(' '))
+/**
+ * Offline fallback for the four call languages, used only when the agent (/agent/chat → language) is unreachable.
+ * Mirrors the rules in 04-Agent/agent/language.py, cut down to ar / ur / id / en.
+ */
+export function detectCallLang(text: string): CallLang | null {
+  const t = text.trim()
+  if (!t) return null
+  if (/[؀-ۿ]/.test(t)) return URDU_ONLY.test(t) ? 'ur' : 'ar'
+  const words = t.toLowerCase().match(/[a-z']+/g) ?? []
+  if (!words.length) return null
+  const id = words.filter((w) => ID_WORDS.has(w)).length
+  return id >= 2 ? 'id' : 'en'
+}
+export const isCallLang = (l: unknown): l is CallLang => l === 'ar' || l === 'en' || l === 'ur' || l === 'id'
 
 export interface Scenario {
   id: ScenarioId
@@ -44,6 +62,29 @@ export interface Scenario {
 }
 
 export const SCENARIOS: Scenario[] = [
+  {
+    // The headline demo: the profile says Urdu, the caller answers in English, HAYYAK switches on its own
+    id: 'outage_switch',
+    msisdn: '0590000011',
+    lang: 'ur',
+    title: { ar: 'عطل + لغة مختلفة عن الملف', en: 'Outage + a different language' },
+    hint: { ar: 'الملف يقول أردية، المتصل يتكلم إنجليزي: يتحوّل تلقائيًا', en: 'Profile says Urdu, caller speaks English: switches on its own' },
+    says: [{ text: 'My internet stopped working this morning.', ar: 'الإنترنت عندي توقف عن العمل هذا الصباح.', en: 'My internet stopped working this morning.', lang: 'en' }],
+    expect: 'internet',
+    cache: {
+      plan: { ar: 'باقة زائر 21 يومًا', en: 'Visitor 21-day plan' },
+      recent: { ar: 'لا اتصالات خلال 30 يومًا', en: 'No contacts in 30 days' },
+      known: { ar: 'عطل مفتوح على البرج الذي يخدمه', en: 'Open fault on the tower serving the caller' },
+    },
+    outage: {
+      area: { ar: 'العزيزية، مكة (محاكاة)', en: 'Al-Aziziyah, Makkah (simulated)' },
+      eta: { id: 'pukul 18.00', ur: 'شام 6 بجے', en: '6 PM', ar: 'السادسة مساءً' },
+      etaAr: 'السادسة مساءً',
+      ms: 140,
+    },
+    outageCheckMs: 140,
+    fallbackLine: { status: 'active', balance_sar: 15, data_mb_left: 2700, plan: 'Umrah 21 days' },
+  },
   {
     id: 'outage',
     msisdn: '0590000005',
