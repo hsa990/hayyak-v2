@@ -446,6 +446,7 @@ export default function CallSim() {
       id: `H-${Date.now().toString(36).toUpperCase()}`,
       at: new Date().toISOString(),
       msisdn: maskMsisdn(call.sc.msisdn),
+      msisdnRaw: call.sc.msisdn,
       language: call.sc.lang,
       languageAr: langAr,
       queueAr: queue[0], queueEn: queue[1],
