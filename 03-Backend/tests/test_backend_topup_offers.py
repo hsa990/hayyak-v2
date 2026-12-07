@@ -65,10 +65,10 @@ def test_new_offer_replaces_the_open_one(client):
 
 
 def test_expired_offer_cannot_be_confirmed(client):
-    from app.operator_mock import service
+    from app import store
 
     offer_id = _offer(client).json()["offer_id"]
-    service._offers[offer_id]["expires_at"] = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat()
+    store.topup_offers()[offer_id]["expires_at"] = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat()
     r = client.post(f"/operator/topup-offers/{offer_id}/confirm")
     assert r.status_code == 409 and "expired" in r.json()["detail"] and _balance(client) == 15
 

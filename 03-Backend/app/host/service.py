@@ -9,24 +9,19 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from .. import config, store
+from ..errors import GroupNotFound, NoConsent  # noqa: F401  (re-exported for main.py and tests)
 from ..operator_mock import service as operator
-
-
-class GroupNotFound(Exception):
-    pass
-
-
-class NoConsent(Exception):
-    pass
 
 
 SORT_ORDER = {"not_activated": 0, "suspended": 1, "low_balance": 2, "no_consent": 3, "active": 4}
 
+# Wording from the judging build (#27), which the provider workspace shows as is.
 MESSAGES_AR = {
-    "not_activated": "الخط غير مفعّل، يحتاج إكمال التسجيل لدى المشغّل",
-    "low_balance": "الرصيد منخفض: {balance} ريال",
-    "suspended": "الخط موقوف، يحتاج تدخل موظف",
-    "phone_off": "الجوال مطفأ منذ أكثر من {hours} ساعات",
+    "not_activated": "خط {name} غير مفعّل بعد. أرسل حيّاك خطوات التسجيل بلغة الزائر.",
+    "prearrival": "خط {name} مُجهّز قبل الوصول، ويُفعّل تلقائياً عند الهبوط.",
+    "low_balance": "رصيد {name} منخفض ({balance} ريال). اشحن الآن قبل أن ينقطع.",
+    "suspended": "خط {name} موقوف من نظام المشغل. يحوّل حيّاك الحالة إلى موظف خدمة العملاء بملخص عربي.",
+    "phone_off": "جوال {name} مطفأ منذ أكثر من {hours} ساعات.",
 }
 
 
@@ -61,6 +56,8 @@ def host_view(line: dict) -> dict:
     base = {
         "id": line["id"],
         "visitor_name": line.get("visitor_name", ""),
+        "visitor_name_ar": line.get("visitor_name_ar", ""),
+        "prearrival": bool(line.get("prearrival", False)),
         "country": line.get("country", ""),
         "nationality": line.get("nationality", ""),
         "language": line.get("language", ""),
@@ -87,7 +84,8 @@ def summary(group_id: str) -> dict:
         counts[view["status"]] = counts.get(view["status"], 0) + 1
         if view["phone_off"] == "alert":
             phone_off += 1
-    return {"group": g.get("id", group_id), "group_name": g.get("name", ""), "group_name_en": g.get("name_en", ""),
+    # `group` is the whole group object (id, name, name_en, supervisor, city), as the frontend reads it.
+    return {"group": g, "group_name": g.get("name", ""), "group_name_en": g.get("name_en", ""),
             "total": len(lines), "counts": counts, "phone_off_6h": phone_off}
 
 
@@ -99,7 +97,8 @@ def lines(group_id: str, status: Optional[str] = None, q: Optional[str] = None) 
     if q:
         needle = q.strip().lower()
         # no-consent rows match by name only, so a search can't reveal a masked number
-        rows = [r for r in rows if needle in r["visitor_name"].lower() or (r["consent"] and needle in r["msisdn"])]
+        rows = [r for r in rows if needle in r["visitor_name"].lower() or (needle and needle in r["visitor_name_ar"])
+                or (r["consent"] and needle in r["msisdn"])]
     rows.sort(key=lambda r: SORT_ORDER.get(r["status"], 9))   # stable: seed order inside each status
     return rows
 
@@ -112,24 +111,39 @@ def alerts(group_id: str) -> list:
         if not line.get("consent", True):
             continue
         status = line["status"]
+        name = line.get("visitor_name_ar") or line.get("visitor_name", "")
+        common = {"msisdn": line["msisdn"], "visitor_name": line.get("visitor_name", ""),
+                  "visitor_name_ar": line.get("visitor_name_ar", ""), "nationality": line.get("nationality", ""),
+                  "prearrival": bool(line.get("prearrival", False)), "status": status,
+                  "balance_sar": line["balance_sar"]}
         if status in ("not_activated", "low_balance", "suspended"):
-            msg = MESSAGES_AR[status].format(balance=f"{line['balance_sar']:g}")
-            out.append({"id": f"{line['id']}-{status}", "kind": status, "msisdn": line["msisdn"],
-                        "visitor_name": line.get("visitor_name", ""), "status": status, "message_ar": msg,
-                        "balance_sar": line["balance_sar"], "updated_at": line["updated_at"], "_rev": line.get("rev", 0)})
+            key = "prearrival" if status == "not_activated" and common["prearrival"] else status
+            msg = MESSAGES_AR[key].format(name=name, balance=f"{line['balance_sar']:g}")
+            out.append(dict(common, id=f"{line['id']}-{status}", kind=status, message_ar=msg,
+                            updated_at=line["updated_at"], _rev=line.get("rev", 0)))
         if phone_off_level(line) == "alert":
-            out.append({"id": f"{line['id']}-phone_off", "kind": "phone_off", "msisdn": line["msisdn"],
-                        "visitor_name": line.get("visitor_name", ""), "status": status,
-                        "message_ar": MESSAGES_AR["phone_off"].format(hours=config.PHONE_OFF_ALERT_HOURS),
-                        "balance_sar": line["balance_sar"], "updated_at": line.get("last_seen_at") or line["updated_at"], "_rev": 0})
+            msg = MESSAGES_AR["phone_off"].format(name=name, hours=config.PHONE_OFF_ALERT_HOURS)
+            out.append(dict(common, id=f"{line['id']}-phone_off", kind="phone_off", message_ar=msg,
+                            updated_at=line.get("last_seen_at") or line["updated_at"], _rev=0))
     out.sort(key=lambda a: (a["updated_at"], a["_rev"]), reverse=True)
     for a in out:
         del a["_rev"]
     return out
 
 
-def host_topup(msisdn: str, amount_sar: float) -> dict:
+def host_topup(msisdn: str, amount_sar: float, idempotency_key: Optional[str] = None) -> dict:
+    """The host approves a top-up (the host is the one confirming). Returns the host row.
+
+    Same Idempotency-Key again: the first result comes back and nothing is charged.
+    """
+    key = f"host:{msisdn}:{idempotency_key}" if idempotency_key else None
+    done = store.idempotent(key)
+    if done:
+        return done
     line = store.get_line(msisdn)
     if not line.get("consent", True):
         raise NoConsent(msisdn)
-    return operator.topup(msisdn, amount_sar, source="host")
+    operator.topup(msisdn, amount_sar, source="host")
+    out = host_view(store.get_line(msisdn))
+    store.remember(key, out)
+    return out

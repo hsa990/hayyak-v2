@@ -1,8 +1,9 @@
 from typing import Literal, Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
 
+from .. import store
 from . import service
 
 router = APIRouter(prefix="/operator", tags=["operator"])
@@ -37,12 +38,19 @@ class BulkOrderBody(BaseModel):
 
 @router.get("/lines/{msisdn}")
 def get_line(msisdn: str):
-    return service.get_line(msisdn)
+    return service.operator_view(service.get_line(msisdn))
 
 
 @router.post("/lines/{msisdn}/topup")
-def topup(msisdn: str, body: TopupBody):
-    return service.topup(msisdn, body.amount_sar, source="operator")
+def topup(msisdn: str, body: TopupBody, idempotency_key: Optional[str] = Header(None)):
+    """Direct top-up. Send an Idempotency-Key: the same key again returns the first result and charges nothing."""
+    key = f"operator:{msisdn}:{idempotency_key}" if idempotency_key else None
+    done = store.idempotent(key)
+    if done:
+        return done
+    out = service.topup(msisdn, body.amount_sar, source="operator")
+    store.remember(key, out)
+    return out
 
 
 @router.post("/lines/{msisdn}/activate")

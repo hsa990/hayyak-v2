@@ -34,13 +34,19 @@ DEFAULT_CHANNEL = "app"
 # The LLM server (Ollama) used by Khalid's agent. It may run on a second machine with a GPU,
 # so its address is never hardcoded anywhere else. The backend only checks it for /health;
 # it never runs a model, reads Ollama's files or calls nvidia-smi.
-LLM_BASE_URL = (os.getenv("HAYYAK_LLM_BASE_URL") or "http://localhost:11434").rstrip("/")
+# 127.0.0.1, not localhost: on Windows localhost tries IPv6 first and cost ~1 s per connection (#24).
+LLM_BASE_URL = (os.getenv("HAYYAK_LLM_BASE_URL") or "http://127.0.0.1:11434").rstrip("/")
 LLM_CHECK_PATH = "/api/version"
-LLM_CONNECT_TIMEOUT_S = 0.3   # Windows waits ~1 s on a refused localhost connect without a cap
+LLM_CONNECT_TIMEOUT_S = 0.3   # don't let a missing Ollama slow /health down
 LLM_CHECK_TIMEOUT_S = 1.0
 LLM_CHECK_CACHE_S = 3.0       # /health may be polled; don't ping the LLM more than this often
 
-ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY") or None
-LLM_MODEL = os.getenv("HAYYAK_LLM_MODEL") or "claude-opus-5-5"
-
 CORS_ORIGIN_REGEX = r"^http://(localhost|127\.0\.0\.1)(:\d+)?$"
+# Extra allowed origins, comma separated (e.g. a hosted frontend). Netlify proxies /api, so it needs none.
+ALLOWED_ORIGINS = [o.strip() for o in os.getenv("HAYYAK_ALLOWED_ORIGINS", "").split(",") if o.strip()]
+
+# Public judging deployment (ported from #27): every request must carry a demo session
+# (header X-Hayyak-Session). Locally (default) requests without one use the team's "main" session.
+PUBLIC = os.getenv("HAYYAK_PUBLIC", "0") == "1"
+PRESENTER_KEY = os.getenv("HAYYAK_PRESENTER_KEY", "")   # opens "main" on the public server; never in a QR code
+DEV_SERVER_PORT = 5173                                    # /network tells phones on the Wi-Fi where the site is
