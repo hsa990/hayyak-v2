@@ -35,7 +35,7 @@ export default function AutopilotPanel({ hideMoney = false, canToggle = true, li
           </h2>
           <p className="ap-status" role="status">
             {!s.on ? 'متوقف: التنبيهات تنتظر إجراءً يدوياً.'
-              : s.error ? `تعذّر الوصول للخادم، يعيد المحاولة… (${s.error})`
+              : s.error ? 'تعذّر الوصول للخادم. يعيد الوكيل المحاولة تلقائياً، ولا يتخذ أي إجراء حتى يعود الاتصال.'
                 : `يعمل تلقائياً: يرصد ويشخّص ويتصرف كل 3 ثوانٍ${s.lastRun ? ` · آخر فحص ${clock(s.lastRun)}` : ''}`}
           </p>
         </div>
