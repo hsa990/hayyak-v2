@@ -12,6 +12,7 @@ import Chrome, { switchTo } from './gateway/Chrome'
 import ErrorBoundary from './ErrorBoundary'
 import { JudgeBoard } from './gateway/TryOnPhone'
 import PhoneQR from './gateway/PhoneQR'
+import CallSim from './call/CallSim'
 import './App.css'
 
 // The map engine (~1 MB) loads only when someone opens #/geo
@@ -20,6 +21,7 @@ const GeoIntel = lazy(() => import('./geo/GeoIntel'))
 // Three experiences on one backend, chosen by the URL hash (no router dependency):
 //   #/            experience gateway: the judges' QR code lands here (ported from the riyadh build)
 //   #/visitor     visitor website (#/prepare, #/here, #/help, #/circle)
+//   #/call        v2: IVR call simulation (voice not built, simulated data)
 //   #/geo         HAYYAK Geo Intelligence: the campaign operations map (lazy)
 //   #/ops/...     provider workspace; #/guardian, #/host, #/provider open it in that role
 //   #/demo/...    the judges' split screen and its tabs (kept as it was)
@@ -32,6 +34,7 @@ type Route =
   | { app: 'demo'; tab: DemoTab }
   | { app: 'geo' }
   | { app: 'board' }
+  | { app: 'call' }
 
 const SITE_PAGES: SitePage[] = ['home', 'prepare', 'here', 'help', 'circle']
 const DEMO_TABS: DemoTab[] = ['split', 'host', 'visitor', 'presenter']
@@ -48,6 +51,7 @@ function readRoute(): Route {
   if (head === 'visitor' || head === 'home') return { app: 'site', page: 'home' }
   if (head === 'geo' || head === 'map') return { app: 'geo' }
   if (head === 'board') return { app: 'board' }
+  if (head === 'call') return { app: 'call' }
   if (head === 'ops') return { app: 'ops', section: (sub || 'overview') as OpsSection }
   if (head === 'demo') return { app: 'demo', tab: DEMO_TABS.includes(sub as DemoTab) ? (sub as DemoTab) : 'split' }
   return { app: 'site', page: SITE_PAGES.includes(head as SitePage) ? (head as SitePage) : 'home' }
@@ -133,13 +137,14 @@ export default function App() {
       {route.app === 'ops' && <Ops key={roleKey} section={route.section} />}
       {route.app === 'demo' && <DemoShell tab={route.tab} />}
       {route.app === 'board' && <JudgeBoard />}
+      {route.app === 'call' && <CallSim />}
       {route.app === 'geo' && (
         <Suspense fallback={<div className="geo-loading" role="status">جارٍ تحميل الخريطة…</div>}>
           <GeoIntel />
         </Suspense>
       )}
       </ErrorBoundary>
-      {route.app !== 'board' && <Chrome />}
+      {route.app !== 'board' && route.app !== 'call' && <Chrome />}
     </>
   )
 }
