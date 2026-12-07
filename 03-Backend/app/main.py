@@ -12,9 +12,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from . import config, llm_health, store
+from .cases import router as cases_router
 from .demo import router as demo_router
 from .errors import OperatorError
 from .host import router as host_router
+from .live import router as live_router
 from .operator_mock import router as operator_router
 from .value import router as value_router
 from .visitor import router as visitor_router
@@ -88,7 +90,7 @@ def _operator_error(_: Request, exc: OperatorError):
 
 store.reset()
 
-for r in (operator_router, host_router, demo_router, value_router, visitor_router):
+for r in (operator_router, host_router, demo_router, value_router, visitor_router, cases_router, live_router):
     app.include_router(r.router)
 
 
