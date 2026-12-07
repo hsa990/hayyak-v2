@@ -7,7 +7,7 @@ API server, shared data store, operator simulator and host API.
 ## A. Setup
 - [x] `requirements.txt`: fastapi, uvicorn, httpx, pytest (+ anthropic, optional), pinned
 - [x] `app/main.py`: FastAPI app, CORS open for `localhost` / `127.0.0.1` on any port (Vite 5173, 5174, Next.js 3000), include the routers
-- [x] `GET /health` → `{ "ok": true, "lines": 200, "seed": ..., "agent": "real"|"stub", "llm": false, "llm_ms": null, "llm_url": ..., ... }`
+- [x] `GET /health` → `{ "ok": true, "lines": 200, "seed": ..., "agent": "real"|"stub", "llm": {enabled, model, last_error, provider, url}, "llm_reachable": false, "llm_ms": null, "llm_url": ..., "epoch": 1, "public": false, "session": "main"|"demo" }`
 - [x] `app/store.py`: in-memory store loaded from `06-Demo/data/seed_lines.json`
   - functions: `reset()`, `all_lines()`, `get_line(msisdn)`, `update_line(msisdn, **changes)`, `events()`
   - every update stamps `updated_at` and logs an event (keep the last 50)
@@ -74,7 +74,21 @@ Serves the campaign supervisor's dashboard. Contract: `02-Architecture/API_CONTR
 ## D. Wiring
 - [x] Include the agent router from `04-Agent` (Khalid): `main.py` mounts `04-Agent/agent/router.py` when it imports cleanly; otherwise it logs why and mounts `app/agent_stub.py` (same response shape, diagnosis `unknown`), so the demo always starts. `/health` shows which one is live (`"agent": "real"` or `"stub"`). Decided with Khalid on 6 Dec: the agent is mounted in this process (no separate service on 8001). Khalid: export `router` (prefix `/agent`) from `04-Agent/agent/router.py`, keep the package name `agent`, and register your "clear sessions" function with `store.register_reset_hook(fn)`.
 - [x] LLM server address: `HAYYAK_LLM_BASE_URL` in the root `.env` (default `http://localhost:11434`), read in `app/config.py` only. Ollama may run on a second machine with a GPU; nothing else hardcodes `localhost:11434`. The backend never runs a model, never reads Ollama's files and never runs `nvidia-smi` (the demo GPU is shared with the model). Khalid's agent reads the same variable and sets its own timeout on every LLM call.
-- [x] `/health` checks the LLM: it calls `GET {HAYYAK_LLM_BASE_URL}/api/version` (0.3 s connect, 1 s total, cached 3 s) and returns `llm` (reachable), `llm_ms`, `llm_url`, `llm_version` and `llm_error`.
+- [x] `/health` checks the LLM: `llm` is the agent's own status (`agent.llm.status()`, a stand-in when the stub runs). The backend also calls `GET {HAYYAK_LLM_BASE_URL}/api/version` itself (default `http://127.0.0.1:11434`; 0.3 s connect, 1 s total, cached 3 s) and returns `llm_reachable`, `llm_ms`, `llm_url`, `llm_version` and `llm_error`.
 - [x] `app/privacy.py`: `mask_for_llm(text, names)` hides numbers, e-mails and names before anything goes to an LLM (Hayyak report). Khalid: call it in `llm.py`.
 - [x] `POST /agent/chat` accepts an optional `channel` (`whatsapp` · `sms` · `app`, default `app`): the agent works in these 3 channels.
 - [x] Include the demo control router (yours, spec in `06-Demo/README.md` §B) in `app/main.py`
+
+## E. Ported from the judging build (#27)
+This backend stays the base. These pieces of #27's backend were rebuilt here, so Khalid's agent (#28) and the deployed frontend run on it unchanged.
+- [x] **Demo sessions.** `POST /demo/sessions` → `{session, ttl_seconds}`. Each judge gets an isolated copy of the story: lines, events, offers, chats, tickets and counters. Send it as the `X-Hayyak-Session` header. Sessions expire after 6 idle hours (`HAYYAK_SESSION_TTL`), at most 300 (`HAYYAK_MAX_SESSIONS`); "main" is never dropped.
+- [x] **Public mode** (`HAYYAK_PUBLIC=1`, for Railway): calls without a known session get 401, except `/health` and `/demo/sessions`. `HAYYAK_PRESENTER_KEY` opens the team's "main" session. `/docs` and `/openapi.json` are off. Locally nothing changes: no header means "main".
+- [x] `/demo/reset` resets only the caller's session. `/demo/events` also takes `arrive` and `resume`, and asks the agent for its proactive message (`engine.proactive`) when the real agent is mounted. A refused event is logged with `ok: false`.
+- [x] Events gain `ts`, `detail` (e.g. `low_balance → active · 0 → 20 SAR`) and `ok`. Consent changes are logged as `consent:visitor`.
+- [x] `POST /visitor/lines/{msisdn}/consent` `{consent}` → `{msisdn, consent, updated_at}`.
+- [x] `GET /host/tickets` (hand-off tickets with an Arabic summary), `GET /host/activity` (live feed), `GET /value/summary` (contacts avoided, SAR saved), `GET /network` (LAN addresses for the phone QR code; empty in public mode).
+- [x] `Idempotency-Key` header on `POST /host/lines/{msisdn}/topup` and `POST /operator/lines/{msisdn}/topup`: the same key returns the first result and charges nothing. The host top-up now returns the host row.
+- [x] Host rows and alerts add `visitor_name_ar`, `prearrival` and (alerts) `nationality`; alert messages use #27's Arabic wording, including the pre-arrival case. The summary's `group` is the whole group object (`id, name, name_en, supervisor, city`).
+- [x] Any top-up closes older offers for that line (the agent's chat offer and pending API offers), so a late "yes" can't charge twice.
+- [x] Store functions the agent calls: `session`, `clear_sessions`, `add_message`, `conversation`, `push_inbox`, `inbox`, `set_offer`/`get_offer`/`pop_offer`, `add_ticket`, `tickets`, `log_activity`, `activity`, `metric_inc`, `metric_conversation`, `metrics`, `set_consent`, `current_session`. Operator names: `op.OperatorError` (with `code` and `message`; every backend error is one), `op.get_line` (the full line), `op.topup`, `op.MB_PER_SAR`, `op.LOW_BALANCE`.
+- Not ported: #27's `anthropic` dependency, its Claude settings and its `HH:MM:SS` line timestamps (lines and events keep ISO times; the frontend reads both).
