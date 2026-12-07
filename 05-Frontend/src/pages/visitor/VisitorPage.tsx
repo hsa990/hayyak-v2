@@ -21,7 +21,22 @@ type Msg = { at: string } & (
 
 const clock = (d = new Date()) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
-const DIAGNOSIS_AR: Record<Diagnosis, string> = {
+// Khalid's agent (#32) adds more kinds than the contract's Diagnosis; unknown ones still show their raw name
+const DIAGNOSIS_AR: Record<Diagnosis, string> & Record<string, string> = {
+  low_balance_proactive: 'رسالة استباقية: نفد الرصيد',
+  billing_handoff: 'تحويل الفوترة لموظف',
+  escalated: 'تحويل لموظف',
+  human: 'طلب موظف',
+  esim_check: 'فحص دعم eSIM',
+  esim_supported: 'eSIM مدعومة',
+  esim_unsupported: 'eSIM غير مدعومة',
+  package_check: 'مراجعة الباقة',
+  prearrival_ready: 'جاهز قبل الوصول',
+  sharing_stopped: 'أوقف المشاركة',
+  stop_sharing: 'إيقاف المشاركة',
+  thanks: 'شكر',
+  about: 'عن حيّاك',
+  general: 'سؤال عام',
   greeting: 'ترحيب',
   registration_pending: 'التسجيل غير مكتمل',
   activated_ok: 'تم التفعيل',

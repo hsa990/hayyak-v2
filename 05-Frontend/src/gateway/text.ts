@@ -46,7 +46,7 @@ export const G: Record<SiteLang, GText> = {
       title: 'Guided demo', close: 'Close', live: 'Each step is checked against the live system.', next: 'Do this step', done: 'Done', offline: 'Cannot reach the server. Steps will update when it is back.',
       s: [
         { title: 'A balance runs out', body: 'Muhammad Aslam, an Umrah pilgrim from Pakistan, runs out of balance. The simulated operator records it.', act: 'Trigger the event' },
-        { title: 'HAYYAK steps in, in Urdu', body: 'In Aslam’s chat, tap the first suggested message. HAYYAK offers a 30 SAR top-up and charges only after he replies “جی” (yes).', act: 'Open Aslam’s chat' },
+        { title: 'HAYYAK steps in, in Urdu', body: 'In Aslam’s chat, tap the first suggested message. HAYYAK offers a top-up and charges only after he replies “جی” (yes).', act: 'Open Aslam’s chat' },
         { title: 'His campaign host sees it', body: 'Aslam shares his line with his Umrah campaign. The host dashboard shows his line active again.', act: 'Open the host view' },
         { title: 'Verified everywhere', body: 'The operator confirms the new balance. The operations center shows the same transaction.', act: 'Open the operations center' },
       ],
@@ -83,7 +83,7 @@ export const G: Record<SiteLang, GText> = {
       title: 'العرض الموجّه', close: 'إغلاق', live: 'كل خطوة تُتحقق من النظام الحي.', next: 'نفّذ هذه الخطوة', done: 'تمت', offline: 'تعذّر الوصول للخادم. ستتحدث الخطوات عند عودته.',
       s: [
         { title: 'ينفد الرصيد', body: 'محمد أسلم، معتمر من باكستان، نفد رصيده. يسجّل المشغّل المحاكى الحدث.', act: 'أطلق الحدث' },
-        { title: 'حيّاك يتدخل بالأردية', body: 'في محادثة أسلم اضغط الرسالة المقترحة الأولى. يعرض حيّاك شحن 30 ريالاً ولا يخصم إلا بعد أن يرد «جی» (نعم).', act: 'افتح محادثة أسلم' },
+        { title: 'حيّاك يتدخل بالأردية', body: 'في محادثة أسلم اضغط الرسالة المقترحة الأولى. يعرض حيّاك الشحن ولا يخصم إلا بعد أن يرد «جی» (نعم).', act: 'افتح محادثة أسلم' },
         { title: 'مستضيف الحملة يرى ذلك', body: 'أسلم يشارك خطه مع حملة العمرة. لوحة المستضيف تُظهر خطه نشطاً من جديد.', act: 'افتح لوحة المستضيف' },
         { title: 'متحقَّق منه في كل مكان', body: 'يؤكد المشغّل الرصيد الجديد، ويعرض مركز العمليات العملية نفسها.', act: 'افتح مركز العمليات' },
       ],
@@ -120,7 +120,7 @@ export const G: Record<SiteLang, GText> = {
       title: 'رہنمائی والا ڈیمو', close: 'بند کریں', live: 'ہر مرحلہ لائیو سسٹم سے جانچا جاتا ہے۔', next: 'یہ مرحلہ کریں', done: 'ہو گیا', offline: 'سرور تک رسائی نہیں۔ واپس آنے پر مراحل اپ ڈیٹ ہوں گے۔',
       s: [
         { title: 'بیلنس ختم ہوتا ہے', body: 'پاکستان سے معتمر محمد اسلم کا بیلنس ختم ہو جاتا ہے۔ نقلی آپریٹر اسے ریکارڈ کرتا ہے۔', act: 'واقعہ شروع کریں' },
-        { title: 'حیّاک اردو میں مدد کو آتا ہے', body: 'اسلم کی گفتگو میں پہلا تجویز کردہ پیغام دبائیں۔ حیّاک 30 SAR ری چارج کی پیشکش کرتا ہے اور «جی» کہنے کے بعد ہی رقم لیتا ہے۔', act: 'اسلم کی گفتگو کھولیں' },
+        { title: 'حیّاک اردو میں مدد کو آتا ہے', body: 'اسلم کی گفتگو میں پہلا تجویز کردہ پیغام دبائیں۔ حیّاک ری چارج کی پیشکش کرتا ہے اور «جی» کہنے کے بعد ہی رقم لیتا ہے۔', act: 'اسلم کی گفتگو کھولیں' },
         { title: 'گروپ کا میزبان دیکھتا ہے', body: 'اسلم اپنی لائن اپنے عمرہ گروپ سے شیئر کرتے ہیں۔ میزبان کے ڈیش بورڈ پر ان کی لائن دوبارہ فعال دکھائی دیتی ہے۔', act: 'میزبان کا صفحہ کھولیں' },
         { title: 'ہر جگہ تصدیق شدہ', body: 'آپریٹر نئے بیلنس کی تصدیق کرتا ہے۔ آپریشنز سینٹر وہی ٹرانزیکشن دکھاتا ہے۔', act: 'آپریشنز سینٹر کھولیں' },
       ],
@@ -157,7 +157,7 @@ export const G: Record<SiteLang, GText> = {
       title: 'Demo terpandu', close: 'Tutup', live: 'Setiap langkah diperiksa terhadap sistem langsung.', next: 'Lakukan langkah ini', done: 'Selesai', offline: 'Server tidak terjangkau. Langkah akan diperbarui saat tersambung.',
       s: [
         { title: 'Saldo habis', body: 'Muhammad Aslam, jemaah umrah dari Pakistan, kehabisan saldo. Operator simulasi mencatatnya.', act: 'Picu kejadian' },
-        { title: 'HAYYAK turun tangan, dalam bahasa Urdu', body: 'Di obrolan Aslam, ketuk pesan saran pertama. HAYYAK menawarkan isi ulang 30 SAR dan baru menagih setelah ia menjawab “جی” (ya).', act: 'Buka obrolan Aslam' },
+        { title: 'HAYYAK turun tangan, dalam bahasa Urdu', body: 'Di obrolan Aslam, ketuk pesan saran pertama. HAYYAK menawarkan isi ulang dan baru menagih setelah ia menjawab “جی” (ya).', act: 'Buka obrolan Aslam' },
         { title: 'Host rombongannya melihatnya', body: 'Aslam membagikan jalurnya ke rombongan umrahnya. Dasbor host menampilkan jalurnya aktif kembali.', act: 'Buka tampilan host' },
         { title: 'Terverifikasi di mana-mana', body: 'Operator mengonfirmasi saldo baru. Pusat operasi menampilkan transaksi yang sama.', act: 'Buka pusat operasi' },
       ],

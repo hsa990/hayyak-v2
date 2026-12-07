@@ -92,6 +92,9 @@ async function http<T>(method: string, path: string, body?: unknown, retry = tru
 }
 
 let noAgentMessages = false
+/** The agent stamps inbox messages with the server's time of day (HH:MM:SS, no zone): the screen polls every
+ *  2 s, so the browser's own clock is closer to when it arrived than a guessed zone */
+const toIso = (at: string) => (/^\d{1,2}:\d{2}(:\d{2})?$/.test(at) ? new Date().toISOString() : at)
 
 const realApi = {
   // 1. Operator mock
@@ -122,12 +125,25 @@ const realApi = {
   // 3. Visitor agent
   chat: (req: ChatRequest) => http<ChatReply>('POST', '/agent/chat', req),
   resetSessions: () => http<unknown>('POST', '/agent/sessions/reset'),
-  // PROPOSED endpoint (see AgentMessage). Until the backend has it, a 404 means "no messages".
+  // Proactive messages: Khalid's agent keeps them in GET /agent/inbox/{msisdn} (#32 on Obai's #33 backend).
+  // Older backends had /agent/messages or nothing: a 404 there means "no messages".
   getAgentMessages: async (msisdn: string, since?: string): Promise<AgentMessage[]> => {
-    if (noAgentMessages) return [] // asked once, the backend doesn't have it: stop polling it
-    const qs = new URLSearchParams({ msisdn, ...(since ? { since } : {}) })
+    if (noAgentMessages) return []
     try {
-      return await http<AgentMessage[]>('GET', `/agent/messages?${qs}`)
+      const box = await http<(Omit<AgentMessage, 'msisdn' | 'channel' | 'trigger'> & { diagnosis: string })[]>(
+        'GET', `/agent/inbox/${msisdn}`)
+      return box
+        .map((m) => ({
+          ...m,
+          actions: m.actions ?? [],
+          handoff: m.handoff ?? false,
+          intent: m.intent ?? 'proactive',
+          msisdn,
+          channel: 'app' as const,
+          trigger: (String(m.diagnosis).includes('activ') || m.diagnosis === 'registration_pending' ? 'activate' : m.diagnosis === 'suspended' ? 'suspend' : 'balance_zero') as AgentMessage['trigger'],
+          at: toIso(m.at),
+        }))
+        .filter((m) => !since || m.at > since)
     } catch (e) {
       if (e instanceof ApiError && (e.status === 404 || e.status === 405)) { noAgentMessages = true; return [] }
       throw e
@@ -137,7 +153,9 @@ const realApi = {
   // 4. Demo controls
   demoReset: () => http<unknown>('POST', '/demo/reset'),
   demoEvent: (msisdn: string, type: DemoEventType) => http<unknown>('POST', '/demo/events', { msisdn, type }),
-  getDemoEvents: () => http<DemoEvent[]>('GET', '/demo/events'),
+  // The backend may qualify the source (e.g. "agent:visitor-confirmed", "consent:visitor"): screens read the actor
+  getDemoEvents: async () =>
+    (await http<DemoEvent[]>('GET', '/demo/events')).map((e) => ({ ...e, source: String(e.source).split(':')[0] as DemoEvent['source'] })),
 }
 
 export type Api = typeof realApi
