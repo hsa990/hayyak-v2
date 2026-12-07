@@ -142,7 +142,7 @@
 @media (max-width: 520px) { .biz-flow, .biz-out { grid-template-columns: 1fr; } }
 
 /* ---------- Operations Center shell (approved reference): deep forest rail, quiet header ---------- */
-.ops { grid-template-columns: 248px minmax(0, 1fr); }
+@media (min-width: 901px) { .ops { grid-template-columns: 248px minmax(0, 1fr); } }
 .ops-side { background: linear-gradient(180deg, #103f32 0%, #0d372b 60%, #092c23 100%); color: #e9efe9; gap: 22px; padding: 26px 16px; }
 .ops-brand { padding: 0 8px; }
 .ops-brand .waves { color: var(--sand); }
@@ -178,3 +178,4 @@
   .ops-top h1 { font-size: 22px; }
   .ops-main { padding: 16px; }
 }
+@media (max-width: 900px) { .ops-side { padding: 12px 14px; gap: 10px; } .ops-top { flex-wrap: wrap; } .oc-hello { align-items: flex-start; } }
