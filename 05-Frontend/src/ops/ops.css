@@ -110,3 +110,33 @@
 /* Server unreachable: the last data stays on screen and the banner says so */
 .ops-offline { margin: 0 0 16px; padding: 12px 16px; border-radius: 14px; background: #fff4e0; border: 1px solid #e8c78a; color: #6b4a10; font-size: 14px; }
 .ops-env.is-off .ops-dot { background: #c0392b; box-shadow: none; animation: none; }
+
+/* ---------- Business case (operator) ---------- */
+.biz { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5, 20px); }
+.biz-model, .biz-scale { grid-column: 1 / -1; }
+.biz h2 { margin: 0 0 12px; font-size: 18px; color: #0f3a2c; }
+.biz-flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; counter-reset: biz; }
+.biz-flow li { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 14px 14px 14px 14px; border-radius: 14px; background: #f7f5ef; border: 1px solid #ece5d6; counter-increment: biz; }
+.biz-flow li::before { content: counter(biz); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #0f3a2c; color: #d4af58; font-size: 12px; font-weight: 700; }
+.biz-flow b { color: #0f3a2c; }
+.biz-flow span { font-size: 13.5px; color: #4b5650; line-height: 1.5; }
+.biz-break { margin: 14px 0 0; padding: 10px 14px; border-radius: 12px; background: #e3f4ea; color: #0f3a2c; }
+.biz-calc { grid-column: 1 / -1; }
+.biz-input { display: grid; grid-template-columns: 200px 1fr 110px; align-items: center; gap: 12px; margin: 0 0 10px; font-size: 14px; }
+.biz-input input { accent-color: #0e7a55; }
+.biz-input output { font-weight: 700; color: #0f3a2c; text-align: end; }
+.biz-out { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0 10px; }
+.biz-out div { padding: 12px; border-radius: 14px; background: #fff; border: 1px solid #e4ece7; }
+.biz-out dt { font-size: 12.5px; color: #6b6458; }
+.biz-out dd { margin: 4px 0 0; font-size: 22px; font-weight: 700; color: #0f3a2c; }
+.biz-out small { font-size: 12px; font-weight: 500; color: #6b6458; }
+.biz-out .biz-pos dd { color: #0e7a55; }
+.biz-out .biz-neg dd { color: #9f1d1d; }
+.biz-src { margin: 0; font-size: 12px; color: #6b6458; line-height: 1.6; }
+.biz-scale ul { margin: 0; padding: 0 18px 0 0; display: flex; flex-direction: column; gap: 8px; line-height: 1.6; }
+@media (max-width: 900px) {
+  .biz, .biz-flow, .biz-out { grid-template-columns: 1fr 1fr; }
+  .biz-input { grid-template-columns: 1fr auto; }
+  .biz-input input { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (max-width: 520px) { .biz-flow, .biz-out { grid-template-columns: 1fr; } }
