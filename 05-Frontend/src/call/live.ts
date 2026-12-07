@@ -12,6 +12,8 @@ export interface LiveTurn {
   lang: CallLang
   tr?: { text: string; lang: CallLang; source: TrSource; ms: number; error?: string }
   via?: 'mic' | 'typed' | 'quick' | 'script'
+  /** A ticket follow-up from the server (/cases), mirrored to the caller's screen. Simulated: no SMS/WhatsApp gateway. */
+  sms?: { ticketId: string; kind: string; text: string; lang: CallLang; ar: string }
 }
 
 export type LiveState = 'waiting' | 'connected' | 'ended'

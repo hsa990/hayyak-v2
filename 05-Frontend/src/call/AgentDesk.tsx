@@ -11,6 +11,7 @@ import { setOpsLang, useOpsLang, type OpsLang } from '../ops/opsLang'
 import { LANG_NAME, RTL_LANGS, type CallLang } from './callScript'
 import { readHandoff, readHandoffs, type HandoffRecord } from './handoff'
 import { addTurn, endSession, loadSession, onSession, openSession, setState, type LiveSession, type LiveTurn } from './live'
+import { DEPARTMENTS, NEXT_STATUS, PRIORITY_AR, STATUS_AR, cases, type Priority, type Ticket, type TicketInput } from './casesApi'
 import { AGENT_QUICK, SOURCE_LABEL, browserPairState, browserTranslatorPresent, translate, warmUp } from './translate'
 import { lastListenError, listen, speak, stopListening, stopSpeaking, sttSupported, ttsSupported } from './voice'
 import './call.css'
@@ -74,6 +75,26 @@ const dirOf = (l: CallLang) => (RTL_LANGS.includes(l) ? 'rtl' : 'ltr')
 
 interface Tip { ar: string; en: string; done?: boolean }
 
+/** Everything the hand-off already knows, sent to the server so the ticket starts complete ("never start over") */
+function ticketInput(rec: HandoffRecord, line: OperatorLine | undefined): TicketInput {
+  return {
+    case_ref: rec.id,
+    msisdn: rec.msisdnRaw,
+    language: rec.language,
+    intent: rec.intent ?? null,
+    outage: /عطل:/.test(rec.outageAr),
+    original_issue: rec.words.map((w) => w.text).join(' / '),
+    summary_ar: rec.summaryAr,
+    history: rec.history ?? [],
+    diagnostics: rec.diagnostics ?? [],
+    actions_tried: rec.triedAr,
+    tool_results: line ? [{ tool: 'GET /operator/lines', status: line.status, balance_sar: line.balance_sar, data_mb_left: line.data_mb_left }] : [],
+    unresolved_reason_ar: rec.escalationAr ?? rec.reasonAr,
+    next_steps_ar: rec.nextAr,
+  }
+}
+type TicketEdits = { priority: Priority; department: string; summary_ar: string; next_steps_ar: string; unresolved_reason_ar: string }
+
 /** Copilot: rule-based suggestions from what HAYYAK already knows (no model, works offline) */
 function copilotTips(rec: HandoffRecord, line: OperatorLine | undefined): Tip[] {
   const d = (rec.diagnostics ?? []).map((x) => x.ar).join(' ')
@@ -112,6 +133,12 @@ export default function AgentDesk() {
   const spoken = useRef(new Set<string>())
   const convRef = useRef<HTMLDivElement>(null)
   const [, tick] = useReducer((x: number) => x + 1, 0)
+  // Level 3: the ticket lives on the server (/cases); this is only the agent's view of it
+  const [proposal, setProposal] = useState<Ticket | null>(null)
+  const [edits, setEdits] = useState<TicketEdits | null>(null)
+  const [ticket, setTicket] = useState<Ticket | null>(null)
+  const [tkBusy, setTkBusy] = useState(false)
+  const [tkErr, setTkErr] = useState('')
 
   useEffect(() => {
     document.documentElement.lang = ui
@@ -152,6 +179,69 @@ export default function AgentDesk() {
   }
   useEffect(() => { void refresh() }, [rec?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The case's ticket, if one was already opened (same case reference = same ticket)
+  useEffect(() => {
+    setProposal(null); setEdits(null); setTicket(null); setTkErr('')
+    if (!rec) return
+    let off = false
+    cases.list().then((all) => { if (!off) setTicket([...all].reverse().find((t) => t.case_ref === rec.id) ?? null) }).catch(() => { /* server down: shown when the agent tries */ })
+    return () => { off = true }
+  }, [rec?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Mirror a server follow-up to the caller's screen (browser link; delivery itself is simulated) */
+  function mirrorFollowUp(t: Ticket) {
+    if (!rec) return
+    const m = t.messages[t.messages.length - 1]
+    const s = loadSession(rec.id) ?? live
+    if (!m || !s) return
+    setLive(addTurn(s, { from: 'system', text: `رسالة متابعة (محاكاة) · ${t.id}: ${m.text_ar}`, lang: 'ar', sms: { ticketId: t.id, kind: m.kind, text: m.text, lang: m.language, ar: m.text_ar } }))
+  }
+
+  async function reviewTicket() {
+    if (!rec) return
+    setTkBusy(true); setTkErr('')
+    try {
+      const p = await cases.preview(ticketInput(rec, lineNow.line))
+      setProposal(p)
+      setEdits({ priority: p.priority, department: p.department, summary_ar: p.summary_ar, next_steps_ar: p.next_steps_ar, unresolved_reason_ar: p.unresolved_reason_ar })
+    } catch (e) { setTkErr((e as Error).message) } finally { setTkBusy(false) }
+  }
+
+  async function submitTicket() {
+    if (!rec || !proposal || !edits) return
+    setTkBusy(true); setTkErr('')
+    // Send only what the agent actually changed, so the ticket records who decided what
+    const changed = Object.fromEntries(Object.entries(edits).filter(([k, v]) => (proposal as unknown as Record<string, unknown>)[k] !== v))
+    try {
+      const r = await cases.create(ticketInput(rec, lineNow.line), changed)
+      setTicket(r.ticket); setProposal(null); setEdits(null)
+      if (r.created) {
+        void cases.outcome(rec.id, 'ticket_created', rec.language !== 'ar')
+        mirrorFollowUp(r.ticket)
+        setNotes((n) => [...n, { ar: `فُتحت التذكرة ${r.ticket.id} · ${r.ticket.department_ar} · أولوية ${PRIORITY_AR[r.ticket.priority]}. رسالة المتابعة بلغة العميل مُحاكاة (لا بوابة SMS).`, en: `Ticket ${r.ticket.id} opened · ${r.ticket.department} · ${r.ticket.priority} priority. The follow-up in the caller's language is simulated (no SMS gateway).`, tone: 'ok' }])
+      } else {
+        setNotes((n) => [...n, { ar: `لم تُنشأ تذكرة جديدة: التذكرة ${r.ticket.id} مفتوحة لهذه الحالة نفسها.`, en: `No new ticket: ${r.ticket.id} is already open for this case.`, tone: 'warn' }])
+      }
+    } catch (e) { setTkErr((e as Error).message) } finally { setTkBusy(false) }
+  }
+
+  async function moveTicket(status: Ticket['status']) {
+    if (!ticket) return
+    setTkBusy(true); setTkErr('')
+    try {
+      const before = ticket.messages.length
+      const t = await cases.setStatus(ticket.id, status)
+      setTicket(t)
+      if (t.messages.length > before) mirrorFollowUp(t)
+      if (status === 'resolved') {
+        const ok = t.resolution?.verified
+        setNotes((n) => [...n, ok
+          ? { ar: `التذكرة ${t.id} حُلّت بعد إعادة قراءة الخط من المشغّل (${STATUS[t.resolution!.line.status]?.ar ?? t.resolution!.line.status}).`, en: `${t.id} resolved after re-reading the line from the operator (${t.resolution!.line.status}).`, tone: 'ok' }
+          : { ar: `التذكرة ${t.id} عُلّمت محلولة لكن لم يتحقق المشغّل؛ لن تُحسب حلًّا مُتحققًا.`, en: `${t.id} marked resolved but the operator could not verify it; it will not count as a verified resolution.`, tone: 'warn' }])
+      }
+    } catch (e) { setTkErr((e as Error).message) } finally { setTkBusy(false) }
+  }
+
   function pick(r: HandoffRecord) {
     // Viewing another case from the queue
     setRec(r); setLive(loadSession(r.id)); setLineNow({}); setNotes([])
@@ -163,6 +253,7 @@ export default function AgentDesk() {
     const s = live ?? openSession(rec.id, rec.language)
     spoken.current = new Set(s.turns.map((t) => t.id))
     setLive(setState(s, 'connected'))
+    void cases.outcome(rec.id, 'transferred', rec.language !== 'ar') // a transfer is counted, never as a resolution
     warmUp('ar', rec.language); warmUp(rec.language, 'ar')
     void browserPairState('ar', rec.language).then(setPair)
   }
@@ -210,6 +301,7 @@ export default function AgentDesk() {
     setNotes((n) => [...n, { ar: `تحقق قبل الإغلاق: الخط ${STATUS[line.status]?.ar ?? line.status}. أُغلقت المكالمة كـ«حُلّت بمساعدة موظف».`, en: `Verified before closing: line ${STATUS[line.status]?.en ?? line.status}. Closed as "resolved by an agent with AI help".`, tone: 'ok' }])
     stopListening(); stopSpeaking()
     setLive(endSession(addTurn(loadSession(rec.id) ?? live, { from: 'system', text: 'أغلق الموظف الحالة: حُلّت (تم التحقق من المشغّل)', lang: 'ar' }), 'resolved_by_agent'))
+    void cases.outcome(rec.id, 'agent_resolved', rec.language !== 'ar')
   }
 
   function specialist() {
@@ -368,10 +460,79 @@ export default function AgentDesk() {
               <button type="button" className="ad-link" onClick={() => void runDiag()} disabled={lineNow.busy}>🔎 {tx(T.runDiag, ui)}</button>
               <button type="button" className="ad-link" onClick={requestConsent} disabled={!connected}>✋ {tx(T.askAuth, ui)}</button>
               <button type="button" className="ad-link" onClick={specialist} disabled={!live || state === 'ended'}>🧑‍💼 {tx(T.specialist, ui)}</button>
-              <button type="button" className="ad-link" disabled title={tx({ ar: 'الخطوة التالية: تذاكر عبر الخادم', en: 'Next step: backend tickets' }, ui)}>🎫 {tx(T.ticket, ui)}</button>
+              <button type="button" className="ad-link" onClick={() => void reviewTicket()} disabled={tkBusy || !!proposal || !!(ticket && !['resolved', 'closed'].includes(ticket.status))}>🎫 {tx(T.ticket, ui)}</button>
               <button type="button" className="cs-btn cs-btn-go" onClick={() => void resolveCase()} disabled={!connected}>✓ {tx(T.resolve, ui)}</button>
             </div>
           </section>
+
+          {(proposal || ticket || tkErr) && (
+            <section className="ad-card aw-ticket" aria-live="polite">
+              <h2>🎫 {proposal ? tx({ ar: 'راجع التذكرة قبل الإرسال', en: 'Review the ticket before submitting' }, ui) : tx({ ar: 'التذكرة', en: 'Ticket' }, ui)}</h2>
+              {tkErr && <p className="aw-tk-err">{tx({ ar: 'خادم التذاكر: ', en: 'Ticket server: ' }, ui)}<span dir="ltr">{tkErr}</span></p>}
+
+              {proposal && edits && (
+                <div className="aw-tk-form">
+                  {proposal.duplicate_of && <p className="aw-tk-err">{tx({ ar: `توجد تذكرة مفتوحة لهذه الحالة (${proposal.duplicate_of}): الإرسال يعيدها ولا ينشئ نسخة.`, en: `An open ticket exists for this case (${proposal.duplicate_of}): submitting returns it, no copy is made.` }, ui)}</p>}
+                  <p className="ad-muted" dir="rtl" lang="ar">{tx({ ar: 'اقتراح حيّاك حسب قواعد المشغّل: ', en: "HAYYAK's proposal from the operator's rules: " }, ui)}{proposal.priority_reason_ar}</p>
+                  <label>{tx({ ar: 'الأولوية', en: 'Priority' }, ui)}
+                    <select value={edits.priority} onChange={(e) => setEdits({ ...edits, priority: e.target.value as Priority })}>
+                      {(Object.keys(PRIORITY_AR) as Priority[]).map((p) => <option key={p} value={p}>{ui === 'ar' ? PRIORITY_AR[p] : p}</option>)}
+                    </select>
+                  </label>
+                  <label>{tx({ ar: 'القسم', en: 'Department' }, ui)}
+                    <select value={edits.department} onChange={(e) => setEdits({ ...edits, department: e.target.value })}>
+                      {Object.entries(DEPARTMENTS).map(([k, v]) => <option key={k} value={k}>{ui === 'ar' ? v : k}</option>)}
+                    </select>
+                  </label>
+                  <label>{tx({ ar: 'الملخص (عربي)', en: 'Summary (Arabic)' }, ui)}
+                    <textarea dir="rtl" lang="ar" rows={3} value={edits.summary_ar} onChange={(e) => setEdits({ ...edits, summary_ar: e.target.value })} />
+                  </label>
+                  <label>{tx({ ar: 'لماذا لم تُحل', en: 'Why it is unresolved' }, ui)}
+                    <textarea dir="rtl" lang="ar" rows={2} value={edits.unresolved_reason_ar} onChange={(e) => setEdits({ ...edits, unresolved_reason_ar: e.target.value })} />
+                  </label>
+                  <label>{tx({ ar: 'الخطوات التالية', en: 'Next steps' }, ui)}
+                    <textarea dir="rtl" lang="ar" rows={2} value={edits.next_steps_ar} onChange={(e) => setEdits({ ...edits, next_steps_ar: e.target.value })} />
+                  </label>
+                  <p className="ad-muted">{tx({ ar: `يُرفق تلقائيًا: لغة العميل (${LANG_NAME[proposal.language].ar})، المحادثة، الفحوص (${proposal.diagnostics.length})، ما جُرّب (${proposal.actions_tried.length})، نتيجة فحص الخط. متابعة خلال ${proposal.follow_up.first_update_within_hours} ساعة بلغة العميل (محاكاة).`, en: `Attached automatically: caller language (${LANG_NAME[proposal.language].en}), conversation, diagnostics (${proposal.diagnostics.length}), actions tried (${proposal.actions_tried.length}), line check. First update within ${proposal.follow_up.first_update_within_hours} h in the caller's language (simulated).` }, ui)}</p>
+                  <div className="aw-actions">
+                    <button type="button" className="cs-btn cs-btn-go" disabled={tkBusy} onClick={() => void submitTicket()}>{tkBusy ? '…' : tx({ ar: 'إرسال التذكرة', en: 'Submit ticket' }, ui)}</button>
+                    <button type="button" className="ad-link" disabled={tkBusy} onClick={() => { setProposal(null); setEdits(null) }}>{tx({ ar: 'إلغاء', en: 'Cancel' }, ui)}</button>
+                  </div>
+                </div>
+              )}
+
+              {ticket && !proposal && (
+                <div className="aw-tk-view">
+                  <p className="aw-tk-head">
+                    <b dir="ltr">{ticket.id}</b>
+                    <span className={`ad-pill t-${ticket.status === 'resolved' || ticket.status === 'closed' ? 'ok' : 'warn'}`}>{ui === 'ar' ? STATUS_AR[ticket.status] : ticket.status}</span>
+                    <span>{ui === 'ar' ? `${ticket.department_ar} · أولوية ${PRIORITY_AR[ticket.priority]} · خلال ${ticket.sla_hours} ساعة` : `${ticket.department} · ${ticket.priority} · ${ticket.sla_hours} h`}</span>
+                  </p>
+                  <p dir="rtl" lang="ar">{ticket.summary_ar}</p>
+                  {ticket.edited_by_agent && ticket.edited_by_agent.length > 0 && <small className="ad-muted">{tx({ ar: 'عدّل الموظف: ', en: 'Edited by the agent: ' }, ui)}{ticket.edited_by_agent.join(', ')}</small>}
+                  {ticket.resolution?.verified && <p className="aw-tk-ok">{tx({ ar: `تحقق المشغّل: الخط ${STATUS[ticket.resolution.line.status]?.ar ?? ticket.resolution.line.status}`, en: `Operator verified: line ${ticket.resolution.line.status}` }, ui)}</p>}
+                  <div className="aw-actions">
+                    {NEXT_STATUS[ticket.status].map((s) => (
+                      <button key={s} type="button" className={s === 'resolved' ? 'cs-btn cs-btn-go' : 'ad-link'} disabled={tkBusy} onClick={() => void moveTicket(s)}>
+                        → {ui === 'ar' ? STATUS_AR[s] : s}
+                      </button>
+                    ))}
+                  </div>
+                  <h3>{tx({ ar: 'رسائل المتابعة للعميل', en: 'Follow-ups to the caller' }, ui)} <em>· {tx({ ar: 'محاكاة، لا بوابة SMS/واتساب', en: 'simulated, no SMS/WhatsApp gateway' }, ui)}</em></h3>
+                  <ol className="aw-tk-msgs">
+                    {ticket.messages.map((m, i) => (
+                      <li key={i}>
+                        <p dir={dirOf(m.language)} lang={m.language}>{m.text}</p>
+                        {m.language !== 'ar' && <p className="aw-tr" dir="rtl" lang="ar">{m.text_ar}</p>}
+                      </li>
+                    ))}
+                  </ol>
+                  <h3>{tx({ ar: 'سجل الحالة', en: 'Status history' }, ui)}</h3>
+                  <ol className="aw-tk-hist">{ticket.status_history.map((h, i) => <li key={i}><span dir="ltr">{new Date(h.at).toLocaleTimeString()}</span> · {ui === 'ar' ? STATUS_AR[h.status] : h.status}{h.note ? ` · ${h.note}` : ''}</li>)}</ol>
+                </div>
+              )}
+            </section>
+          )}
 
           <section className="ad-card">
             <h2>{tx(T.why, ui)}</h2>
