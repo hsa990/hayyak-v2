@@ -12,6 +12,7 @@ import { ImpactPanel } from '../pages/host/ImpactPanel'
 import { ago, gb, sar } from '../pages/host/format'
 import { PERSONA_LIST } from '../pages/visitor/personas'
 import { Ico, Waves } from '../site/Art'
+import AutopilotPanel from '../agentic/AutopilotPanel'
 import './ops.css'
 
 export type OpsSection = 'overview' | 'visitors' | 'connectivity' | 'alerts' | 'cases' | 'orgs' | 'transactions' | 'analytics' | 'audit' | 'guardian'
@@ -92,7 +93,7 @@ function AlertQueue({ alerts, role, refresh, limit }: { alerts: Alert[]; role: R
           <span className="queue-when">{ago(a.updated_at)}</span>
           <span className="queue-act">
             {a.kind === 'low_balance' && role !== 'agent' && <TopupButton msisdn={a.msisdn} onDone={refresh} />}
-            {a.kind === 'not_activated' && <span className="ops-hint">أرسل حيّاك خطوات التفعيل بلغة الزائر</span>}
+            {a.kind === 'not_activated' && <span className="ops-hint">الوكيل يرشد الزائر لإكمال التسجيل لدى المشغّل</span>}
             {(a.kind === 'suspended' || a.kind === 'phone_off') && <span className="ops-hint">يحتاج تواصلاً مباشراً</span>}
           </span>
         </li>
@@ -112,6 +113,7 @@ function Overview({ role }: { role: Role }) {
   const refresh = () => { alerts.refresh(); summary.refresh(); events.refresh() }
   return (
     <div className="ops-grid">
+      <AutopilotPanel hideMoney={role === 'agent'} canToggle={role === 'operator' || role === 'host'} limit={6} />
       <section className="ops-panel ops-span">
         <header className="ops-panel-head">
           <h2>تحتاج إجراء <span className="count">{need}</span></h2>
@@ -366,6 +368,7 @@ export default function Ops({ section }: { section: OpsSection }) {
         {current === 'overview' && <Overview role={role} />}
         {current === 'visitors' && <div className="ops-embed"><HostPage /></div>}
         {current === 'connectivity' && <Connectivity />}
+        {current === 'alerts' && <AutopilotPanel hideMoney={role === 'agent'} canToggle={role === 'operator' || role === 'host'} />}
         {current === 'alerts' && (
           <section className="ops-panel">
             <AlertQueue alerts={alerts.data ?? []} role={role} refresh={alerts.refresh} />

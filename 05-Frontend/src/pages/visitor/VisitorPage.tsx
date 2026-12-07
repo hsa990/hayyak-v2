@@ -12,6 +12,7 @@ import CallView from './CallView'
 import PreArrival from './PreArrival'
 import VisitorApp, { type AppTab } from './VisitorApp'
 import './visitor.css'
+import ApprovalRequest from '../../agentic/ApprovalRequest'
 
 type Msg = { at: string } & (
   | { from: 'visitor'; text: string }
@@ -181,6 +182,7 @@ export default function VisitorPage() {
       draft={draft}
       setDraft={setDraft}
       placeholder={channel === 'sms' ? 'رسالة نصية…' : channel === 'app' ? appText.placeholder : 'اكتب رسالة…'}
+      approval={<ApprovalRequest msisdn={persona.msisdn} lang={persona.lang} compact />}
     />
   )
 
@@ -335,6 +337,7 @@ function ChatThread(p: {
   draft: string
   setDraft: (v: string) => void
   placeholder: string
+  approval?: ReactNode
 }) {
   return (
     <>
@@ -353,6 +356,7 @@ function ChatThread(p: {
             <HayyakBubble key={m.id ?? i} reply={m.reply} at={m.at} proactive={m.proactive} />
           ),
         )}
+        {p.approval}
         {p.waiting && (
           <div className="bubble bubble-hayyak typing" aria-label="حيّاك يكتب">
             <span /><span /><span />

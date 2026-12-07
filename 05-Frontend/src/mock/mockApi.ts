@@ -1,7 +1,7 @@
 // TODO: remove when Obai ships the backend and Khalid ships /agent/chat.
 // Fake, in-browser stand-in that follows 02-Architecture/API_CONTRACTS.md so the screens can be built now.
 // All names and numbers are fictional. Switch off with VITE_USE_MOCK=false.
-import type { Api } from '../shared/api'
+import type { Api, TopupOffer } from '../shared/api'
 import { ApiError } from '../shared/api'
 import type {
   Plan,
@@ -284,7 +284,39 @@ function sendFirst(l: MockLine, trigger: AgentMessage['trigger']) {
   outbox = [...outbox, { ...reply, id: `m${outbox.length + 1}`, at: now(), msisdn: l.msisdn, trigger, channel: 'whatsapp' as Channel }].slice(-100)
 }
 
+const offers = new Map<string, TopupOffer>()
+function offerOf(id: string): TopupOffer {
+  const o = offers.get(id)
+  if (!o) throw new ApiError(404, `Unknown offer ${id}`)
+  if (o.status === 'pending' && Date.parse(o.expires_at) < Date.now()) o.status = 'expired'
+  return o
+}
+
 export const mockApi: Api = {
+  createTopupOffer: async (msisdn, amount) => {
+    const l = find(msisdn)
+    if (l.status === 'not_activated' || l.status === 'suspended') throw new ApiError(409, `Line is ${l.status}`)
+    for (const o of offers.values()) if (o.msisdn === msisdn && o.status === 'pending') o.status = 'replaced'
+    const t = Date.now()
+    const o: TopupOffer = { offer_id: `OF-${t.toString(16).toUpperCase().slice(-8)}`, msisdn, amount_sar: amount, status: 'pending', source: 'agent', channel: 'app',
+      created_at: new Date(t).toISOString(), expires_at: new Date(t + 600_000).toISOString(), confirmed_at: null }
+    offers.set(o.offer_id, o)
+    return delay({ ...o })
+  },
+  listTopupOffers: async (msisdn) => delay([...offers.values()].filter((o) => o.msisdn === msisdn).map((o) => ({ ...offerOf(o.offer_id) }))),
+  confirmTopupOffer: async (id) => {
+    const o = offerOf(id)
+    if (o.status === 'done') return delay({ offer: { ...o }, line: toOperator(find(o.msisdn)) })
+    if (o.status !== 'pending') throw new ApiError(409, `Offer is ${o.status}`)
+    const line = topup(o.msisdn, o.amount_sar, 'agent')
+    o.status = 'done'; o.confirmed_at = now()
+    return delay({ offer: { ...o }, line })
+  },
+  declineTopupOffer: async (id) => {
+    const o = offerOf(id)
+    if (o.status === 'pending') o.status = 'declined'
+    return delay({ ...o })
+  },
   getLine: async (msisdn) => delay(toOperator(find(msisdn))),
   getPlans: async () => delay(CATALOGUE.map((p) => ({ ...p }))),
   operatorTopup: async (msisdn, amount) => delay(topup(msisdn, amount)),

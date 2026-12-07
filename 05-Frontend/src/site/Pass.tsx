@@ -10,6 +10,7 @@ import { PageHead } from './Help'
 import type { SiteCtx } from './Site'
 import { fill } from './siteText'
 import { PROVIDER_NAME } from './siteStore'
+import ApprovalRequest from '../agentic/ApprovalRequest'
 
 const SIM_OP: Record<string, string> = { en: 'Simulated operator', ar: 'مشغّل محاكى', ur: 'فرضی آپریٹر', id: 'Operator simulasi' }
 
@@ -137,6 +138,7 @@ export default function Pass({ ctx }: { ctx: SiteCtx }) {
 
             <footer className="ticket-next">
               <span className="ticket-next-label">{t.next}</span>
+              <ApprovalRequest msisdn={persona.msisdn} lang={ctx.lang} onDone={refresh} />
               {restored && <p className="ok-line" role="status"><Ico name="check" size={18} />{t.restored}</p>}
               {!restored && !confirm && (
                 <div className="ticket-actions">

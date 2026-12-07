@@ -11,6 +11,7 @@ import { ActivityFeed } from './ActivityFeed'
 import { ImpactPanel } from './ImpactPanel'
 import { Icon } from '../../ui/Icon'
 import './host.css'
+import { AutopilotStrip } from '../../agentic/AutopilotPanel'
 
 const TOPUP_SAR = 30
 const KPI_ORDER: HostStatus[] = ['active', 'low_balance', 'not_activated', 'suspended', 'no_consent']
@@ -78,6 +79,7 @@ export default function HostPage() {
           <span>متصلون الآن</span>
         </div>
       </header>
+      <AutopilotStrip />
 
       {backendDown && <div className="error-banner" role="alert">تعذّر الاتصال بالخادم. نعيد المحاولة تلقائياً…</div>}
       {topupError && <div className="error-banner" role="alert">{topupError}</div>}
