@@ -12,8 +12,18 @@ const MARK: Record<ProviderId, { text: string; color: string; weight?: number }>
   salam: { text: 'salam', color: '#1a9b4b', weight: 700 },
 }
 
+// Logo files from Wikimedia Commons (public-domain text logos; trademarks of their owners). See /credits.html.
+const LOGO: Partial<Record<ProviderId, { src: string; h: number }>> = {
+  stc: { src: '/logos/stc.svg', h: 1.5 },
+  mobily: { src: '/logos/mobily.svg', h: 2.4 },
+  zain: { src: '/logos/zain.svg', h: 1.4 },
+  virgin: { src: '/logos/virgin.svg', h: 2 },
+}
+
 export function ProviderMark({ id, size = 15 }: { id: ProviderId; size?: number }) {
   const m = MARK[id]
+  const logo = LOGO[id]
+  if (logo) return <img className="pmark-img" src={logo.src} alt={m.text === 'Virgin' ? 'Virgin Mobile' : m.text} height={Math.round(size * logo.h)} style={{ height: Math.round(size * logo.h) }} />
   return (
     <span className="pmark" dir="ltr" lang="en" style={{ color: m.color, fontSize: size, fontWeight: m.weight }} title={m.text}>
       {m.text}

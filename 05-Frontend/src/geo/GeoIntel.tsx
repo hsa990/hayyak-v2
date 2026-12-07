@@ -17,6 +17,13 @@ import {
 import { SUGGESTIONS, describe, respond, understand, validate, type GeoCommand, type LayerId } from './geoAgent'
 import './geo.css'
 
+// Real photographs of the city (Wikimedia Commons, see /credits.html). The facility itself is a demo placement.
+const CITY_PHOTO: Record<'makkah' | 'madinah' | 'jeddah', { src: string; credit: string }> = {
+  makkah: { src: '/img/makkah-aerial.webp', credit: 'المسجد الحرام · Wurzelgnohm, CC0' },
+  madinah: { src: '/img/madinah.webp', credit: 'المسجد النبوي · Anaya Ki Family, CC BY-SA 3.0' },
+  jeddah: { src: '/img/jeddah.webp', credit: 'جدة التاريخية · xiquinhosilva, CC BY 4.0' },
+}
+
 const POLL_MS = 5000
 const STALE_MS = 30_000
 const svg = (name: string, size = 18) =>
@@ -698,6 +705,10 @@ function Details({ fac, model, groupName, syncedAt, stale, onClose, onRefresh }:
 
   return (
     <aside className="geo-details" aria-label={`تفاصيل ${fac.ar}`}>
+      <figure className="geo-photo">
+        <img src={CITY_PHOTO[fac.city].src} alt="" loading="lazy" />
+        <figcaption>{CITY_PHOTO[fac.city].credit}</figcaption>
+      </figure>
       <header>
         <div>
           <span className="tag">منشأة تجريبية</span>
