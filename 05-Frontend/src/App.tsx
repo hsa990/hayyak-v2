@@ -10,6 +10,7 @@ import { USE_MOCK } from './shared/api'
 import Gateway from './gateway/Gateway'
 import Chrome, { switchTo } from './gateway/Chrome'
 import ErrorBoundary from './ErrorBoundary'
+import { JudgeBoard } from './gateway/TryOnPhone'
 import PhoneQR from './gateway/PhoneQR'
 import './App.css'
 
@@ -30,6 +31,7 @@ type Route =
   | { app: 'ops'; section: OpsSection }
   | { app: 'demo'; tab: DemoTab }
   | { app: 'geo' }
+  | { app: 'board' }
 
 const SITE_PAGES: SitePage[] = ['home', 'prepare', 'here', 'help', 'circle']
 const DEMO_TABS: DemoTab[] = ['split', 'host', 'visitor', 'presenter']
@@ -38,12 +40,14 @@ const LEGACY: Record<string, DemoTab> = { split: 'split', host: 'host', visitor:
 const SHORTCUTS = { guardian: 'guardian', host: 'host', provider: 'provider' } as const
 
 function readRoute(): Route {
+  if (/[?&]board\b/.test(window.location.search)) return { app: 'board' } // Riyadh's old link: <site>/?board
   const raw = window.location.hash.replace(/^#/, '')
   if (raw in LEGACY) return { app: 'demo', tab: LEGACY[raw] }
   const [head, sub] = raw.replace(/\?.*$/, '').replace(/^\//, '').split('/')
   if (head === '') return { app: 'gateway' }
   if (head === 'visitor' || head === 'home') return { app: 'site', page: 'home' }
   if (head === 'geo' || head === 'map') return { app: 'geo' }
+  if (head === 'board') return { app: 'board' }
   if (head === 'ops') return { app: 'ops', section: (sub || 'overview') as OpsSection }
   if (head === 'demo') return { app: 'demo', tab: DEMO_TABS.includes(sub as DemoTab) ? (sub as DemoTab) : 'split' }
   return { app: 'site', page: SITE_PAGES.includes(head as SitePage) ? (head as SitePage) : 'home' }
@@ -128,13 +132,14 @@ export default function App() {
       {route.app === 'site' && <Site page={route.page} />}
       {route.app === 'ops' && <Ops key={roleKey} section={route.section} />}
       {route.app === 'demo' && <DemoShell tab={route.tab} />}
+      {route.app === 'board' && <JudgeBoard />}
       {route.app === 'geo' && (
         <Suspense fallback={<div className="geo-loading" role="status">جارٍ تحميل الخريطة…</div>}>
           <GeoIntel />
         </Suspense>
       )}
       </ErrorBoundary>
-      <Chrome />
+      {route.app !== 'board' && <Chrome />}
     </>
   )
 }

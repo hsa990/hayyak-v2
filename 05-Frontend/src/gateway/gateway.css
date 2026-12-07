@@ -159,3 +159,46 @@ body:has(.geo) .chrome .sw-btn { border-radius: 0 14px 14px 0; border: 1px solid
 .qr-url { margin: 10px 0; font-weight: 700; font-size: 14px; word-break: break-all; }
 .qr-warn { margin: 0 0 10px; padding: 8px 10px; border-radius: 8px; background: #fbf0d9; color: #9a5800; font-size: 13px; }
 .qr-done { width: 100%; min-height: 44px; border-radius: 999px; border: 0; background: #006b3c; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+
+/* ---------- "Try it on your phone": QR band on the start screen ---------- */
+.gw-qr { display: grid; grid-template-columns: minmax(0, 1.2fr) auto auto; align-items: center; gap: 18px 22px; margin: 0 0 18px; padding: 18px 22px; border-radius: 24px; background: #fffdf7; border: 1px solid #e4dccb; box-shadow: 0 10px 30px rgba(10, 36, 27, .08); }
+.gw-qr-intro h2 { margin: 0 0 6px; font-size: 20px; color: #0f3a2c; }
+.gw-qr-intro p { margin: 0 0 8px; color: #4b5650; line-height: 1.55; font-size: 14.5px; }
+.gw-qr-board { font-size: 13px; font-weight: 600; color: #0e7a55; }
+.gw-qr-card { display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px; border-radius: 18px; background: #fff; border: 1px solid #ece5d6; }
+.gw-qr-card img { display: block; border-radius: 10px; }
+.gw-qr-card figcaption { display: flex; flex-direction: column; gap: 4px; max-width: 170px; }
+.gw-qr-card b { color: #0f3a2c; font-size: 15px; }
+.gw-qr-card small { color: #6b6458; font-size: 12.5px; line-height: 1.45; }
+.gw .gw-qr-card .gw-qr-scan { color: #0e7a55; font-weight: 600; }
+.gw-qr-play { align-self: flex-start; min-height: 36px; margin-top: 2px; padding: 0 14px; border-radius: 999px; border: 1px solid #0f3a2c; background: #0f3a2c; color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.gw-qr-play:focus-visible, .gw-qr-board:focus-visible { outline: 3px solid #d4af58; outline-offset: 2px; }
+.gw-qr-warn { grid-column: 1 / -1; margin: 0; font-size: 12.5px; color: #8a5a10; }
+.gw-video { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: rgba(6, 20, 14, .82); }
+.gw-video video { width: min(960px, 100%); max-height: 86vh; border-radius: 16px; background: #000; }
+@media (max-width: 980px) { .gw-qr { grid-template-columns: 1fr 1fr; } .gw-qr-intro { grid-column: 1 / -1; } }
+/* On a phone the visitor is already here: keep the video, drop the codes */
+@media (max-width: 640px) {
+  .gw-qr { grid-template-columns: 1fr; padding: 16px; }
+  .gw-qr-intro, .gw-qr-card img, .gw-qr-card:last-of-type { display: none; }
+  .gw-qr { padding: 6px; }
+  .gw-qr-card { border: 0; }
+  .gw-qr-card figcaption { max-width: none; }
+}
+
+/* ---------- Judges' table board (#/board) ---------- */
+.jb { min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 28px 20px; background: radial-gradient(circle at 50% 0%, #145a3c 0%, #0b2e1e 70%); color: #fff; font-family: var(--font-body, system-ui, sans-serif); }
+.jb-head { display: flex; align-items: center; gap: 14px; }
+.jb-waves { width: 54px; height: 54px; color: #d4af58; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+.jb-word { display: block; font-size: 40px; font-weight: 800; line-height: 1; }
+.jb-tag { display: block; margin-top: 6px; color: #d4af58; letter-spacing: 1.5px; font-size: 13px; }
+.jb-grid { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 26px; margin-top: 28px; }
+.jb-card { display: flex; flex-direction: column; align-items: center; gap: 4px; width: min(400px, 88vw); padding: 22px 26px 18px; border-radius: 26px; background: #fff; color: #0b2e1e; text-align: center; box-shadow: 0 30px 60px rgba(0, 0, 0, .3); }
+.jb-n { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #0b2e1e; color: #d4af58; font-weight: 800; }
+.jb-title { font-size: 26px; }
+.jb-sub { color: #5e6e66; font-size: 15px; }
+.jb-qr { width: 300px; height: 300px; max-width: 100%; margin: 14px auto 10px; }
+.jb-wait { display: grid; place-items: center; background: #f4efe3; border-radius: 16px; }
+.jb-note { font-size: 14px; font-weight: 600; color: #0f6b4a; }
+.jb-warn { margin-top: 16px; padding: 10px 16px; border-radius: 12px; background: rgba(255, 255, 255, .1); }
+.jb-foot { margin-top: 20px; color: rgba(255, 255, 255, .55); font-size: 13px; }

@@ -8,6 +8,7 @@ import { SITE_LANGS, isRtl, type SiteLang } from '../site/siteText'
 import { guessLang, useStored } from '../site/siteStore'
 import { openGuide, switchTo } from './Chrome'
 import { G, type GText } from './text'
+import { TryOnPhone } from './TryOnPhone'
 import '../site/site.css'
 import './gateway.css'
 
@@ -62,6 +63,8 @@ export default function Gateway() {
           <h1 className="gw-title">{t.title}</h1>
           <p className="gw-sub">{t.sub}</p>
         </section>
+
+        <TryOnPhone t={t} />
 
         <a className="gw-geo" href="#/geo">
           <span className="gw-geo-ico"><Ico name="globe" size={28} /></span>
