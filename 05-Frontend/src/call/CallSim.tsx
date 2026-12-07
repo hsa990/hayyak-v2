@@ -18,6 +18,7 @@ import { addTurn, endSession, loadSession, onSession, openSession, type LiveSess
 import { CALLER_HUMAN_LINES, SOURCE_LABEL, translate } from './translate'
 import { lastListenError, listen, pickVoice, speak, stopListening, stopSpeaking, sttSupported, ttsSupported, yesNo } from './voice'
 import { maskMsisdn, saveHandoff, type HandoffRecord } from './handoff'
+import { cases } from './casesApi'
 import './call.css'
 
 type Phase = 'idle' | 'ringing' | 'lookup' | 'listen' | 'thinking' | 'confirm' | 'consent' | 'acting' | 'keypad' | 'human' | 'ended'
@@ -100,6 +101,7 @@ const tx = (o: { ar: string; en: string }, l: OpsLang) => o[l]
 const SRC = {
   cache: { ar: 'ذاكرة مؤقتة · محاكاة', en: 'cache · simulated' },
   line: { ar: 'GET /operator/lines', en: 'GET /operator/lines' },
+  net: { ar: 'فحص الشبكة · محاكاة', en: 'network check · simulated' },
   lineFb: { ar: 'بديل محلي (الخادم غير متاح)', en: 'local fallback (server unreachable)' },
   outage: { ar: 'مصدر الأعطال · محاكاة', en: 'outage source · simulated' },
   bg: { ar: 'خلفية · محاكاة', en: 'background · simulated' },
@@ -414,6 +416,21 @@ export default function CallSim() {
         return finish({ kind: 'resolved', ar: 'حُلّت دون موظف: أُبلغ بالعطل وموعد الإصلاح', en: 'Resolved without an agent: told about the outage and the fix time' },
           { ar: `تحقق: رسالة «عادت الخدمة» مسجّلة لهذا الرقم عند الإصلاح (محاكاة) · الموعد ${call.sc.outage!.etaAr}`, en: `Verified: a "service restored" SMS is registered for this number (simulated) · ETA ${call.sc.outage!.eta.en}` })
       }
+      // No outage: look at the data session itself before deciding (simulated network tools, /netsim)
+      const t0 = performance.now()
+      const ds = await cases.dataSession(call.sc.msisdn).catch(() => null)
+      if (!live(id)) return
+      if (ds) {
+        row('l2', { id: 'session', label: { ar: 'جلسة البيانات', en: 'Data session' }, value: ds.data_session === 'down' ? { ar: 'مقطوعة', en: 'Down' } : { ar: 'تعمل', en: 'Up' }, state: ds.data_session === 'down' ? 'bad' : 'ok', ms: Math.round(performance.now() - t0), src: SRC.net })
+        c.current.tried.push(`فُحصت جلسة البيانات: ${ds.data_session === 'down' ? 'مقطوعة' : 'تعمل'}`)
+        if (ds.data_session === 'down') {
+          say([{ key: 'rereg_offer' }])
+          note('إجراء مصرّح: إعادة تسجيل الخط في الشبكة. لن يُنفّذ إلا بـ«نعم» صريحة من المتصل', 'Authorized action: network re-registration. It runs only on the caller\'s explicit yes')
+          return set({ phase: 'consent', expect: ['1', '2', '0'] })
+        }
+      } else {
+        note('فحص جلسة البيانات غير متاح الآن: يُكمل بإرسال الإعدادات', 'Data-session check unavailable: continuing with the settings')
+      }
       say([{ key: 'internet_settings' }])
       note('أُرسلت إعدادات الإنترنت برسالة نصية (محاكاة)', 'Internet settings sent by SMS (simulated)')
       return finish({ kind: 'resolved', ar: 'حُلّت دون موظف: أُرسلت الإعدادات', en: 'Resolved without an agent: settings sent' })
@@ -472,11 +489,47 @@ export default function CallSim() {
         row('l2', { id: 'data', label: L2_LABEL.data, value: { ar: `${gb(again.data_mb_left)} جيجابايت`, en: `${gb(again.data_mb_left)} GB` }, state: again.data_mb_left > 0 ? 'ok' : 'warn', src: SRC.line })
         say([{ key: 'balance_done', vars: { amt: OFFER_SAR, bal: again.balance_sar } }])
         c.current.tried.push(`شحن ${OFFER_SAR} ريال بموافقة المتصل`)
+        void cases.outcome(call.session, 'ai_verified')
         return finish({ kind: 'resolved', ar: `حُلّت دون موظف: شحن ${OFFER_SAR} ريال بموافقة صريحة`, en: `Resolved without an agent: ${OFFER_SAR} SAR top-up on an explicit yes` },
           { ar: `تحقق من المشغّل: الرصيد ${again.balance_sar} ريال · الخط ${STATUS_TEXT[again.status]?.ar ?? again.status}`, en: `Verified with the operator: balance ${again.balance_sar} SAR · line ${STATUS_TEXT[again.status]?.en ?? again.status}` })
       } catch (e) {
         note(`لم يكتمل الشحن (${(e as Error).message}): يُحوَّل لموظف`, `Top-up did not complete (${(e as Error).message}): handing off`)
         return handoff('top-up failed')
+      }
+    }
+    if (call.understood === 'internet') {
+      if (!yes) {
+        c.current.tried.push('رفض المتصل إعادة تسجيل الخط')
+        say([{ key: 'rereg_declined' }])
+        return handoff('caller declined the repair')
+      }
+      try {
+        await cases.reregister(call.sc.msisdn)
+        if (!live(id)) return
+        c.current.tried.push('أُعيد تسجيل الخط في الشبكة بموافقة المتصل')
+        note('نُفّذت إعادة التسجيل بموافقة المتصل · POST /netsim/lines/…/reregister (محاكاة)', 'Re-registration done on the caller\'s yes · POST /netsim/lines/…/reregister (simulated)')
+        say([{ key: 'rereg_check' }])
+        await sleep(1500)
+        if (!live(id)) return
+        // Verify: read the data session again, never assume the action worked
+        const t0 = performance.now()
+        const after = await cases.dataSession(call.sc.msisdn)
+        if (!live(id)) return
+        const up = after.data_session === 'up'
+        row('l2', { id: 'session', label: { ar: 'جلسة البيانات (بعد الإجراء)', en: 'Data session (after the action)' }, value: up ? { ar: 'تعمل', en: 'Up' } : { ar: 'ما زالت مقطوعة', en: 'Still down' }, state: up ? 'ok' : 'bad', ms: Math.round(performance.now() - t0), src: SRC.net })
+        c.current.tried.push(`تحقق بعد الإجراء: جلسة البيانات ${up ? 'عادت تعمل' : 'ما زالت مقطوعة'}`)
+        if (up) {
+          say([{ key: 'rereg_fixed' }])
+          void cases.outcome(call.session, 'ai_verified')
+          return finish({ kind: 'resolved', ar: 'حُلّت دون موظف: إعادة تسجيل بموافقة، ثم تحقق', en: 'Resolved without an agent: re-registered on a yes, then verified' },
+            { ar: 'تحقق: جلسة البيانات تعمل بعد الإجراء (فحص الشبكة · محاكاة)', en: 'Verified: data session up after the action (network check · simulated)' })
+        }
+        say([{ key: 'rereg_failed' }])
+        await sleep(600)
+        return handoff('unresolved after verify')
+      } catch (e) {
+        note(`تعذّر الإجراء أو التحقق (${(e as Error).message}): يُحوَّل لموظف`, `Action or check failed (${(e as Error).message}): handing off`)
+        return handoff('repair failed')
       }
     }
     // SIM: registration steps by SMS. TODO: operator SMS gateway (simulated)
@@ -509,7 +562,9 @@ export default function CallSim() {
     const outageAr = call.outageSeen === null ? 'تم تخطّي فحص الأعطال (مصدر بطيء)' : call.outageSeen ? `عطل في منطقته: ${call.sc.outage?.area.ar}` : 'لا عطل في خليته'
     const queue = call.understood === 'internet' ? ['الدعم الفني', 'Technical support'] : call.understood === 'balance' ? ['الفوترة والرصيد', 'Billing and balance'] : call.understood === 'sim' ? ['تفعيل الشرائح', 'SIM activation'] : ['الدعم العام', 'General support']
     const tried = [...call.tried, reason === 'caller pressed 0' ? 'طلب المتصل موظفًا بالضغط على 0' : `تحويل: ${reason}`]
-    const next = call.understood
+    const next = reason === 'unresolved after verify'
+      ? 'أُعيد تسجيل الخط وما زالت جلسة البيانات مقطوعة: لا تكرر الإجراء. افحص الخلية والملف الشبكي، وإن لم تُحل فافتح تذكرة «تحقيق فني».'
+      : call.understood
       ? `أكمل طلب «${reasonAr}» مباشرة دون سؤال المتصل عن مشكلته من جديد.`
       : call.sc.id !== 'unclear' ? `ابدأ من السبب المتوقّع (${reasonAr}) واسأله سؤالًا واحدًا للتأكيد، دون أن يعيد قصته. يُفضّل موظف يتحدث ${langAr} إن توفر.`
       : `اسأله عن الرسالة التي وصلته الأسبوع الماضي، وراجع الرسائل والاشتراكات الأخيرة على الخط. يُفضّل موظف يتحدث ${langAr} إن توفر.`
@@ -518,6 +573,7 @@ export default function CallSim() {
       `متصل يتحدث ${langAr}.`,
       call.understood ? `سبب الاتصال: ${reasonAr}.` : call.sc.id === 'unclear' && call.unclear >= 2 ? `لم يتضح سبب الاتصال بعد محاولتين؛ ذكر رسالة وصلته الأسبوع الماضي وأن أخاه أخبره بشيء.` : `طلب موظفًا قبل أن يشرح مشكلته؛ السبب المتوقّع: ${reasonAr}.`,
       `${lineAr}. ${outageAr}.`,
+      reason === 'unresolved after verify' ? 'أعاد حيّاك تسجيل الخط بموافقته ثم تحقق: جلسة البيانات ما زالت مقطوعة.' : '',
       call.sc.id === 'unclear' ? 'اتصل مرتين هذا الأسبوع وانتهت المكالمتان في القائمة.' : '',
       'لن يحتاج لإعادة قصته.',
     ].filter(Boolean).join(' ')
