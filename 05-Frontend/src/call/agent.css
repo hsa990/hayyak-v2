@@ -115,3 +115,17 @@
 .aw-diag .st-bad, .aw-diag .st-warn { color: var(--warn); }
 @media (max-width: 1180px) { .aw-grid { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); } .aw-queue { grid-column: 1 / -1; } .aw-queue ul { flex-direction: row; flex-wrap: wrap; } .aw-queue li { flex: 1 1 200px; } }
 @media (max-width: 860px) { .aw-grid { grid-template-columns: minmax(0, 1fr); padding-inline: 12px; } .aw-turn { max-width: 100%; } }
+
+/* Level 3 · ticket review and lifecycle (server tickets: /cases) */
+.aw-ticket { border: 1.5px solid var(--gold); }
+.aw-tk-form { display: grid; gap: 8px; }
+.aw-tk-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.aw-tk-form select, .aw-tk-form textarea { font: inherit; font-weight: 400; color: inherit; background: var(--ivory); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+.aw-tk-err { background: var(--gold-soft); border: 1px solid var(--gold); border-radius: 8px; padding: 6px 10px; font-size: 13px; margin: 0 0 8px; }
+.aw-tk-ok { background: var(--ok-bg); border: 1px solid #b9dcc8; border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+.aw-tk-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 6px; font-size: 13px; }
+.aw-tk-view h3 { font-size: 13px; margin: 12px 0 4px; }
+.aw-tk-view h3 em { font-weight: 400; color: var(--text-2); }
+.aw-tk-msgs, .aw-tk-hist { margin: 0; padding-inline-start: 18px; font-size: 13px; }
+.aw-tk-msgs li { margin-bottom: 6px; }
+.aw-tk-msgs p { margin: 0; }

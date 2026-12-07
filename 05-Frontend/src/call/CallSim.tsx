@@ -61,6 +61,7 @@ interface Call {
   session: string
   caseId: string | null // set at hand-off: the live human call and the ticket share it
   seenAgent: number // agent turns already shown on the caller's side
+  seenSms: number // ticket follow-ups already shown
   humanLine: number
 }
 
@@ -141,7 +142,7 @@ function newCall(sc: Scenario, id: number): Call {
   return {
     id, sc, phase: 'idle', lang: rememberedLang(sc), turns: [], l1: [], l2: [], l3: [], greetMs: null,
     line: null, lineSource: 'operator', outageSeen: null, likely: null, understood: null, unclear: 0, offer: null,
-    lastPrompt: [], tried: [], outcome: null, started: 0, expect: [], session: `call-${sc.id}-${Date.now()}`, caseId: null, seenAgent: 0, humanLine: 0,
+    lastPrompt: [], tried: [], outcome: null, started: 0, expect: [], session: `call-${sc.id}-${Date.now()}`, caseId: null, seenAgent: 0, seenSms: 0, humanLine: 0,
   }
 }
 
@@ -547,7 +548,7 @@ export default function CallSim() {
     note(`حُوّل إلى طابور «${queue[0]}» مع الملخص العربي وكلمات المتصل وحالة الخط · ${rec.id}`, `Transferred to the "${queue[1]}" queue with the Arabic summary, the caller's words and the line status · ${rec.id}`)
     openSession(rec.id, call.lang)
     note('بانتظار موظف… المكالمة لا تُقطع، وسيُترجم الحديث بينكما بالتناوب', 'Waiting for an agent… the call stays open; the conversation will be translated turn by turn')
-    set({ phase: 'human', caseId: rec.id, seenAgent: 0, humanLine: 0, expect: [], outcome: { kind: 'handoff', ar: `حُوّل لموظف · طابور ${queue[0]}`, en: `Handed to an agent · ${queue[1]} queue`, verify: { ar: T.noRepeat.ar, en: T.noRepeat.en } } })
+    set({ phase: 'human', caseId: rec.id, seenAgent: 0, seenSms: 0, humanLine: 0, expect: [], outcome: { kind: 'handoff', ar: `حُوّل لموظف · طابور ${queue[0]}`, en: `Handed to an agent · ${queue[1]} queue`, verify: { ar: T.noRepeat.ar, en: T.noRepeat.en } } })
   }
 
   // ---------- live human call (level 2): turn-based translation through the shared case ----------
@@ -569,6 +570,13 @@ export default function CallSim() {
       }
     }
     call.seenAgent = agentTurns.length
+    // Ticket follow-ups in the caller's language (simulated delivery: no SMS/WhatsApp gateway is connected)
+    const smsTurns = s.turns.filter((t) => t.sms)
+    for (const t of smsTurns.slice(call.seenSms)) {
+      const m = t.sms!
+      push({ who: 'hayyak', text: `✉️ ${m.text}`, lang: m.lang, ar: m.lang === 'ar' ? undefined : m.ar, src: { ar: `رسالة متابعة للتذكرة ${m.ticketId} · محاكاة، لم تُرسل SMS`, en: `ticket ${m.ticketId} follow-up · simulated, no SMS sent` } })
+    }
+    call.seenSms = smsTurns.length
     if (s.state === 'ended' && call.phase === 'human') {
       silence()
       set({ phase: 'ended', expect: [] })
