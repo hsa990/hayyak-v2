@@ -8,6 +8,7 @@ export interface HandoffRecord {
   id: string
   at: string
   msisdn: string // fictional, masked for display
+  msisdnRaw: string // operator side only: the agent desk re-reads the line live
   language: CallLang
   languageAr: string
   queueAr: string
