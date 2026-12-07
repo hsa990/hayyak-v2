@@ -3,8 +3,9 @@
 // Translator API (Chrome 138+, no key, no server) → fail honestly. Every result says where it came from.
 // Urdu and Indonesian bank lines are NOT yet reviewed by native speakers (06-Demo/LANGUAGE_QA.md).
 import type { CallLang } from './callScript'
+import { API_URL } from '../shared/api'
 
-export type TrSource = 'same' | 'bank' | 'browser' | 'failed'
+export type TrSource = 'same' | 'bank' | 'claude' | 'browser' | 'failed'
 export interface Translation { text: string; lang: CallLang; source: TrSource; ms: number; error?: string }
 
 type Row = Record<CallLang, string>
@@ -73,6 +74,20 @@ function fromBank(text: string, from: CallLang, to: CallLang): string | null {
   return null
 }
 
+// ---------- HAYYAK server: /live/translate (Claude; key stays on the server) ----------
+async function viaServer(text: string, from: CallLang, to: CallLang): Promise<string> {
+  const ctl = new AbortController()
+  const timer = setTimeout(() => ctl.abort(), 9000)
+  try {
+    const sid = (() => { try { return localStorage.getItem('hayyak.demoSession') } catch { return null } })()
+    const r = await fetch(`${API_URL}/live/translate`, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', ...(sid ? { 'X-Hayyak-Session': sid } : {}) }, body: JSON.stringify({ text, source: from, target: to }) })
+    if (!r.ok) { let d = r.statusText; try { d = (await r.json()).detail ?? d } catch { /* not JSON */ } throw new Error(String(d)) }
+    return String((await r.json()).text)
+  } catch (e) {
+    throw new Error((e as Error).name === 'AbortError' ? 'server timeout' : (e as Error).message === 'Failed to fetch' ? 'server unreachable' : (e as Error).message)
+  } finally { clearTimeout(timer) }
+}
+
 // ---------- browser on-device translator (Chrome Translator API) ----------
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TranslatorApi: any = typeof self !== 'undefined' ? (self as any).Translator : undefined
@@ -95,7 +110,7 @@ async function viaBrowser(text: string, from: CallLang, to: CallLang): Promise<s
   const key = `${from}>${to}`
   if (!cache.has(key)) cache.set(key, TranslatorApi.create({ sourceLanguage: from, targetLanguage: to }))
   try {
-    const tr = await withTimeout(cache.get(key)!, 20000, 'translator download')
+    const tr = await withTimeout(cache.get(key)!, 6000, 'translator download')
     return String(await withTimeout(tr.translate(text), 8000, 'translation'))
   } catch (e) {
     cache.delete(key)
@@ -115,19 +130,25 @@ export async function translate(text: string, from: CallLang, to: CallLang): Pro
   const t0 = performance.now()
   const ms = () => Math.round(performance.now() - t0)
   if (from === to) return { text, lang: to, source: 'same', ms: 0 }
+  let serverErr = ''
   const b = fromBank(text, from, to)
   if (b) return { text: b, lang: to, source: 'bank', ms: ms() }
+  try {
+    const out = await viaServer(text, from, to)
+    return { text: out, lang: to, source: 'claude', ms: ms() }
+  } catch (e) { serverErr = (e as Error).message }
   try {
     const out = await viaBrowser(text, from, to)
     return { text: out, lang: to, source: 'browser', ms: ms() }
   } catch (e) {
-    return { text: '', lang: to, source: 'failed', ms: ms(), error: (e as Error).message }
+    return { text: '', lang: to, source: 'failed', ms: ms(), error: serverErr ? `server: ${serverErr}; browser: ${(e as Error).message}` : (e as Error).message }
   }
 }
 
 export const SOURCE_LABEL: Record<TrSource, { ar: string; en: string }> = {
   same: { ar: 'نفس اللغة', en: 'same language' },
   bank: { ar: 'ترجمة جاهزة (جملة عرض)', en: 'prepared translation (demo line)' },
+  claude: { ar: 'ترجمة آلية · Claude عبر خادم حيّاك', en: 'machine translation · Claude via the HAYYAK server' },
   browser: { ar: 'مترجم المتصفح على الجهاز', en: 'on-device browser translator' },
   failed: { ar: 'فشلت الترجمة', en: 'translation failed' },
 }
