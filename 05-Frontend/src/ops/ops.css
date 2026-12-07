@@ -106,3 +106,7 @@
   .queue-act { grid-column: 1 / -1; justify-self: start; }
   .ops-embed { margin: 0 calc(-1 * var(--s4)); }
 }
+
+/* Server unreachable: the last data stays on screen and the banner says so */
+.ops-offline { margin: 0 0 16px; padding: 12px 16px; border-radius: 14px; background: #fff4e0; border: 1px solid #e8c78a; color: #6b4a10; font-size: 14px; }
+.ops-env.is-off .ops-dot { background: #c0392b; box-shadow: none; animation: none; }

@@ -314,6 +314,8 @@ export default function Ops({ section }: { section: OpsSection }) {
   const allowed = r.sections
   const current: OpsSection = allowed.includes(section) ? section : allowed[0]
   const alerts = usePolling(() => api.getAlerts())
+  // Honest connection state: after a failed poll the screens keep the last data they had, and say so
+  const offline = !USE_MOCK && alerts.error !== null
 
   useEffect(() => {
     try { window.localStorage.setItem('hayyak.role', role) } catch { /* ignore */ }
@@ -347,7 +349,7 @@ export default function Ops({ section }: { section: OpsSection }) {
           ))}
         </nav>
         <div className="ops-side-foot">
-          <span className="ops-env"><span className="ops-dot" />{USE_MOCK ? 'بيانات تجريبية · مشغّل محاكى' : 'متصل بالخادم · مشغّل محاكى'}</span>
+          <span className={offline ? 'ops-env is-off' : 'ops-env'}><span className="ops-dot" />{USE_MOCK ? 'بيانات تجريبية · مشغّل محاكى' : offline ? 'الخادم غير متاح · نعيد المحاولة' : 'متصل بالخادم · مشغّل محاكى'}</span>
           <a href="#/geo">الذكاء الجغرافي (الخريطة)</a>
           <a href="#/visitor">موقع الزائر</a>
           <a href="#/demo">شاشة العرض</a>
@@ -358,6 +360,9 @@ export default function Ops({ section }: { section: OpsSection }) {
           <h1>{SECTIONS.find((s) => s.id === current)?.label}</h1>
           <span className="ops-role-chip">{r.label}</span>
         </header>
+        {offline && (
+          <p className="ops-offline" role="status">تعذّر الوصول إلى الخادم. نعرض آخر بيانات وصلت، ونعيد المحاولة تلقائياً كل ثانيتين.</p>
+        )}
         {current === 'overview' && <Overview role={role} />}
         {current === 'visitors' && <div className="ops-embed"><HostPage /></div>}
         {current === 'connectivity' && <Connectivity />}

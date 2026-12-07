@@ -69,3 +69,12 @@
   .tab { white-space: nowrap; flex: none; }
   .header-status { display: none; }
 }
+
+/* Crash screen (ErrorBoundary) */
+.crash { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #f6f1e6; font-family: var(--font-body, system-ui, sans-serif); }
+.crash-card { max-width: 460px; padding: 28px; border-radius: 22px; background: #fffdf7; border: 1px solid #e4dccb; box-shadow: 0 18px 50px rgba(10, 36, 27, .14); color: #1d2a24; }
+.crash-card h1 { margin: 0 0 10px; font-size: 22px; color: #0f3a2c; }
+.crash-card p { margin: 0 0 8px; line-height: 1.6; }
+.crash-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.crash-actions button, .crash-actions a { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid #0f3a2c; background: #0f3a2c; color: #fff; font: inherit; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; cursor: pointer; }
+.crash-actions a { background: none; color: #0f3a2c; }

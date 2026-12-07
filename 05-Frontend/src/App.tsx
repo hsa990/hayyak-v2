@@ -9,6 +9,7 @@ import Ops, { type OpsSection } from './ops/Ops'
 import { USE_MOCK } from './shared/api'
 import Gateway from './gateway/Gateway'
 import Chrome, { switchTo } from './gateway/Chrome'
+import ErrorBoundary from './ErrorBoundary'
 import PhoneQR from './gateway/PhoneQR'
 import './App.css'
 
@@ -122,6 +123,7 @@ export default function App() {
 
   return (
     <>
+      <ErrorBoundary key={route.app}>
       {route.app === 'gateway' && <Gateway />}
       {route.app === 'site' && <Site page={route.page} />}
       {route.app === 'ops' && <Ops key={roleKey} section={route.section} />}
@@ -131,6 +133,7 @@ export default function App() {
           <GeoIntel />
         </Suspense>
       )}
+      </ErrorBoundary>
       <Chrome />
     </>
   )
