@@ -134,7 +134,7 @@ export default function HostPage() {
                   <td>
                     <span className="person">
                       <span className="person-flag" aria-hidden>{flag(l.country)}</span>
-                      {l.visitor_name}
+                      <bdi>{l.visitor_name}</bdi>
                     </span>
                   </td>
                   <td className="num">{l.msisdn}</td>
@@ -207,7 +207,7 @@ function AlertsBox({ alerts, busy, onTopup }: { alerts: Alert[] | null; busy: st
         {list?.map((a) => (
           <li key={a.id} className={changed.has(a.id) ? 'row-flash' : undefined}>
             <div className="alert-who">
-              <strong>{a.visitor_name}</strong>
+              <strong><bdi>{a.visitor_name}</bdi></strong>
               <span className="alert-msg">{a.message_ar}</span>
             </div>
             {a.kind === 'phone_off' ? <PhoneOffBadge /> : <StatusBadge status={a.status} />}

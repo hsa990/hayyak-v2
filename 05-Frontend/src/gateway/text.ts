@@ -141,7 +141,7 @@ export const G: Record<SiteLang, GText> = {
     provider: {
       role: 'Penyedia layanan', title: 'Kecerdasan yang menjaga setiap pengunjung tetap terhubung.',
       body: 'Pusat Operasi Agentik: peringatan langsung, apa yang dilakukan agen, siapa yang menyetujui, dan hasil yang terverifikasi.',
-      cta: 'Buka pusat operasi', alerts: 'Peringatan terbuka', resolved: 'Isi ulang oleh HAYYAK', handoffs: 'Jalur aktif',
+      cta: 'Buka pusat operasi', alerts: 'Peringatan terbuka', resolved: 'Isi ulang oleh HAYYAK', handoffs: 'Nomor aktif',
       live: 'Langsung dari sesi demo Anda', connecting: 'Menghubungkan…',
     },
     care: {
@@ -158,7 +158,7 @@ export const G: Record<SiteLang, GText> = {
       s: [
         { title: 'Saldo habis', body: 'Muhammad Aslam, jemaah umrah dari Pakistan, kehabisan saldo. Operator simulasi mencatatnya.', act: 'Picu kejadian' },
         { title: 'HAYYAK turun tangan, dalam bahasa Urdu', body: 'Di obrolan Aslam, ketuk pesan saran pertama. HAYYAK menawarkan isi ulang dan baru menagih setelah ia menjawab “جی” (ya).', act: 'Buka obrolan Aslam' },
-        { title: 'Host rombongannya melihatnya', body: 'Aslam membagikan jalurnya ke rombongan umrahnya. Dasbor host menampilkan jalurnya aktif kembali.', act: 'Buka tampilan host' },
+        { title: 'Host rombongannya melihatnya', body: 'Aslam membagikan status nomornya ke rombongan umrahnya. Dasbor host menampilkan nomornya aktif kembali.', act: 'Buka tampilan host' },
         { title: 'Terverifikasi di mana-mana', body: 'Operator mengonfirmasi saldo baru. Pusat operasi menampilkan transaksi yang sama.', act: 'Buka pusat operasi' },
       ],
       verified: 'Saldo terverifikasi oleh operator: {b} SAR.',

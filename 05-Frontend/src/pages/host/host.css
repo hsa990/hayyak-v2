@@ -142,3 +142,17 @@
 .split .host-grid { grid-template-columns: minmax(0, 1fr); }
 .split .search { min-width: 180px; }
 @media (min-width: 1500px) { .split .host-grid { grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr); } }
+
+/* Phones and narrow tablets: one column, the feed under the table, alerts wrap instead of squeezing */
+@media (max-width: 900px) {
+  .host-grid, .split .host-grid { grid-template-columns: minmax(0, 1fr); }
+  .host-head { flex-wrap: wrap; align-items: flex-start; }
+  .table-tools { flex-wrap: wrap; }
+  .search { min-width: 0; width: 100%; }
+  .lines { min-width: 620px; }
+  .alerts li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
+  .alert-msg { white-space: normal; }
+  .alert-time { grid-column: 2; grid-row: 2; }
+  .alert-act { grid-column: 1 / -1; justify-content: flex-start; }
+  .alert-act:empty { display: none; }
+}

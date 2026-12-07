@@ -92,3 +92,9 @@
 .scene-clock { font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; color: var(--ink); }
 .scene-when { font-size: var(--fs-small); font-weight: 600; color: var(--emerald); }
 .scene-situation { margin: 2px 0 0; font-size: 14px; line-height: 1.6; color: var(--text-2); }
+
+/* Phones: the channel and persona switches scroll sideways instead of spilling off screen */
+@media (max-width: 560px) {
+  .personas, .channels { max-width: calc(100vw - 24px); overflow-x: auto; scrollbar-width: none; }
+  .persona, .channel { padding: 6px 10px; font-size: 13px; }
+}

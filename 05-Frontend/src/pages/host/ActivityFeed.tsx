@@ -13,7 +13,8 @@ const ACTOR: Record<DemoEvent['source'], { label: string; icon: string; tone: st
   demo: { label: 'الشبكة', icon: 'tower', tone: 'muted' },
 }
 
-function describe(e: DemoEvent, name: string): string {
+function describe(e: DemoEvent, raw: string): string {
+  const name = `\u2068${raw}\u2069`   // isolate Latin names so "R." keeps its period at the end in Arabic text
   const added = Math.round((e.after?.balance_sar ?? 0) - (e.before?.balance_sar ?? 0))
   switch (e.type) {
     case 'topup':

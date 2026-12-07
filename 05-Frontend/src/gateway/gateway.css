@@ -120,7 +120,12 @@
   .sw { bottom: 10px; inset-inline-start: 10px; }
 }
 @media print { .chrome { display: none; } }
-@media (max-width: 560px) { .sw-btn { min-height: 38px; padding: 0 12px; font-size: 13px; } }
+/* Phones: the switcher shrinks to a round icon so it never covers page content, and pages get room to scroll past it */
+@media (max-width: 560px) {
+  .sw-btn { width: 46px; height: 46px; min-height: 46px; padding: 0; justify-content: center; }
+  .sw-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  body { padding-bottom: 64px; }
+}
 
 /* ---------- "Open on a phone" QR (gateway/PhoneQR.tsx) ---------- */
 .qr-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(212, 175, 88, .55); background: #0f3a2c; color: #f4efe2; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
