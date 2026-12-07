@@ -355,6 +355,7 @@ export const mockApi: Api = {
     return delay({ ok: true, line: toOperator(l) })
   },
   getDemoEvents: async () => delay(events),
+  getTickets: async () => delay([]),
 }
 
 // Dev only: lets you trigger story events from the browser console until the presenter panel ships,

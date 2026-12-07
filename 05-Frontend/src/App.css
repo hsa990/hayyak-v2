@@ -57,3 +57,5 @@
 .split-host { min-width: 0; overflow: auto; background: var(--paper); }
 .tab, .env, .tagline { white-space: nowrap; }
 @media (max-width: 1100px) { .tagline { display: none; } .tab { padding: 0 var(--s2); font-size: 14px; } .env { display: none; } }
+
+.geo-loading { position: fixed; inset: 0; display: grid; place-items: center; background: #0b1f17; color: #f6f4ec; font-size: 15px; }

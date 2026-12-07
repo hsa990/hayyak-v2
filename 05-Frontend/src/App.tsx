@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import SplitPage from './pages/split/SplitPage'
 import DemoPage from './pages/demo/DemoPage'
 import HostPage from './pages/host/HostPage'
@@ -12,9 +12,13 @@ import Chrome, { switchTo } from './gateway/Chrome'
 import PhoneQR from './gateway/PhoneQR'
 import './App.css'
 
+// The map engine (~1 MB) loads only when someone opens #/geo
+const GeoIntel = lazy(() => import('./geo/GeoIntel'))
+
 // Three experiences on one backend, chosen by the URL hash (no router dependency):
 //   #/            experience gateway: the judges' QR code lands here (ported from the riyadh build)
 //   #/visitor     visitor website (#/prepare, #/here, #/help, #/circle)
+//   #/geo         HAYYAK Geo Intelligence: the campaign operations map (lazy)
 //   #/ops/...     provider workspace; #/guardian, #/host, #/provider open it in that role
 //   #/demo/...    the judges' split screen and its tabs (kept as it was)
 // "Switch experience" (gateway/Chrome.tsx) floats over every experience.
@@ -24,6 +28,7 @@ type Route =
   | { app: 'site'; page: SitePage }
   | { app: 'ops'; section: OpsSection }
   | { app: 'demo'; tab: DemoTab }
+  | { app: 'geo' }
 
 const SITE_PAGES: SitePage[] = ['home', 'prepare', 'here', 'help', 'circle']
 const DEMO_TABS: DemoTab[] = ['split', 'host', 'visitor', 'presenter']
@@ -37,6 +42,7 @@ function readRoute(): Route {
   const [head, sub] = raw.replace(/\?.*$/, '').replace(/^\//, '').split('/')
   if (head === '') return { app: 'gateway' }
   if (head === 'visitor' || head === 'home') return { app: 'site', page: 'home' }
+  if (head === 'geo' || head === 'map') return { app: 'geo' }
   if (head === 'ops') return { app: 'ops', section: (sub || 'overview') as OpsSection }
   if (head === 'demo') return { app: 'demo', tab: DEMO_TABS.includes(sub as DemoTab) ? (sub as DemoTab) : 'split' }
   return { app: 'site', page: SITE_PAGES.includes(head as SitePage) ? (head as SitePage) : 'home' }
@@ -120,6 +126,11 @@ export default function App() {
       {route.app === 'site' && <Site page={route.page} />}
       {route.app === 'ops' && <Ops key={roleKey} section={route.section} />}
       {route.app === 'demo' && <DemoShell tab={route.tab} />}
+      {route.app === 'geo' && (
+        <Suspense fallback={<div className="geo-loading" role="status">جارٍ تحميل الخريطة…</div>}>
+          <GeoIntel />
+        </Suspense>
+      )}
       <Chrome />
     </>
   )
