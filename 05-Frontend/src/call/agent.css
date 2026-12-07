@@ -129,3 +129,17 @@
 .aw-tk-msgs, .aw-tk-hist { margin: 0; padding-inline-start: 18px; font-size: 13px; }
 .aw-tk-msgs li { margin-bottom: 6px; }
 .aw-tk-msgs p { margin: 0; }
+
+/* #/results: verified resolutions vs. transfers and tickets */
+.rs { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 12px; }
+.rs-hero { display: flex; align-items: center; gap: 20px; background: var(--forest); color: var(--ivory); }
+.rs-hero p { margin: 4px 0 0; color: var(--sage); }
+.rs-big { font-size: 56px; font-weight: 800; line-height: 1; color: var(--sand); }
+.rs-h { font-size: 15px; margin: 8px 0 0; }
+.rs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.rs-tile { display: grid; gap: 4px; }
+.rs-tile b { font-size: 32px; line-height: 1; }
+.rs-tile span { font-weight: 700; }
+.rs-tile small { color: var(--text-2); }
+.rs-tile.is-ok { background: var(--ok-bg); border-color: #b9dcc8; }
+.rs-table td, .rs-table th { padding: 6px 8px; }.rs-hero h2 { color: var(--ivory); margin: 0; }
