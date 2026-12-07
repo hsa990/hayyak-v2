@@ -1,5 +1,6 @@
 // Basemaps for Geo Intelligence. One engine (MapLibre GL JS), licensed sources only:
-//  - Satellite: Sentinel-2 cloudless 2016 by EOX (CC BY 4.0, ~10 m) with no key; a MapTiler key (VITE_MAPTILER_KEY)
+//  - Satellite: Sentinel-2 cloudless 2016 by EOX (CC BY 4.0, ~10 m) with no key; an ArcGIS Location Platform key
+//    (VITE_ESRI_KEY, Esri World Imagery, sub-metre in the holy cities), a MapTiler key (VITE_MAPTILER_KEY)
 //    or a Mapbox public token (VITE_MAPBOX_TOKEN) switches to their street-level satellite tiles.
 //  - Streets, dark and labels: OpenFreeMap (OpenMapTiles schema, © OpenStreetMap contributors), no key.
 //  - Terrain: AWS Terrain Tiles (Terrarium encoding; Mapzen, SRTM and others), no key.
@@ -16,16 +17,26 @@ export const BASEMAPS: { id: BasemapId; ar: string; en: string }[] = [
   { id: 'terrain', ar: 'تضاريس', en: 'Terrain' },
 ]
 
+const ESRI = import.meta.env.VITE_ESRI_KEY as string | undefined
 const MAPTILER = import.meta.env.VITE_MAPTILER_KEY as string | undefined
 const MAPBOX = import.meta.env.VITE_MAPBOX_TOKEN as string | undefined
 
-export const IMAGERY = MAPTILER
+export const IMAGERY = ESRI
+  ? { name: 'Esri World Imagery', when: 'mosaic, capture dates vary', hires: true }
+  : MAPTILER
   ? { name: 'MapTiler Satellite', when: 'mosaic, capture dates vary', hires: true }
   : MAPBOX
     ? { name: 'Mapbox Satellite', when: 'mosaic, capture dates vary', hires: true }
     : { name: 'Sentinel-2 cloudless (EOX)', when: '2016 mosaic, ~10 m', hires: false }
 
 function satelliteSource(): SourceSpecification {
+  if (ESRI) {
+    return {
+      type: 'raster', tileSize: 256, maxzoom: 19,
+      tiles: [`https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=${ESRI}`],
+      attribution: 'Powered by <a href="https://www.esri.com">Esri</a> | Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+    }
+  }
   if (MAPTILER) return { type: 'raster', url: `https://api.maptiler.com/tiles/satellite-v2/tiles.json?key=${MAPTILER}`, tileSize: 512 }
   if (MAPBOX) {
     return {
