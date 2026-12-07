@@ -10,10 +10,10 @@ import { G } from './text'
 import '../site/site.css'
 import './gateway.css'
 
-export type Experience = 'gateway' | 'visitor' | 'provider' | 'guardian' | 'host'
+export type Experience = 'gateway' | 'visitor' | 'provider' | 'guardian' | 'host' | 'geo'
 const ASLAM = '0590000002'
 const ROLE_OF: Partial<Record<Experience, string>> = { provider: 'operator', guardian: 'guardian', host: 'host' }
-const HASH_OF: Record<Experience, string> = { gateway: '#/', visitor: '#/visitor', provider: '#/ops/overview', guardian: '#/ops/guardian', host: '#/ops/overview' }
+const HASH_OF: Record<Experience, string> = { gateway: '#/', visitor: '#/visitor', provider: '#/ops/overview', guardian: '#/ops/guardian', host: '#/ops/overview', geo: '#/geo' }
 
 function readLang(): SiteLang {
   try { const v = JSON.parse(localStorage.getItem('hayyak.lang') || '"en"'); return v in G ? v : 'en' } catch { return 'en' }
@@ -122,7 +122,7 @@ export default function Chrome() {
   }
   const items: [Experience, string, string][] = [
     ['gateway', t.gateway, 'return'], ['visitor', t.visitor, 'plane'], ['provider', t.provider, 'signal'],
-    ['guardian', t.guardian, 'guardian'], ['host', t.host, 'host'],
+    ['guardian', t.guardian, 'guardian'], ['host', t.host, 'host'], ['geo', t.geo, 'pin'],
   ]
   return (
     <div className="chrome" dir={isRtl(lang) ? 'rtl' : 'ltr'} lang={lang}>

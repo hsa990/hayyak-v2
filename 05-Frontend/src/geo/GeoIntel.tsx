@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import maplibregl, { type GeoJSONSource, type Map as MLMap, type Marker } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { api, ApiError, USE_MOCK } from '../shared/api'
+import { api, ApiError, USE_MOCK, hasDemoSession } from '../shared/api'
 import type { Alert, DemoEvent, HostLine } from '../shared/types'
 import { ICONS, Ico } from '../site/Art'
 import { BASEMAPS, IMAGERY, buildStyle, type BasemapId } from './basemaps'
@@ -33,6 +33,12 @@ function hasWebGL(): boolean {
     return !!(c.getContext('webgl2') || c.getContext('webgl'))
   } catch { return false }
 }
+
+// Lite mode (issue #21): the presentation laptop runs the local model (qwen3:14b) and has ~2 GB of GPU left, so on the
+// team's presenter session the map starts flat (no globe, no terrain, no opening flight) at 1x pixel density.
+// Judges' phones have their own demo session and get the full experience. ?full forces full, ?lite forces lite.
+const flags = location.search + location.hash
+const LITE = /[?&]lite\b/.test(flags) || (!/[?&]full\b/.test(flags) && !hasDemoSession())
 
 let rtlRequested = false
 function ensureRtlPlugin() {
@@ -71,7 +77,7 @@ export default function GeoIntel() {
   const [listView, setListView] = useState(!webgl)
   const [basemap, setBasemap] = useState<BasemapId>('hybrid')
   const [terrain, setTerrain] = useState(false)
-  const [globe, setGlobe] = useState(true)
+  const [globe, setGlobe] = useState(!LITE)
   const [layers, setLayers] = useState<Layers>({ facilities: true, areas: true, density: false, resolved: true, assist: false, landmarks: true })
   const [opacity, setOpacity] = useState({ areas: 0.35, density: 0.7 })
   const [filters, setFilters] = useState<Filters>({ provider: 'all', kind: 'all' })
@@ -277,13 +283,15 @@ export default function GeoIntel() {
       if (cancelled || !boxRef.current) return
       try {
         map = new maplibregl.Map({
-          container: boxRef.current, style, center: [44.6, 23.4], zoom: 3.2, pitch: 0, maxPitch: 80,
+          container: boxRef.current, style, center: LITE ? [39.836, 21.414] : [44.6, 23.4], zoom: LITE ? 12.6 : 3.2, pitch: 0, maxPitch: 80,
           attributionControl: { compact: true }, dragRotate: true, touchPitch: true, cooperativeGestures: false,
+          ...(LITE ? { pixelRatio: 1, fadeDuration: 0, maxTileCacheSize: 60 } : {}),
         })
       } catch (e) {
         setMapError('تعذّر تشغيل محرك الخريطة على هذا الجهاز. القائمة تعمل.'); setListView(true); return
       }
       mapRef.current = map
+      if (import.meta.env.DEV) (window as unknown as { __geoMap?: MLMap }).__geoMap = map
       map.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showCompass: true, showZoom: true }), 'top-left')
       map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left')
 
@@ -317,11 +325,15 @@ export default function GeoIntel() {
       })
       map.on('webglcontextlost', () => setNotice('توقّف عرض الخريطة مؤقتاً (WebGL). القائمة والبيانات تعمل.'))
       map.on('webglcontextrestored', () => setNotice(null))
-      map.once('load', () => {
-        if (reducedMotion()) { fitCampaign(); return }
-        // Opening shot: Saudi Arabia on the globe, then down to the campaign in Makkah. Any drag or scroll interrupts it.
-        window.setTimeout(() => map?.flyTo({ center: [39.836, 21.414], zoom: 13.2, pitch: 55, bearing: -20, duration: 7000, curve: 1.6, essential: false }), 700)
-      })
+      // Opening shot: Saudi Arabia on the globe, then down to the campaign in Makkah. Started on a timer, not on a load
+      // event (those wait for far-out tiles and can fire late on a phone). Any drag or scroll interrupts it.
+      if (!LITE) {
+        window.setTimeout(() => {
+          if (cancelled || !map) return
+          if (reducedMotion()) { fitCampaign(); return }
+          map.flyTo({ center: [39.836, 21.414], zoom: 13.2, pitch: 55, bearing: -20, duration: 7000, curve: 1.6, essential: false })
+        }, 900)
+      }
     }).catch(() => { setMapError('تعذّر تحميل نمط الخريطة. القائمة تعمل.'); setListView(true) })
 
     const ro = new ResizeObserver(() => mapRef.current?.resize())
@@ -527,6 +539,7 @@ export default function GeoIntel() {
                   <label><input type="checkbox" checked={terrain} onChange={(e) => setTerrain(e.target.checked)} disabled={listView} /> تضاريس ثلاثية الأبعاد</label>
                   <label><input type="checkbox" checked={globe} onChange={(e) => setGlobe(e.target.checked)} disabled={listView} /> الكرة الأرضية</label>
                 </div>
+                {LITE && <p className="geo-src geo-lite">وضع خفيف لجهاز العرض: دون كرة أو تضاريس حتى لا يبطئ الوكيل المحلي. يمكن تفعيلهما يدوياً.</p>}
                 <p className="geo-src">الصورة: {IMAGERY.name}، {IMAGERY.when}. ليست صورة حيّة.</p>
 
                 <h3>طبقات حيّاك <small>بيانات الحملة</small></h3>
