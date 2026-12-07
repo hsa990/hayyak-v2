@@ -4,7 +4,7 @@
 // the agent answers in Arabic (mic, typing or a quick reply) → translated to the caller's language and spoken there.
 // Browser-only: the "call" is a link between two browser windows (live.ts), not SIP telephony. Data is simulated.
 import { useEffect, useReducer, useRef, useState } from 'react'
-import { api } from '../shared/api'
+import { API_URL, api } from '../shared/api'
 import type { OperatorLine } from '../shared/types'
 import { Waves } from '../site/Art'
 import { setOpsLang, useOpsLang, type OpsLang } from '../ops/opsLang'
@@ -105,6 +105,8 @@ export default function AgentDesk() {
   const [busy, setBusy] = useState(false)
   const [hearAr, setHearAr] = useState(true)
   const [pair, setPair] = useState<string>('')
+  const [srv, setSrv] = useState<{ engine: string | null; model: string | null } | null>(null)
+  useEffect(() => { fetch(`${API_URL}/live/translate/status`).then((r) => r.json()).then(setSrv).catch(() => setSrv(null)) }, [])
   const [notes, setNotes] = useState<{ ar: string; en: string; tone?: 'ok' | 'warn' }[]>([])
   const listening = useRef<null | (() => void)>(null)
   const spoken = useRef(new Set<string>())
@@ -253,8 +255,9 @@ export default function AgentDesk() {
   const nowSt = lineNow.line ? STATUS[lineNow.line.status] : undefined
   const tips = copilotTips(rec, lineNow.line)
   const trEngine = rec.language === 'ar' ? { ar: 'لا حاجة (العميل يتحدث العربية)', en: 'not needed (caller speaks Arabic)' }
-    : browserTranslatorPresent() ? { ar: `جاهزة + مترجم المتصفح${pair ? ` (${pair})` : ''}`, en: `prepared + browser translator${pair ? ` (${pair})` : ''}` }
-      : { ar: 'جمل جاهزة فقط (لا مترجم في هذا المتصفح)', en: 'prepared lines only (no translator in this browser)' }
+    : srv?.engine ? { ar: `جمل جاهزة ← Claude عبر الخادم (${srv.model})${browserTranslatorPresent() ? ' ← مترجم المتصفح احتياطًا' : ''}`, en: `prepared lines → Claude via server (${srv.model})${browserTranslatorPresent() ? ' → browser translator as backup' : ''}` }
+      : browserTranslatorPresent() ? { ar: `جمل جاهزة + مترجم المتصفح (الخادم بلا مفتاح ترجمة)${pair ? ` (${pair})` : ''}`, en: `prepared + browser translator (server has no translation key)${pair ? ` (${pair})` : ''}` }
+      : { ar: 'جمل جاهزة فقط (لا محرك ترجمة متاح)', en: 'prepared lines only (no translation engine available)' }
 
   return (
     <div className="cs ad" dir={ui === 'ar' ? 'rtl' : 'ltr'} lang={ui}>
