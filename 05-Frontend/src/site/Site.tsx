@@ -2,7 +2,7 @@
 // Routes (hash): #/visitor home (#/ is the experience gateway) · #/prepare · #/here · #/help · #/circle
 import { useEffect, useState } from 'react'
 import { PERSONA_LIST } from '../pages/visitor/personas'
-import { ArchScene, Ico, StarLattice, Waves } from './Art'
+import { Ico, StarLattice, Waves } from './Art'
 import { SITE_LANGS, SITE_TEXT, isRtl, type SiteLang, type SiteText } from './siteText'
 import { EMPTY_TRIP, guessLang, useStored, type TripPlan } from './siteStore'
 import Help from './Help'
@@ -54,8 +54,8 @@ function Home({ t, lang, trip, setTrip }: { t: SiteText; lang: SiteLang; trip: T
           </div>
           <div className="hero-visual">
             <div className="hero-frame">
-              <StarLattice className="hero-lattice" id="hero-lattice" />
-              <ArchScene className="arch" />
+              <img className="hero-photo" src="/img/makkah-tower.webp" alt="" fetchPriority="high" />
+              <a className="hero-credit" href="/credits.html" lang="en" dir="ltr">Photo: Richard Mortel, CC BY 2.0</a>
             </div>
             <aside className="hero-assist" aria-label={x.assistant}>
               <header><span className="ha-mark"><Icon name="sparkle" size={18} /></span><b>{x.assistant}</b></header>
