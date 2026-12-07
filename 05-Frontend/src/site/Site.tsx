@@ -2,7 +2,7 @@
 // Routes (hash): #/visitor home (#/ is the experience gateway) · #/prepare · #/here · #/help · #/circle
 import { useEffect, useState } from 'react'
 import { PERSONA_LIST } from '../pages/visitor/personas'
-import { ArchScene, Contours, Ico, StarLattice, Waves } from './Art'
+import { ArchScene, Ico, StarLattice, Waves } from './Art'
 import { SITE_LANGS, SITE_TEXT, isRtl, type SiteLang, type SiteText } from './siteText'
 import { EMPTY_TRIP, guessLang, useStored, type TripPlan } from './siteStore'
 import Help from './Help'
@@ -10,6 +10,11 @@ import Prepare from './Prepare'
 import Pass from './Pass'
 import Circle from './Circle'
 import './site.css'
+import { HOME_EXTRA } from './homeText'
+import { PROVIDERS } from '../geo/geoData'
+import { ProviderMark } from '../ui/ProviderMark'
+import { Icon } from '../ui/Icon'
+import type { Provider } from './siteStore'
 
 export type SitePage = 'home' | 'prepare' | 'here' | 'help' | 'circle'
 export const go = (p: SitePage) => { window.location.hash = p === 'home' ? '/visitor' : `/${p}` }
@@ -23,8 +28,13 @@ export interface SiteCtx {
   setTrip: (t: TripPlan) => void
 }
 
-function Home({ t }: { t: SiteText }) {
+function Home({ t, lang, trip, setTrip }: { t: SiteText; lang: SiteLang; trip: TripPlan; setTrip: (t: TripPlan) => void }) {
   const h = t.home
+  const x = HOME_EXTRA[lang] ?? HOME_EXTRA.en
+  const pick = (id: string) => {
+    if (id === 'stc' || id === 'mobily' || id === 'zain') setTrip({ ...trip, provider: id as Provider })
+    location.hash = '#/prepare'
+  }
   const paths: { id: SitePage; icon: string; text: [string, string] }[] = [
     { id: 'prepare', icon: 'plane', text: h.paths.prepare },
     { id: 'here', icon: 'pin', text: h.paths.here },
@@ -33,34 +43,59 @@ function Home({ t }: { t: SiteText }) {
   const chapterLink: (SitePage | null)[] = [null, 'prepare', 'here', 'here', 'circle', 'help', null]
   return (
     <>
-      <section className="hero">
-        <Contours className="hero-contours" lines={10} />
+      <section className="hero hero-v2">
         <div className="hero-inner">
           <div className="hero-copy">
             <p className="kicker">{h.kicker}</p>
             <h1 className="display">{h.title}</h1>
             <p className="lede">{h.sub}</p>
-            <ul className="paths" aria-label={h.title}>
-              {paths.map((p, i) => (
-                <li key={p.id}>
-                  <a className={`path path-${p.id}`} href={`#/${p.id}`}>
-                    <span className="path-num" aria-hidden>{String(i + 1).padStart(2, '0')}</span>
-                    <span className="path-icon"><Ico name={p.icon} size={22} /></span>
-                    <span className="path-text">
-                      <span className="path-title">{p.text[0]}</span>
-                      <span className="path-sub">{p.text[1]}</span>
-                    </span>
-                    <Ico name="arrow" className="path-arrow" />
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <a className="hero-cta" href="#/prepare">{x.cta}<Ico name="arrow" size={22} /></a>
             <p className="nosign"><Ico name="lock" size={16} />{h.noSignIn}</p>
           </div>
-          <div className="hero-art">
-            <ArchScene className="arch" />
+          <div className="hero-visual">
+            <div className="hero-frame">
+              <StarLattice className="hero-lattice" id="hero-lattice" />
+              <ArchScene className="arch" />
+            </div>
+            <aside className="hero-assist" aria-label={x.assistant}>
+              <header><span className="ha-mark"><Icon name="sparkle" size={18} /></span><b>{x.assistant}</b></header>
+              <p className="ha-bubble">{x.ask}</p>
+              <ul>
+                {paths.map((p, i) => (
+                  <li key={p.id}>
+                    <a className={`ha-act path-${p.id}`} href={`#/${p.id}`}>
+                      <span className="ha-ico"><Ico name={p.icon} size={18} /></span>
+                      <span>{x.actions[i]}</span>
+                      <Ico name="arrow" size={16} className="path-arrow" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </aside>
           </div>
         </div>
+      </section>
+
+      <section className="pstrip" aria-labelledby="pstrip-title">
+        <div className="pstrip-inner">
+          <h2 id="pstrip-title">{x.providers}</h2>
+          <ul>
+            {PROVIDERS.map((p) => (
+              <li key={p.id}><button type="button" onClick={() => pick(p.id)} aria-label={p.name}><ProviderMark id={p.id} size={30} /></button></li>
+            ))}
+          </ul>
+        </div>
+        <p className="pstrip-note">{x.providersNote}</p>
+      </section>
+
+      <section className="feat4" aria-label={h.title}>
+        {x.features.map(([title, sub], i) => (
+          <div key={title} className="feat">
+            <span className="feat-ico"><Icon name={['bolt', 'sparkle', 'users', 'lock'][i]} size={24} /></span>
+            <b>{title}</b>
+            <span>{sub}</span>
+          </div>
+        ))}
       </section>
 
       <section className="story" aria-labelledby="story-title">
@@ -150,7 +185,7 @@ export default function Site({ page }: { page: SitePage }) {
       </header>
 
       <main id="site-main" tabIndex={-1} className={`site-main site-${page}`}>
-        {page === 'home' && <Home t={t} />}
+        {page === 'home' && <Home t={t} lang={lang} trip={trip} setTrip={setTrip} />}
         {page === 'help' && <Help ctx={ctx} />}
         {page === 'prepare' && <Prepare ctx={ctx} />}
         {page === 'here' && <Pass ctx={ctx} />}
