@@ -16,7 +16,7 @@ function ProviderPreview({ t }: { t: GText }) {
   const events = usePoll(() => api.getDemoEvents(), 4000)
   const summary = usePoll(() => api.getSummary(), 4000)
   const live = alerts.data !== null && events.data !== null && summary.data !== null
-  const byAgent = events.data?.filter((e) => e.type === 'topup' && e.source === 'agent').length
+  const byAgent = events.data?.filter((e) => e.type === 'topup' && e.source.startsWith('agent')).length
   return (
     <dl className="gw-metrics" aria-label={t.provider.live}>
       <div><dt>{t.provider.alerts}</dt><dd>{alerts.data?.length ?? '—'}</dd></div>
