@@ -5,6 +5,10 @@ Rules for every Claude Code session on this repo. **Read this file fully before 
 > **Five Claude sessions work on this repo at the same time**, one per teammate (Riyadh, Hisham, Obai, Khalid, Yasser).
 > Your job is to build your teammate's part **without duplicating, overwriting or contradicting** the other four.
 
+> **⚠️ Product pivot (8 Dec): read [`00-Idea/DECISIONS.md`](00-Idea/DECISIONS.md) before anything else.**
+> HAYYAK by SYNTRA now replaces the operator's IVR layer (AI voice agent → live human with turn-based translation → ticket).
+> Where DECISIONS.md disagrees with older docs or with the product rules below (visitor SIM, Hajj host dashboard), DECISIONS.md wins.
+
 ---
 
 ## 1. Start of every session (do this in order)
