@@ -1,0 +1,94 @@
+/* Visitor stage: presenter controls, the scene, and the phone with its channels */
+.page-visitor { align-items: center; gap: var(--s3); padding-top: var(--s5); }
+
+/* Presenter controls: quiet segmented text, so the phone stays the hero */
+.personas, .channels { display: flex; gap: 2px; background: var(--off-bg); border-radius: 10px; padding: 3px; }
+.persona, .channel { border: 0; background: transparent; padding: 6px 14px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--text-2); white-space: nowrap; transition: background 0.15s, color 0.15s; }
+.persona:hover, .channel:hover { color: var(--ink); }
+.persona-active, .persona-active:hover, .channel-active, .channel-active:hover,
+.channel-active.channel-sms, .channel-active.channel-app, .channel-active.channel-call { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(12, 45, 33, 0.14); }
+
+/* Phone hardware */
+.phone { position: relative; background: var(--ivory); }
+.phone-status { display: flex; align-items: center; justify-content: space-between; padding: 8px 24px 4px; background: var(--emerald); color: rgba(255, 255, 255, 0.92); font-size: 13px; font-weight: 600; }
+.notch { width: 96px; height: 22px; background: #101512; border-radius: 0 0 14px 14px; margin-top: -10px; }
+
+/* WhatsApp simulator header */
+.phone .phone-head { flex-direction: row; align-items: center; gap: 10px; background: var(--emerald); padding: 8px 14px 10px; }
+.wa-avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--forest); color: var(--gold); font-family: var(--font-brand); font-weight: 800; font-size: 17px; flex: none; }
+.wa-title { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+.wa-title strong { font-size: 15px; }
+.wa-sub { font-size: 13px; opacity: 0.9; }
+.phone-head .wa-persona { margin-inline-start: auto; font-size: 13px; opacity: 0.9; }
+.phone-head .wa-sub { direction: rtl; text-align: start; }
+
+/* Conversation */
+.chat { justify-content: flex-start; gap: 6px; overflow-y: auto; min-height: 0; padding: 12px 12px 16px; background: #ece7dd; }
+.day-chip { align-self: center; font-size: var(--fs-small); color: var(--text-2); background: rgba(255, 255, 255, 0.85); padding: 2px 10px; border-radius: 6px; margin-bottom: 4px; }
+.chat-hint { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; font-size: 14px; }
+.chat-hint strong { font-size: 16px; color: var(--emerald); }
+
+.bubble { position: relative; max-width: 86%; padding: 8px 11px 6px; border-radius: 12px; line-height: 1.55; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08); font-size: 15px; white-space: pre-wrap; animation: pop 0.2s var(--ease); }
+@keyframes pop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+/* WhatsApp puts the sender on the right; in RTL that is flex-start */
+.bubble-visitor { align-self: flex-start; background: #dcf3d8; border-start-start-radius: 3px; }
+.bubble-hayyak { align-self: flex-end; background: var(--paper); border-start-end-radius: 3px; }
+.bubble-error { align-self: center; background: var(--bad-bg); color: var(--bad); font-size: 14px; }
+.meta { display: block; text-align: end; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.bubble-hayyak .meta { text-align: start; margin-top: 4px; }
+.ticks { color: #3b8fc2; letter-spacing: -3px; }
+
+.translation { margin-top: 6px; padding: 6px 9px; background: var(--ivory); border-radius: 8px; font-size: 14px; color: var(--text-2); border-inline-start: 2px solid var(--gold); }
+
+/* How Hayyak decided: plain labelled facts, no emoji */
+.reasoning { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.reasoning-label { flex-basis: 100%; font-size: var(--fs-small); font-weight: 700; color: var(--text-2); }
+.chip { font-size: var(--fs-small); background: var(--ivory); color: var(--ink); border-radius: 6px; padding: 1px 8px; white-space: nowrap; }
+.chip-action { background: var(--ok-bg); color: var(--ok); font-weight: 600; }
+
+.typing { display: flex; gap: 4px; padding: 12px 14px; }
+.typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite; }
+.typing span:nth-child(2) { animation-delay: 0.2s; }
+.typing span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes blink { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+
+.try { margin: 0 10px 6px; border: 1px solid var(--line-strong); background: var(--paper); color: var(--emerald); border-radius: 10px; padding: 8px 14px; font-size: 14px; font-weight: 600; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background 0.15s; }
+.try:hover { background: var(--hover); }
+
+.composer { display: flex; gap: 6px; padding: 8px 10px 12px; background: #f3f1ea; }
+.composer input { flex: 1; font: inherit; font-size: 15px; border: 1px solid var(--line); border-radius: 22px; padding: 10px 16px; background: var(--paper); }
+.composer input:focus { outline: 2px solid var(--gold); outline-offset: 0; }
+.composer button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--emerald); color: var(--white); font-size: 16px; transform: scaleX(-1); }
+.composer button:disabled { opacity: 0.45; }
+
+/* Hayyak spoke first */
+.bubble-proactive { border-inline-start: 3px solid var(--gold); }
+.proactive-tag { display: block; font-size: var(--fs-small); font-weight: 700; color: var(--gold-text); margin-bottom: 4px; }
+
+/* SMS skin: plain, works on any phone without a data plan */
+.phone-sms .phone-status { background: #f2f2f2; color: #111; }
+.sms-head { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 12px 10px; background: #f2f2f2; border-bottom: 1px solid #dcdcdc; }
+.sms-head .wa-avatar { width: 40px; height: 40px; }
+.sms-head strong { font-size: 15px; color: #111; }
+.sms-sub { font-size: var(--fs-small); color: #555; }
+.phone-sms .chat { background: #fff; }
+.phone-sms .day-chip { background: transparent; }
+.phone-sms .bubble { border-radius: 18px; box-shadow: none; }
+.phone-sms .bubble-visitor { background: #2f7d4f; color: #fff; }
+.phone-sms .bubble-visitor .meta, .phone-sms .bubble-visitor .ticks { color: rgba(255, 255, 255, 0.88); }
+.phone-sms .bubble-hayyak { background: #ececec; }
+.phone-sms .translation { background: rgba(255, 255, 255, 0.75); }
+.phone-sms .reasoning { border-top-color: #d6d6d6; }
+.phone-sms .composer { background: #fff; border-top: 1px solid #e5e5e5; }
+.phone-sms .composer input { background: #f2f2f2; }
+.phone-sms .composer button { background: #2f7d4f; }
+.phone-sms .try { color: #2f7d4f; }
+
+/* Scene: where the visitor is right now. Plain text, no mood lighting. */
+.scene { width: 380px; max-width: 100%; display: flex; flex-direction: column; gap: 2px; padding: 0 4px; }
+.scene-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.scene-place { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; color: var(--ink); min-width: 0; }
+.scene-pin { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--gold); }
+.scene-clock { font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; color: var(--ink); }
+.scene-when { font-size: var(--fs-small); font-weight: 600; color: var(--emerald); }
+.scene-situation { margin: 2px 0 0; font-size: 14px; line-height: 1.6; color: var(--text-2); }

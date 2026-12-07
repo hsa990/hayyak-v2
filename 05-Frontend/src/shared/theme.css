@@ -1,0 +1,106 @@
+/* HAYYAK design tokens: Saudi hospitality meets a telecom pass.
+   Forest ink on warm ivory, one emerald action colour, gold only for the brand mark and focus.
+   Status colours are semantic only: green = working, amber = needs attention, red = failure.
+   Old token names are kept as aliases so every page picks up the new palette. */
+:root {
+  /* Brand */
+  --forest: #0c2d21;
+  --forest-2: #163f30;
+  --emerald: #006b3c;          /* 6.4:1 on ivory */
+  --emerald-hover: #005a32;
+  --emerald-soft: #e4efe8;
+  --gold: #c8a13b;             /* marks and focus only, never body text */
+  --gold-text: #7d5f12;        /* gold for text: 5.6:1 on ivory */
+  --gold-soft: #f6eed8;
+  --ivory: #f6f4ec;
+  --paper: #ffffff;
+  --white: #ffffff;
+
+  /* Text and lines */
+  --ink: var(--forest);
+  --ink-2: var(--forest-2);
+  --text-2: #46534c;           /* secondary text: 7.6:1 on ivory */
+  --muted: #56635c;            /* never below 13px */
+  --line: #e3e0d4;
+  --line-strong: #cfcabb;
+  --hover: #f1efe6;
+
+  /* Semantic status */
+  --ok: #0f7a45;   --ok-bg: #e4f1e9;
+  --warn: #9a5800; --warn-bg: #fbf0d9; --warn-line: #ecd3a0;
+  --bad: #b3261e;  --bad-bg: #fbe8e6;
+  --off: #5b6661;  --off-bg: #eceae3;
+
+  /* Aliases for older styles */
+  --green: var(--emerald);
+  --green-soft: var(--emerald-soft);
+  --sand: var(--ivory);
+  --status-active: var(--ok);
+  --status-low: var(--warn);
+  --status-inactive: var(--warn);
+  --status-suspended: var(--bad);
+  --status-off: var(--off);
+
+  /* Type: IBM Plex Sans Arabic covers Arabic, Urdu and Latin, bundled locally */
+  --font-body: 'IBM Plex Sans Arabic', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-title: var(--font-body);
+  --font-brand: 'Noto Kufi Arabic', var(--font-body);
+  --fs-display: 34px;
+  --fs-h1: 24px;
+  --fs-h2: 18px;
+  --fs-body: 15px;
+  --fs-small: 13px;            /* the smallest size anywhere */
+
+  /* Space (4px grid) */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+
+  /* Shape and depth: two radii, one shadow */
+  --radius: 14px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 2px rgba(12, 45, 33, 0.05);
+  --shadow-lg: 0 12px 32px -12px rgba(12, 45, 33, 0.22);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root { height: 100%; margin: 0; }
+
+body {
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--ivory);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3 { font-family: var(--font-title); font-weight: 700; margin: 0; letter-spacing: -0.005em; line-height: 1.3; }
+:lang(ur) { line-height: 1.9; }
+
+button { font-family: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* Status badge: colour always paired with a text label */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  white-space: nowrap;
+  line-height: 1.5;
+}
+.badge::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.badge-active { color: var(--ok); background: var(--ok-bg); }
+.badge-low_balance { color: var(--warn); background: var(--warn-bg); }
+.badge-not_activated { color: var(--warn); background: var(--warn-bg); }
+.badge-suspended { color: var(--bad); background: var(--bad-bg); }
+.badge-no_consent { color: var(--off); background: var(--off-bg); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
