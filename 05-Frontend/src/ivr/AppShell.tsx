@@ -14,7 +14,7 @@ const NAV: { id: AppNav; href: string; icon: string; label: L }[] = [
   { id: 'call', href: '#/call', icon: I.phone, label: { ar: 'التجربة الحيّة', en: 'Live Experience' } },
   { id: 'agent', href: '#/agent', icon: I.headset, label: { ar: 'استوديو الموظف', en: 'Human Agent Studio' } },
   { id: 'tickets', href: '#/tickets', icon: I.ticket, label: { ar: 'التذاكر', en: 'Tickets' } },
-  { id: 'operations', href: '#/results', icon: I.chart, label: { ar: 'العمليات', en: 'Operations' } },
+  { id: 'operations', href: '#/operations', icon: I.chart, label: { ar: 'العمليات', en: 'Operations' } },
   { id: 'integrate', href: '#/integrate', icon: I.plug, label: { ar: 'التكامل', en: 'Integrations' } },
   { id: 'impact', href: '#/impact', icon: I.trend, label: { ar: 'الأثر والعائد', en: 'Impact & ROI' } },
 ]
