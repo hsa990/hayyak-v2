@@ -145,6 +145,14 @@ export default function AgentDesk() {
   const [ticket, setTicket] = useState<Ticket | null>(null)
   const [tkBusy, setTkBusy] = useState(false)
   const [tkErr, setTkErr] = useState('')
+  // Real agent-side state for the guided trial (#/trial listens; nothing here is simulated for it)
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('hayyak:agent', { detail: {
+      caseRef: rec?.id ?? null, accepted: !!live?.acceptedAt,
+      agentTurns: live?.turns.filter((t) => t.from === 'agent').length ?? 0,
+      reviewing: !!proposal, ticketId: ticket?.id ?? null, ticketStatus: ticket?.status ?? null,
+    } }))
+  })
   const provId = (() => { try { return localStorage.getItem('hayyak.provider') || 'stc' } catch { return 'stc' } })()
 
   useEffect(() => {

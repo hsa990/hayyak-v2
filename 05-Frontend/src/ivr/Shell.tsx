@@ -1,9 +1,10 @@
 // The HAYYAK IVR product frame: one header (wordmark, product nav, environment, language) and footer
 // for the pages Hisham's session owns. #/call, #/agent and #/results are Riyadh's screens: the nav links to them.
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Waves } from '../site/Art'
 import { setOpsLang, useOpsLang, type OpsLang } from '../ops/opsLang'
 import './ivr.css'
+import './public.css'
 
 export type L = { ar: string; en: string }
 export const tx = (o: L, l: OpsLang) => o[l]
@@ -39,37 +40,54 @@ export const ICON = {
   pause: 'M7 4h3v16H7zM14 4h3v16h-3z',
 }
 
-export default function Shell({ active, title, children }: { active: NavId; title: L; children: ReactNode }) {
+// Public pages (#/, #/trial, #/watch, #/qr) share this top bar. Section links stay inside the hash router:
+// #/?s=how scrolls the homepage to id="how".
+const PUBLIC_NAV: { id: string; href: string; label: L }[] = [
+  { id: 'product', href: '#/?s=product', label: { ar: 'المنتج', en: 'Product' } },
+  { id: 'how', href: '#/?s=how', label: { ar: 'كيف يعمل', en: 'How it works' } },
+  { id: 'integrate', href: '#/integrate', label: { ar: 'التكامل', en: 'Integrations' } },
+  { id: 'impact', href: '#/impact', label: { ar: 'الأثر التجاري', en: 'Business impact' } },
+]
+
+export default function Shell({ active, title, children }: { active: NavId | 'trial' | 'watch' | 'qr'; title: L; children: ReactNode }) {
   const lang = useOpsLang()
+  const [open, setOpen] = useState(false)
   useEffect(() => {
     document.documentElement.lang = lang
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'
     document.title = `${lang === 'ar' ? 'حيّاك' : 'HAYYAK'} · ${title[lang]}`
   }, [lang, title])
+  useEffect(() => {
+    const close = () => setOpen(false)
+    window.addEventListener('hashchange', close)
+    return () => window.removeEventListener('hashchange', close)
+  }, [])
   const other: OpsLang = lang === 'ar' ? 'en' : 'ar'
   return (
     <div className="ivr" dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>
       <a className="ivr-skip" href="#ivr-main" onClick={(e) => { e.preventDefault(); document.getElementById('ivr-main')?.focus() }}>
         {lang === 'ar' ? 'تخطَّ إلى المحتوى' : 'Skip to content'}
       </a>
-      <header className="ivr-head">
-        <div className="ivr-wrap--wide ivr-wrap ivr-head-row">
-          <a className="ivr-brand" href="#/" aria-label="HAYYAK by SYNTRA">
+      <header className={`pb-head${open ? ' is-open' : ''}`}>
+        <div className="pb-row">
+          <a className="pb-brand" href="#/" aria-label="HAYYAK by SYNTRA">
             <Waves />
-            <span className="ivr-word">حيّاك</span>
-            <span className="ivr-by" lang="en" dir="ltr">HAYYAK by SYNTRA</span>
+            <span className="pb-word">حيّاك</span>
+            <span className="pb-by" lang="en" dir="ltr">by SYNTRA</span>
           </a>
-          <nav className="ivr-nav" aria-label={lang === 'ar' ? 'المنتج' : 'Product'}>
-            {NAV.map((n) => (
+          <nav className="pb-nav" aria-label={lang === 'ar' ? 'الموقع' : 'Site'}>
+            {PUBLIC_NAV.map((n) => (
               <a key={n.id} href={n.href} aria-current={n.id === active ? 'page' : undefined}>{n.label[lang]}</a>
             ))}
           </nav>
-          <div className="ivr-tools">
-            <span className="ivr-env" role="note" title={lang === 'ar' ? 'لا اتصال حقيقي بأي مشغّل' : 'No live operator connection'}>
-              <i aria-hidden />{lang === 'ar' ? 'بيئة عرض · مشغّل محاكى' : 'Demo environment · simulated operator'}
-            </span>
-            <button type="button" className="ivr-lang" onClick={() => setOpsLang(other)} lang={other} aria-label={lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}>
-              {other === 'en' ? 'EN' : 'ع'}
+          <div className="pb-tools">
+            <button type="button" className="pb-lang" onClick={() => setOpsLang(other)} lang={other} aria-label={lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}>
+              <Icon d={ICON.globe} />{other === 'en' ? 'EN' : 'عربي'}
+            </button>
+            <a className="pb-btn pb-btn--ghost" href="#/watch" aria-current={active === 'watch' ? 'page' : undefined}><Icon d={ICON.play} />{lang === 'ar' ? 'شاهد العرض' : 'Watch demo'}</a>
+            <a className="pb-btn pb-btn--gold" href="#/trial" aria-current={active === 'trial' ? 'page' : undefined}>{lang === 'ar' ? 'ابدأ التجربة' : 'Start trial'}</a>
+            <button type="button" className="pb-menu" aria-expanded={open} aria-label={lang === 'ar' ? 'القائمة' : 'Menu'} onClick={() => setOpen((o) => !o)}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d={open ? 'M6 6l12 12M18 6 6 18' : 'M4 7h16M4 12h16M4 17h16'} /></svg>
             </button>
           </div>
         </div>
@@ -79,14 +97,13 @@ export default function Shell({ active, title, children }: { active: NavId; titl
         <div className="ivr-wrap ivr-wrap--wide ivr-foot-row">
           <span>
             {lang === 'ar'
-              ? 'حيّاك من SYNTRA · نموذج أولي لتيليثون 2026 · كل البيانات وهمية والمشغّل محاكى'
-              : 'HAYYAK by SYNTRA · Telethon 2026 prototype · all data is fictional and the operator is simulated'}
+              ? 'حيّاك من SYNTRA · نموذج أولي لتيليثون 2026 · كل البيانات وهمية والمشغّل محاكى · لا شراكة مع أي مشغّل'
+              : 'HAYYAK by SYNTRA · Telethon 2026 prototype · all data is fictional, the operator is simulated · no operator partnership implied'}
           </span>
-          <nav aria-label={lang === 'ar' ? 'تجارب سابقة' : 'Earlier experiences'}>
-            <a href="#/visitors">{lang === 'ar' ? 'منصة الزوار (الإصدار الأول)' : 'Visitor platform (v1)'}</a>
-            <a href="#/ops">{lang === 'ar' ? 'مساحة المزوّد' : 'Provider workspace'}</a>
-            <a href="#/geo">{lang === 'ar' ? 'الخريطة' : 'Geo intelligence'}</a>
-            <a href="#/demo">{lang === 'ar' ? 'شاشة العرض' : 'Presenter screen'}</a>
+          <nav aria-label={lang === 'ar' ? 'روابط' : 'Links'}>
+            <a href="#/call">{lang === 'ar' ? 'مساحة التشغيل' : 'Operator workspace'}</a>
+            <a href="#/qr">{lang === 'ar' ? 'رموز QR' : 'QR codes'}</a>
+            <a href="#/visitors">{lang === 'ar' ? 'الإصدار الأول' : 'Version 1'}</a>
             <a href="credits.html">{lang === 'ar' ? 'المصادر والشعارات' : 'Credits & logos'}</a>
           </nav>
         </div>
