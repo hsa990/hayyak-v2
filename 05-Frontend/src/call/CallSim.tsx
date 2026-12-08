@@ -4,22 +4,26 @@
 // Voice is NOT built: this is a labelled simulation. Line data, top-up offers and intent come from the
 // operator simulator and the agent (/operator/lines, /operator/topup-offers, /agent/chat) through the one API client;
 // the outage source, the cache layer and the background checks are simulated here and marked TODO.
-import { useEffect, useReducer, useRef } from 'react'
-import { api, ApiError, USE_MOCK, type TopupOffer } from '../shared/api'
+import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
+import { api, ApiError, type TopupOffer } from '../shared/api'
 import type { ChatReply, OperatorLine } from '../shared/types'
 import { OFFER_SAR } from '../agentic/autopilot'
 import { Waves } from '../site/Art'
-import { setOpsLang, useOpsLang, type OpsLang } from '../ops/opsLang'
+import { useOpsLang, type OpsLang } from '../ops/opsLang'
 import {
   CHECK_LIMIT_MS, LANG_NAME, PROMPTS, RTL_LANGS, SCENARIOS, detectCallLang, fill, isCallLang,
   type CallLang, type Intent, type PromptKey, type Scenario, type ScenarioId, type Utterance,
 } from './callScript'
 import { addTurn, endSession, loadSession, onSession, openSession, type LiveSession } from './live'
 import { CALLER_HUMAN_LINES, SOURCE_LABEL, translate } from './translate'
-import { lastListenError, listen, pickVoice, speak, stopListening, stopSpeaking, sttSupported, ttsSupported, yesNo } from './voice'
+import { lastListenError, listen, speak, stopListening, stopSpeaking, sttSupported, ttsSupported, yesNo } from './voice'
 import { maskMsisdn, saveHandoff, type HandoffRecord } from './handoff'
 import { cases } from './casesApi'
-import './call.css'
+import AppShell, { Chip } from '../ivr/AppShell'
+import { Icon } from '../ivr/Shell'
+import { I } from '../ivr/icons'
+import { PROVIDERS } from '../ivr/providers'
+import './cx.css'
 
 type Phase = 'idle' | 'ringing' | 'lookup' | 'listen' | 'thinking' | 'confirm' | 'consent' | 'acting' | 'keypad' | 'human' | 'ended'
 type Who = 'hayyak' | 'caller' | 'agent' | 'system'
@@ -32,10 +36,15 @@ interface Turn {
   en?: string // system notes and caller gloss in English
   src?: { ar: string; en: string }
   key?: string // a key the caller pressed
+  at?: number // when it happened (ms), for the timestamps on screen
 }
 type RowState = 'wait' | 'ok' | 'warn' | 'bad' | 'skip'
 interface Row { id: string; label: { ar: string; en: string }; value?: { ar: string; en: string }; state: RowState; ms?: number; src: { ar: string; en: string } }
 interface Outcome { kind: 'resolved' | 'handoff'; ar: string; en: string; verify?: { ar: string; en: string } }
+// The controlled workflow shown on screen, written only from real runtime events in this file
+export type StepId = 'understand' | 'retrieve' | 'diagnose' | 'authorize' | 'execute' | 'verify'
+export type StepState = 'active' | 'done' | 'fail' | 'skip'
+export interface FlowStep { state: StepState; ar: string; en: string; at: number }
 
 interface Call {
   id: number
@@ -64,6 +73,8 @@ interface Call {
   seenAgent: number // agent turns already shown on the caller's side
   seenSms: number // ticket follow-ups already shown
   humanLine: number
+  flow: Partial<Record<StepId, FlowStep>>
+  detected: CallLang | null // language detected from the caller's own words (agent or local rules)
 }
 
 const T = {
@@ -144,7 +155,7 @@ function newCall(sc: Scenario, id: number): Call {
   return {
     id, sc, phase: 'idle', lang: rememberedLang(sc), turns: [], l1: [], l2: [], l3: [], greetMs: null,
     line: null, lineSource: 'operator', outageSeen: null, likely: null, understood: null, unclear: 0, offer: null,
-    lastPrompt: [], tried: [], outcome: null, started: 0, expect: [], session: `call-${sc.id}-${Date.now()}`, caseId: null, seenAgent: 0, seenSms: 0, humanLine: 0,
+    lastPrompt: [], tried: [], outcome: null, started: 0, expect: [], session: `call-${sc.id}-${Date.now()}`, caseId: null, seenAgent: 0, seenSms: 0, humanLine: 0, flow: {}, detected: null,
   }
 }
 
@@ -172,11 +183,23 @@ export default function CallSim() {
   const listening = useRef<null | (() => void)>(null)
   const skipKey = useRef(false) // a spoken yes/no drives the keypad logic without showing a key press
   const cur = c.current
+  const [prov, setProv] = useState<string>(() => { try { return localStorage.getItem('hayyak.provider') || 'stc' } catch { return 'stc' } })
+  const pickProv = (id: string) => { setProv(id); try { localStorage.setItem('hayyak.provider', id) } catch { /* ignore */ } }
+  const [mtab, setMtab] = useState<'call' | 'conv' | 'ctx'>('call')
+  const [ctab, setCtab] = useState<'conv' | 'tools'>('conv')
+  const [showAr, setShowAr] = useState(true)
+  const [showKeys, setShowKeys] = useState(false)
+  const [speaking, setSpeaking] = useState(false)
+  useEffect(() => { const t = setInterval(() => setSpeaking(typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking), 300); return () => clearInterval(t) }, [])
+  // The guided trial (#/trial) follows the call through this event: real phases and workflow steps only
+  useEffect(() => { window.dispatchEvent(new CustomEvent('hayyak:call', { detail: { scenario: cur.sc.id, phase: cur.phase, flow: cur.flow, outcome: cur.outcome?.kind ?? null, verified: cur.flow.verify?.state === 'done', caseId: cur.caseId, agentLive: live2.current?.state === 'connected', lang: cur.lang } })) })
+  // The trial can pick the scenario: #/call?scenario=zero_balance
+  useEffect(() => { const m = /[?&]scenario=([a-z_]+)/.exec(window.location.hash); if (m && SCENARIOS.some((x) => x.id === m[1]) && c.current.phase === 'idle') pickScenario(m[1] as ScenarioId) }, [])
 
   useEffect(() => {
     document.documentElement.lang = ui
     document.documentElement.dir = ui === 'ar' ? 'rtl' : 'ltr'
-    document.title = ui === 'ar' ? 'حيّاك · محاكاة مكالمة' : 'HAYYAK · Call simulation'
+    document.title = ui === 'ar' ? 'حيّاك · تجربة المكالمة' : 'HAYYAK · Call Experience'
   }, [ui])
   useEffect(() => { convRef.current?.scrollTo({ top: convRef.current.scrollHeight, behavior: 'smooth' }) }, [cur.turns.length])
 
@@ -184,7 +207,8 @@ export default function CallSim() {
   const live = (id: number) => c.current.id === id && c.current.phase !== 'ended'
   const set = (patch: Partial<Call>) => { Object.assign(c.current, patch); render() }
   let tid = cur.turns.length
-  const push = (t: Omit<Turn, 'id'>) => { if (t.key && skipKey.current) return; c.current.turns = [...c.current.turns, { ...t, id: ++tid + Math.random() }]; render() }
+  const push = (t: Omit<Turn, 'id'>) => { if (t.key && skipKey.current) return; c.current.turns = [...c.current.turns, { ...t, id: ++tid + Math.random(), at: Date.now() }]; render() }
+  const step = (id: StepId, state: StepState, ar: string, en: string) => { c.current.flow = { ...c.current.flow, [id]: { state, ar, en, at: Date.now() } }; render() }
   const note = (ar: string, en: string) => push({ who: 'system', text: '', ar, en })
   const say = (keys: { key: PromptKey; vars?: Record<string, string | number> }[], remember = true) => {
     const lang = c.current.lang
@@ -279,6 +303,7 @@ export default function CallSim() {
     await sleep(1500)
     if (!live(id)) return
     set({ phase: 'lookup' })
+    step('retrieve', 'active', 'قراءة سياق المتصل من المشغّل', 'Reading caller context from the operator')
     const t0 = performance.now()
 
     // Layer 1: the ready-made card from the event-fed cache. TODO: operator CRM / event stream (simulated here)
@@ -322,6 +347,8 @@ export default function CallSim() {
     const likely: Intent | null = outageSeen ? 'internet' : line.status === 'not_activated' ? 'sim' : zero ? 'balance' : null
     const greetMs = Math.round(performance.now() - t0)
     set({ line, outageSeen, likely, greetMs, phase: 'listen', expect: ['9', '0'] })
+    step('retrieve', c.current.lineSource === 'fallback' ? 'fail' : 'done', c.current.lineSource === 'fallback' ? 'الخادم غير متاح: بيانات بديلة محلية' : `GET /operator/lines · ${ms} م.ث · فحص قراءة فقط`, c.current.lineSource === 'fallback' ? 'Server unreachable: local fallback data' : `GET /operator/lines · ${ms} ms · read-only check`)
+    step('understand', 'active', 'بانتظار كلام المتصل', 'Waiting for the caller')
     if (lineR.err) note('تعذّر الوصول للخادم: تُستخدم بيانات بديلة محلية للعرض', 'Server unreachable: using local fallback data for the demo')
 
     // Greeting in the caller's language, with the likely reason
@@ -396,6 +423,7 @@ export default function CallSim() {
       return
     }
     set({ understood })
+    step('understand', 'done', `فُهم الطلب: ${REASON[understood].ar}${r.v ? ` · ${r.v.engine === 'llm' ? 'نموذج لغوي' : 'قواعد'}` : ''}`, `Understood: ${REASON[understood].en}${r.v ? ` · ${r.v.engine} engine` : ''}`)
     say([{ key: understood === 'internet' ? 'confirm_internet' : understood === 'balance' ? 'confirm_balance' : 'confirm_sim' }])
     set({ phase: 'confirm', expect: ['1', '9', '0'] })
   }
@@ -405,10 +433,13 @@ export default function CallSim() {
     const id = call.id
     const line = call.line!
     set({ understood: intent, phase: 'acting', expect: [] })
+    if (!c.current.flow.understand || c.current.flow.understand.state !== 'done') step('understand', 'done', `فُهم الطلب: ${REASON[intent].ar}`, `Understood: ${REASON[intent].en}`)
+    step('diagnose', 'active', 'تشخيص بالقواعد والفحوص', 'Diagnosing with rules and checks')
     await sleep(500)
     if (!live(id)) return
     if (intent === 'internet') {
       if (call.outageSeen) {
+        step('diagnose', 'done', 'قاعدة: عطل معروف في خلية المتصل، لا إجراء مدفوع', 'Rule: known outage on the caller\'s cell, no paid action')
         say([{ key: 'outage_answer', vars: { eta: call.sc.outage!.eta[c.current.lang] } }])
         note('لم يُعرض أي شراء: يوجد عطل في خلية المتصل', 'No offer made: there is an outage on the caller\'s cell')
         c.current.tried.push('أبلغ المتصل بالعطل وموعد الإصلاح')
@@ -423,7 +454,9 @@ export default function CallSim() {
       if (ds) {
         row('l2', { id: 'session', label: { ar: 'جلسة البيانات', en: 'Data session' }, value: ds.data_session === 'down' ? { ar: 'مقطوعة', en: 'Down' } : { ar: 'تعمل', en: 'Up' }, state: ds.data_session === 'down' ? 'bad' : 'ok', ms: Math.round(performance.now() - t0), src: SRC.net })
         c.current.tried.push(`فُحصت جلسة البيانات: ${ds.data_session === 'down' ? 'مقطوعة' : 'تعمل'}`)
+        step('diagnose', 'done', `GET /netsim · جلسة البيانات ${ds.data_session === 'down' ? 'مقطوعة' : 'تعمل'}`, `GET /netsim · data session ${ds.data_session}`)
         if (ds.data_session === 'down') {
+          step('authorize', 'active', 'إعادة تسجيل الخط: بانتظار «نعم» صريحة', 'Re-registration: waiting for an explicit yes')
           say([{ key: 'rereg_offer' }])
           note('إجراء مصرّح: إعادة تسجيل الخط في الشبكة. لن يُنفّذ إلا بـ«نعم» صريحة من المتصل', 'Authorized action: network re-registration. It runs only on the caller\'s explicit yes')
           return set({ phase: 'consent', expect: ['1', '2', '0'] })
@@ -437,6 +470,7 @@ export default function CallSim() {
     }
     if (intent === 'balance') {
       if (line.balance_sar > 1) {
+        step('diagnose', 'done', `الرصيد ${line.balance_sar} ريال: لا إجراء مطلوب`, `Balance ${line.balance_sar} SAR: no action needed`)
         say([{ key: 'balance_ok', vars: { bal: line.balance_sar, gb: gb(line.data_mb_left) } }])
         return finish({ kind: 'resolved', ar: 'حُلّت دون موظف: قُرئ الرصيد', en: 'Resolved without an agent: balance read out' })
       }
@@ -448,6 +482,8 @@ export default function CallSim() {
       }
       if (!live(id)) return
       set({ offer })
+      step('diagnose', 'done', `الرصيد ${line.balance_sar} ريال · عرض شحن مؤهل ${offer.offer_id}`, `Balance ${line.balance_sar} SAR · eligible top-up ${offer.offer_id}`)
+      step('authorize', 'active', `شحن ${OFFER_SAR} ريال: بانتظار «نعم» صريحة`, `${OFFER_SAR} SAR top-up: waiting for an explicit yes`)
       note(`طلب شحن ${OFFER_SAR} ريال مُعلّق بانتظار موافقة المتصل · ${offer.offer_id}`, `Top-up request ${OFFER_SAR} SAR pending the caller's yes · ${offer.offer_id}`)
       say([{ key: 'balance_offer', vars: { bal: line.balance_sar, amt: OFFER_SAR } }])
       return set({ phase: 'consent', expect: ['1', '2', '0'] })
@@ -469,6 +505,8 @@ export default function CallSim() {
     const id = call.id
     set({ phase: 'acting', expect: [] })
     push({ who: 'caller', text: '', key: yes ? '1' : '2' })
+    step('authorize', yes ? 'done' : 'fail', yes ? 'وافق المتصل صراحةً (1)' : 'رفض المتصل (2): لا تنفيذ', yes ? 'Caller said yes (1)' : 'Caller said no (2): nothing runs')
+    if (yes) step('execute', 'active', 'تنفيذ الإجراء المصرّح به', 'Running the authorized action')
     if (call.understood === 'balance' && call.offer) {
       if (!yes) {
         try { await api.declineTopupOffer(call.offer.offer_id) } catch { /* expires on its own */ }
@@ -480,6 +518,8 @@ export default function CallSim() {
       try {
         const done = await api.confirmTopupOffer(call.offer.offer_id)
         if (!live(id)) return
+        step('execute', 'done', `POST /operator/topup-offers/${call.offer.offer_id}/confirm`, `POST /operator/topup-offers/${call.offer.offer_id}/confirm`)
+        step('verify', 'active', 'إعادة قراءة الخط من المشغّل', 'Re-reading the line from the operator')
         note(`نفّذ المشغّل الشحن بموافقة المتصل · POST /operator/topup-offers/${call.offer.offer_id}/confirm`, `Operator ran the top-up on the caller's yes · POST /operator/topup-offers/${call.offer.offer_id}/confirm`)
         // Verify: read the line again from the operator, never assume
         const again = await api.getLine(call.sc.msisdn).catch(() => done.line)
@@ -487,6 +527,7 @@ export default function CallSim() {
         set({ line: again })
         row('l2', { id: 'balance', label: L2_LABEL.balance, value: { ar: `${again.balance_sar} ريال`, en: `${again.balance_sar} SAR` }, state: 'ok', src: SRC.line })
         row('l2', { id: 'data', label: L2_LABEL.data, value: { ar: `${gb(again.data_mb_left)} جيجابايت`, en: `${gb(again.data_mb_left)} GB` }, state: again.data_mb_left > 0 ? 'ok' : 'warn', src: SRC.line })
+        step('verify', again.balance_sar > 0 ? 'done' : 'fail', `تحقق: الرصيد ${again.balance_sar} ريال`, `Verified: balance ${again.balance_sar} SAR`)
         say([{ key: 'balance_done', vars: { amt: OFFER_SAR, bal: again.balance_sar } }])
         c.current.tried.push(`شحن ${OFFER_SAR} ريال بموافقة المتصل`)
         void cases.outcome(call.session, 'ai_verified')
@@ -507,6 +548,8 @@ export default function CallSim() {
         await cases.reregister(call.sc.msisdn)
         if (!live(id)) return
         c.current.tried.push('أُعيد تسجيل الخط في الشبكة بموافقة المتصل')
+        step('execute', 'done', 'POST /netsim/lines/…/reregister (محاكاة)', 'POST /netsim/lines/…/reregister (simulated)')
+        step('verify', 'active', 'إعادة فحص جلسة البيانات', 'Re-checking the data session')
         note('نُفّذت إعادة التسجيل بموافقة المتصل · POST /netsim/lines/…/reregister (محاكاة)', 'Re-registration done on the caller\'s yes · POST /netsim/lines/…/reregister (simulated)')
         say([{ key: 'rereg_check' }])
         await sleep(1500)
@@ -516,6 +559,7 @@ export default function CallSim() {
         const after = await cases.dataSession(call.sc.msisdn)
         if (!live(id)) return
         const up = after.data_session === 'up'
+        step('verify', up ? 'done' : 'fail', up ? 'تحقق: جلسة البيانات تعمل' : 'تحقق: ما زالت مقطوعة، لا يُدّعى الحل', up ? 'Verified: data session up' : 'Checked: still down, no fix claimed')
         row('l2', { id: 'session', label: { ar: 'جلسة البيانات (بعد الإجراء)', en: 'Data session (after the action)' }, value: up ? { ar: 'تعمل', en: 'Up' } : { ar: 'ما زالت مقطوعة', en: 'Still down' }, state: up ? 'ok' : 'bad', ms: Math.round(performance.now() - t0), src: SRC.net })
         c.current.tried.push(`تحقق بعد الإجراء: جلسة البيانات ${up ? 'عادت تعمل' : 'ما زالت مقطوعة'}`)
         if (up) {
@@ -537,6 +581,8 @@ export default function CallSim() {
     note('أُرسلت خطوات التسجيل وأقرب فرع برسالة نصية (محاكاة)', 'Registration steps and nearest outlet sent by SMS (simulated)')
     const again = await api.getLine(call.sc.msisdn).catch(() => call.line!)
     if (!live(id)) return
+    step('execute', 'done', 'خطوات التسجيل برسالة نصية (محاكاة)', 'Registration steps by SMS (simulated)')
+    step('verify', 'done', `تحقق من المشغّل: الخط ${STATUS_TEXT[again.status]?.ar ?? again.status}`, `Checked with the operator: line ${STATUS_TEXT[again.status]?.en ?? again.status}`)
     say([{ key: 'sim_done' }])
     c.current.tried.push('أرسل خطوات التسجيل برسالة نصية')
     return finish({ kind: 'resolved', ar: 'حُلّت دون موظف: إرشاد بالخطوات', en: 'Resolved without an agent: guided with the steps' },
@@ -545,6 +591,10 @@ export default function CallSim() {
 
   async function finish(o: Outcome, verify?: Outcome['verify']) {
     const id = c.current.id
+    const f = c.current.flow
+    for (const k of ['authorize', 'execute'] as StepId[]) if (!f[k]) step(k, 'skip', 'غير مطلوب في هذه الحالة', 'Not needed here')
+    if (verify && f.verify?.state !== 'done' && f.verify?.state !== 'fail') step('verify', 'done', verify.ar, verify.en)
+    else if (!f.verify) step('verify', 'skip', 'لا إجراء للتحقق منه', 'Nothing to verify')
     await sleep(900)
     if (!live(id)) return
     say([{ key: 'bye' }], false)
@@ -554,6 +604,7 @@ export default function CallSim() {
   function handoff(reason: string) {
     const call = c.current
     if (call.phase === 'ended') return
+    for (const [k, v] of Object.entries(call.flow) as [StepId, FlowStep][]) if (v.state === 'active') step(k, 'skip', 'توقف عند التحويل لموظف', 'Stopped at the hand-off')
     say([{ key: 'handoff' }], false)
     const line = call.line
     const words = call.turns.filter((t) => t.who === 'caller' && t.text).map((t) => ({ text: t.text, ar: t.ar ?? '', lang: t.lang ?? call.lang }))
@@ -662,6 +713,7 @@ export default function CallSim() {
     const call = c.current
     const viaAgent = isCallLang(agentLang)
     const heard = viaAgent ? agentLang : detectCallLang(text)
+    if (heard) c.current.detected = heard
     if (!heard || heard === call.lang) return
     const from = call.lang
     try { localStorage.setItem(LANG_KEY(call.sc.msisdn), heard) } catch { /* ignore */ }
@@ -718,151 +770,384 @@ export default function CallSim() {
   const sc = cur.sc
   const active = !['idle', 'ended'].includes(cur.phase)
   const callerDir = (l?: CallLang) => (l && RTL_LANGS.includes(l) ? 'rtl' : 'ltr')
+  const provider = PROVIDERS.find((p) => p.id === prov) ?? PROVIDERS[0]
+  const sysTurns = cur.turns.filter((t) => t.who === 'system')
+  const scripted = sc.says[Math.min(cur.unclear, sc.says.length - 1)]
+  const agentLive = live2.current?.state === 'connected'
+  const canMic = sttSupported() && ['listen', 'confirm', 'consent', 'keypad', 'human'].includes(cur.phase) && (cur.phase !== 'human' || agentLive)
+  const canKeys = active && cur.phase !== 'ringing' && cur.phase !== 'human'
+  const hhmm = (t?: number) => (t ? new Date(t).toLocaleTimeString(ui === 'ar' ? 'ar-SA-u-nu-latn' : 'en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '')
+  const lineRow = (id: string) => cur.l2.find((r) => r.id === id)
+  const retrieving = cur.phase === 'lookup'
+  const detectedLang = cur.detected
+  const confirmedLang = cur.understood ? cur.lang : null
 
   return (
-    <div className="cs" dir={ui === 'ar' ? 'rtl' : 'ltr'} lang={ui}>
-      <header className="cs-head">
-        <a className="cs-brand" href="#/" aria-label="HAYYAK">
-          <Waves className="cs-waves" />
-          <span className="cs-word">حيّاك</span>
-        </a>
-        <div className="cs-head-title">
-          <h1>{tx(T.title, ui)}</h1>
-          <span className="cs-sim" role="note">{tx(T.label, ui)} <span className="cs-sim-2" lang={ui === 'ar' ? 'en' : 'ar'}>· {ui === 'ar' ? T.label.en : T.label.ar}</span></span>
-        </div>
-        <div className="cs-head-tools">
-          <span className="cs-src">{tx(T.src, ui)}: {tx(USE_MOCK ? T.srcMock : T.srcApi, ui)}</span>
-          {ttsSupported() && <button type="button" className="cs-lang" aria-pressed={voiceOn.current} onClick={toggleVoice} title={pickVoice(cur.lang)?.name ?? ''}>{voiceOn.current ? '🔊' : '🔇'} {tx(voiceOn.current ? { ar: 'الصوت يعمل', en: 'Voice on' } : { ar: 'الصوت متوقف', en: 'Voice off' }, ui)}</button>}
-          <button type="button" className="cs-lang" onClick={() => setOpsLang(ui === 'ar' ? 'en' : 'ar')}>{ui === 'ar' ? 'English' : 'العربية'}</button>
-        </div>
-      </header>
-
-      <nav className="cs-pick" aria-label={tx(T.pick, ui)}>
-        <span className="cs-pick-label">{tx(T.pick, ui)}</span>
-        <div className="cs-pick-row">
-          {SCENARIOS.map((s, i) => (
-            <button key={s.id} type="button" className={`cs-chip${s.id === sc.id ? ' is-on' : ''}`} aria-pressed={s.id === sc.id} disabled={active} onClick={() => pickScenario(s.id)}>
-              <b>{i + 1}. {tx(s.title, ui)}</b>
-              <small>{LANG_NAME[s.lang][ui]} · {tx(s.hint, ui)}</small>
+    <AppShell
+      active="call"
+      workspace
+      title={{ ar: 'تجربة المكالمة', en: 'Call Experience' }}
+      sub={{ ar: 'وكيل صوتي يفهم السياق ويتصرف بإجراءات مصرّح بها ويتحقق منها', en: 'A context-aware voice agent that acts only through authorized, verified tools' }}
+      actions={
+        <>
+          <select className="ap-select" aria-label={tx({ ar: 'السيناريو', en: 'Scenario' }, ui)} value={sc.id} disabled={active} onChange={(e) => pickScenario(e.target.value as ScenarioId)}>
+            {SCENARIOS.map((s) => <option key={s.id} value={s.id}>{tx(s.title, ui)} · {LANG_NAME[s.lang][ui]}</option>)}
+          </select>
+          <select className="ap-select cx-prov-sel" aria-label={tx({ ar: 'المشغّل (محاكى)', en: 'Operator (simulated)' }, ui)} value={provider.id} onChange={(e) => pickProv(e.target.value)}>
+            {PROVIDERS.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          <Chip tone={cur.phase === 'idle' ? 'off' : cur.phase === 'ended' ? (cur.outcome?.kind === 'handoff' ? 'info' : 'ok') : 'live'}>{tx(PHASE[cur.phase], ui)}</Chip>
+        </>
+      }
+    >
+      <div className="cx" data-phase={cur.phase}>
+        <div className="cx-mtabs" role="tablist" aria-label={tx({ ar: 'أقسام المكالمة', en: 'Call sections' }, ui)}>
+          {(['call', 'conv', 'ctx'] as const).map((m) => (
+            <button key={m} type="button" role="tab" aria-selected={mtab === m} onClick={() => setMtab(m)}>
+              {tx(m === 'call' ? { ar: 'المكالمة', en: 'Call' } : m === 'conv' ? { ar: 'المحادثة', en: 'Conversation' } : { ar: 'سياق المتصل', en: 'Context' }, ui)}
             </button>
           ))}
         </div>
-        {cur.phase === 'idle' && cur.lang !== sc.lang && (
-          <p className="cs-saved">
-            {tx({ ar: 'لغة محفوظة من مكالمة سابقة', en: 'Language saved from an earlier call' }, ui)}: <b>{LANG_NAME[cur.lang][ui]}</b>
-            <button type="button" onClick={forgetLang}>{tx({ ar: 'إعادة لغة الشريحة', en: 'Reset to SIM language' }, ui)}</button>
-          </p>
-        )}
-      </nav>
 
-      <main className="cs-grid" dir="ltr">
-        {/* Phone: the caller's side */}
-        <section className="cs-phone-wrap" aria-label="Caller phone">
-          <div className={`cs-phone ph-${cur.phase}`} dir={ui === 'ar' ? 'rtl' : 'ltr'}>
-            <div className="cs-phone-notch" />
-            <div className="cs-phone-sim">{tx(T.label, ui)}</div>
-            <div className="cs-phone-top">
-              <div className={`cs-avatar${cur.phase === 'ringing' ? ' is-ringing' : ''}`}><Waves className="cs-waves" /></div>
-              <div className="cs-callee">{tx(T.care, ui)}</div>
-              <div className="cs-callstate">
-                {cur.phase === 'idle' ? '—' : cur.phase === 'ringing' ? tx(T.incoming, ui) : cur.phase === 'ended' ? (cur.outcome?.kind === 'handoff' ? tx(T.toAgent, ui) : '✓') : <Clock since={cur.started} />}
-              </div>
+        <div className="cx-grid" data-m={mtab}>
+          {/* ---------- the call (customer side) ---------- */}
+          <section className="cx-call" data-tour="call-panel" aria-label={tx({ ar: 'المكالمة', en: 'The call' }, ui)}>
+            <div className="cx-call-top">
+              {provider.logo
+                ? <span className="cx-prov"><img src={provider.logo} alt={provider.name} /></span>
+                : <span className="cx-prov cx-prov--name">{provider.name}</span>}
+              <span className="cx-sim">{tx({ ar: 'مشغّل محاكى', en: 'Simulated operator' }, ui)}</span>
             </div>
-            <div className="cs-keypad" role="group" aria-label="Keypad" dir="ltr">
-              {KEYS.map((k) => {
-                const live = active && (k === '0' || k === '9' || cur.expect.includes(k))
+            <div className={`cx-avatar${cur.phase === 'ringing' ? ' is-ringing' : ''}${active ? ' is-live' : ''}`}>
+              <Icon d={I.user} />
+            </div>
+            <div className="cx-who-big">{tx({ ar: 'متصل (شخصية خيالية)', en: 'Fictional caller' }, ui)}</div>
+            <div className="cx-num" dir="ltr">{maskMsisdn(sc.msisdn)}</div>
+            <div className="cx-state">
+              <span className={`cx-dot${active ? ' is-live' : ''}`} aria-hidden />
+              <span>{tx(PHASE[cur.phase], ui)}</span>
+              {active && cur.phase !== 'ringing' && <b className="num"><Clock since={cur.started} /></b>}
+            </div>
+            <div className="cx-langpill" title={tx({ ar: 'لغة المكالمة الحالية', en: 'Current call language' }, ui)}>
+              <Icon d={I.globe} /> {LANG_NAME[cur.lang].native}
+            </div>
+
+            <div className="cx-audio">
+              <MicMeter on={!!listening.current} />
+              <span className="cx-audio-l">
+                {listening.current
+                  ? tx({ ar: 'المايك يعمل · مستوى الصوت الحقيقي', en: 'Mic live · real input level' }, ui)
+                  : speaking
+                    ? tx({ ar: 'حيّاك يتكلم (صوت المتصفح)', en: 'HAYYAK speaking (browser voice)' }, ui)
+                    : tx({ ar: 'المايك متوقف', en: 'Mic idle' }, ui)}
+              </span>
+            </div>
+
+            {cur.phase === 'idle' ? (
+              <div className="cx-start">
+                <button type="button" className="cx-go" data-tour="start" onClick={() => void start()}>
+                  <Icon d={I.phone} /> {tx(T.start, ui)}
+                </button>
+                {cur.lang !== sc.lang && (
+                  <p className="cx-saved">
+                    {tx({ ar: 'لغة محفوظة من مكالمة سابقة', en: 'Saved from an earlier call' }, ui)}: <b>{LANG_NAME[cur.lang][ui]}</b>{' '}
+                    <button type="button" onClick={forgetLang}>{tx({ ar: 'إعادة لغة الشريحة', en: 'Reset' }, ui)}</button>
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="cx-ctrls" role="group" aria-label={tx({ ar: 'أدوات المكالمة', en: 'Call controls' }, ui)}>
+                <CtrlBtn icon={listening.current ? I.micOff : I.mic} label={listening.current ? tx({ ar: 'إيقاف', en: 'Stop' }, ui) : tx({ ar: 'المايك', en: 'Mic' }, ui)} on={!!listening.current} disabled={!canMic} why={!sttSupported() ? tx({ ar: 'المتصفح لا يدعم التعرّف على الكلام', en: 'This browser has no speech recognition' }, ui) : undefined} onClick={() => void micTurn()} />
+                <CtrlBtn icon={voiceOn.current ? I.vol : I.volOff} label={tx({ ar: 'الصوت', en: 'Speaker' }, ui)} on={voiceOn.current} disabled={!ttsSupported()} onClick={toggleVoice} />
+                <CtrlBtn icon={I.globe} label={tx({ ar: 'اللغة (9)', en: 'Language (9)' }, ui)} disabled={!['listen', 'confirm', 'consent', 'keypad'].includes(cur.phase)} onClick={() => press('9')} />
+                <CtrlBtn icon={I.keypad} label={tx({ ar: 'لوحة الأرقام', en: 'Keypad' }, ui)} on={showKeys} onClick={() => setShowKeys((v) => !v)} />
+                <CtrlBtn icon={I.headset} label={tx({ ar: 'موظف (0)', en: 'Agent (0)' }, ui)} disabled={!canKeys} onClick={() => press('0')} tour="human" />
+                {active
+                  ? <CtrlBtn icon={I.phoneOff} label={tx({ ar: 'إنهاء', en: 'End' }, ui)} danger onClick={hangUp} />
+                  : <CtrlBtn icon={I.refresh} label={tx({ ar: 'مكالمة جديدة', en: 'New call' }, ui)} onClick={() => pickScenario(sc.id)} />}
+              </div>
+            )}
+            {showKeys && cur.phase !== 'idle' && (
+              <div className="cx-keypad" role="group" aria-label="Keypad" dir="ltr">
+                {KEYS.map((k) => {
+                  const ok = canKeys && (k === '0' || k === '9' || cur.expect.includes(k))
+                  return (
+                    <button key={k} type="button" className={cur.expect.includes(k) && k !== '9' && k !== '0' ? 'is-hint' : undefined} disabled={!ok} onClick={() => press(k)}>
+                      {k}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+            <p className="cx-call-note">{tx({ ar: 'صوت المتصفح، وليس اتصالًا هاتفيًا (SIP)', en: 'Browser voice, not phone telephony (SIP)' }, ui)}</p>
+          </section>
+
+          {/* ---------- workflow + conversation ---------- */}
+          <section className="cx-center">
+            <ol className="cx-flow" data-tour="workflow" aria-label={tx({ ar: 'مسار العمل المضبوط', en: 'Controlled workflow' }, ui)}>
+              {STEPS.map((s, i) => {
+                const f = cur.flow[s.id]
                 return (
-                  <button key={k} type="button" className={`cs-key${cur.expect.includes(k) && k !== '9' && k !== '0' ? ' is-hint' : ''}${k === '0' ? ' is-zero' : ''}`} disabled={!live} onClick={() => press(k)}>
-                    <span>{k}</span>
-                    <small>{k === '1' ? tx({ ar: 'تأكيد', en: 'yes' }, ui) : k === '9' ? tx({ ar: 'لغة', en: 'lang' }, ui) : k === '0' ? tx({ ar: 'موظف', en: 'agent' }, ui) : k === '2' ? tx({ ar: 'لا', en: 'no' }, ui) : ' '}</small>
-                  </button>
+                  <li key={s.id} className={`is-${f?.state ?? 'idle'}`} title={f ? tx(f, ui) : tx(s.kind, ui)}>
+                    <span className="cx-flow-n">{f?.state === 'done' ? <Icon d={I.check} /> : f?.state === 'fail' ? <Icon d={I.x} /> : i + 1}</span>
+                    <span className="cx-flow-t">
+                      <b>{tx(s.label, ui)}</b>
+                      <small>{f ? tx(f, ui) : tx(s.kind, ui)}</small>
+                    </span>
+                  </li>
                 )
               })}
-            </div>
-            <div className="cs-phone-actions">
-              {cur.phase === 'idle' && <button type="button" className="cs-btn cs-btn-go" onClick={() => void start()}>{tx(T.start, ui)}</button>}
-              {active && <button type="button" className="cs-btn cs-btn-end" onClick={hangUp}>{tx(T.hang, ui)}</button>}
-              {cur.phase === 'ended' && <button type="button" className="cs-btn cs-btn-go" onClick={() => pickScenario(sc.id)}>{tx(T.restart, ui)}</button>}
-            </div>
-          </div>
-        </section>
+            </ol>
 
-        {/* Conversation as subtitles */}
-        <section className="cs-conv" aria-label={tx(T.conv, ui)} dir={ui === 'ar' ? 'rtl' : 'ltr'}>
-          <div className="cs-panel-head">
-            <h2>{tx(T.conv, ui)}</h2>
-            <span className="cs-lang-now">{LANG_NAME[cur.lang].native}{cur.lang !== 'ar' && ' + العربية'}</span>
-          </div>
-          <div className="cs-turns" ref={convRef} aria-live="polite">
-            {cur.turns.length === 0 && <p className="cs-empty">{tx(T.idleHint, ui)}</p>}
-            {cur.turns.map((t) => t.who === 'system' ? (
-              <div key={t.id} className="cs-turn is-system">{ui === 'ar' ? t.ar : t.en}</div>
-            ) : t.key ? (
-              <div key={t.id} className="cs-turn is-key"><span>{tx(T.pressed, ui)}</span> <kbd>{t.key}</kbd></div>
-            ) : (
-              <div key={t.id} className={`cs-turn is-${t.who}`}>
-                <div className="cs-who">{t.who === 'hayyak' ? tx(T.hayyak, ui) : t.who === 'agent' ? tx({ ar: 'الموظف', en: 'Agent' }, ui) : tx(T.caller, ui)}{t.lang && <em> · {LANG_NAME[t.lang][ui]}</em>}{t.src && <i>{tx(t.src, ui)}</i>}</div>
-                <p className="cs-say" dir={callerDir(t.lang)} lang={t.lang}>{t.text}</p>
-                {t.ar && <p className="cs-ar" dir="rtl" lang="ar">{t.ar}</p>}
-                {t.who === 'caller' && ui === 'en' && t.en && <p className="cs-gloss">{t.en}</p>}
+            <div className="ap-panel cx-conv">
+              <div className="cx-tabs" role="tablist">
+                <button type="button" role="tab" aria-selected={ctab === 'conv'} onClick={() => setCtab('conv')}>{tx({ ar: 'المحادثة', en: 'Conversation' }, ui)}</button>
+                <button type="button" role="tab" aria-selected={ctab === 'tools'} onClick={() => setCtab('tools')} data-tour="evidence">
+                  {tx({ ar: 'الأدوات والأدلة', en: 'Tools & Evidence' }, ui)} <span className="cx-count num">{sysTurns.length + cur.l2.length + cur.l3.length}</span>
+                </button>
+                <span className="cx-tabs-sp" />
+                {cur.lang !== 'ar' && (
+                  <label className="cx-trtoggle">
+                    <input type="checkbox" checked={showAr} onChange={(e) => setShowAr(e.target.checked)} />
+                    {tx({ ar: 'الترجمة العربية', en: 'Arabic translation' }, ui)}
+                  </label>
+                )}
               </div>
-            ))}
-            {cur.phase === 'thinking' && <div className="cs-turn is-system cs-dots" aria-label="…"><span /><span /><span /></div>}
-          </div>
-          <div className="cs-conv-foot">
-            {cur.phase === 'listen' && (
-              <button type="button" className="cs-btn cs-btn-speak" onClick={() => void callerSpeaks()}>
-                🎙 {tx(T.speak, ui)}: <span dir={callerDir(sc.says[Math.min(cur.unclear, sc.says.length - 1)].lang ?? sc.lang)}>«{sc.says[Math.min(cur.unclear, sc.says.length - 1)].text}»</span>
-              </button>
-            )}
-            {cur.phase === 'human' && (
-              live2.current?.state === 'connected'
-                ? <button type="button" className="cs-btn cs-btn-speak" onClick={() => void callerToAgent(CALLER_HUMAN_LINES[cur.humanLine][cur.lang], 'script')}>
-                    🎙 {tx(T.speak, ui)}: <span dir={callerDir(cur.lang)}>«{CALLER_HUMAN_LINES[cur.humanLine][cur.lang]}»</span>
-                  </button>
-                : <p className="cs-hint">{tx({ ar: 'بانتظار موظف… افتح مكتب الموظف في نافذة أخرى', en: 'Waiting for an agent… open the agent desk in another window' }, ui)} <a href="#/agent" target="_blank" rel="noreferrer">#/agent</a></p>
-            )}
-            {sttSupported() && ['listen', 'confirm', 'consent', 'keypad', 'human'].includes(cur.phase) && (cur.phase !== 'human' || live2.current?.state === 'connected') && (
-              <button type="button" className={`cs-btn cs-btn-speak cs-btn-mic${listening.current ? ' is-on' : ''}`} onClick={() => void micTurn()}>
-                {listening.current ? tx({ ar: '⏹ أستمع… اضغط للإيقاف', en: '⏹ Listening… tap to stop' }, ui) : `🎤 ${tx({ ar: 'تكلّم بالمايك', en: 'Speak into the mic' }, ui)} · ${LANG_NAME[cur.lang].native}`}
-              </button>
-            )}
-            {['confirm', 'consent', 'keypad'].includes(cur.phase) && (
-              <p className="cs-hint">{tx(T.press, ui)} {cur.expect.filter((k) => k !== '9').map((k) => <kbd key={k}>{k}</kbd>)}</p>
-            )}
-            <p className="cs-unreviewed">{tx(T.unreviewed, ui)}</p>
-          </div>
-        </section>
 
-        {/* Caller card */}
-        <section className="cs-card" aria-label={tx(T.card, ui)} dir={ui === 'ar' ? 'rtl' : 'ltr'}>
-          <div className="cs-panel-head">
-            <h2>{tx(T.card, ui)}</h2>
-            <span className="cs-num" dir="ltr">{maskMsisdn(sc.msisdn)}</span>
-          </div>
-          {cur.likely !== undefined && cur.greetMs !== null && (
-            <div className={`cs-likely${cur.likely ? '' : ' is-none'}`}>
-              <span>{tx(T.likely, ui)}</span>
-              <b>{cur.likely ? tx(REASON[cur.likely], ui) : tx({ ar: 'لا سبب واضح', en: 'No clear reason' }, ui)}</b>
-              <small>{tx(T.greetAt, ui)} <span dir="ltr">{cur.greetMs} ms</span> · {tx(T.limit, ui)}</small>
+              {ctab === 'conv' ? (
+                <div className="cx-turns" ref={convRef} aria-live="polite">
+                  {cur.turns.length === 0 && (
+                    <div className="cx-empty">
+                      <Icon d={I.phone} />
+                      <p>{tx({ ar: 'اختر سيناريو ثم ابدأ المكالمة. المتصل يتكلم بلغته، وحيّاك يقرأ سياق خطه قبل أن يرد.', en: 'Pick a scenario and start the call. The caller speaks their own language; HAYYAK reads their line before it answers.' }, ui)}</p>
+                    </div>
+                  )}
+                  {cur.turns.map((t) => t.who === 'system' ? (
+                    <div key={t.id} className="cx-ev"><i aria-hidden /><span>{ui === 'ar' ? t.ar : t.en}</span><time className="num">{hhmm(t.at)}</time></div>
+                  ) : t.key ? (
+                    <div key={t.id} className="cx-ev cx-ev--key"><span>{tx(T.pressed, ui)}</span> <kbd className="ap-kbd">{t.key}</kbd><time className="num">{hhmm(t.at)}</time></div>
+                  ) : (
+                    <div key={t.id} className={`cx-turn is-${t.who}`}>
+                      <span className="cx-turn-av" aria-hidden>{t.who === 'hayyak' ? <Waves /> : t.who === 'agent' ? <Icon d={I.headset} /> : <Icon d={I.user} />}</span>
+                      <div className="cx-turn-b">
+                        <div className="cx-turn-h">
+                          <b>{t.who === 'hayyak' ? tx(T.hayyak, ui) : t.who === 'agent' ? tx({ ar: 'الموظف', en: 'Agent' }, ui) : tx(T.caller, ui)}</b>
+                          {t.lang && <span>{LANG_NAME[t.lang][ui]}</span>}
+                          {t.src && <span className="cx-src">{tx(t.src, ui)}</span>}
+                          <time className="num">{hhmm(t.at)}</time>
+                        </div>
+                        <p className="cx-say" dir={callerDir(t.lang)} lang={t.lang}>{t.text}</p>
+                        {showAr && t.ar && <p className="cx-tr" dir="rtl" lang="ar">{t.ar}</p>}
+                        {t.who === 'caller' && ui === 'en' && t.en && <p className="cx-tr" dir="ltr">{t.en}</p>}
+                      </div>
+                    </div>
+                  ))}
+                  {cur.phase === 'thinking' && <div className="cx-ev cx-dots" aria-label="…"><span /><span /><span /></div>}
+                  {cur.outcome && <OutcomeCard call={cur} ui={ui} />}
+                </div>
+              ) : (
+                <div className="cx-tools">
+                  <p className="cx-tools-note">{tx({ ar: 'أحداث الأدوات الفعلية ونتائجها. لا يُعرض تفكير النموذج الداخلي.', en: 'Actual tool events and their results. No private model reasoning is shown.' }, ui)}</p>
+                  <Layer title={tx(T.l1, ui)} rows={cur.l1} ui={ui} />
+                  <Layer title={tx(T.l2, ui)} rows={cur.l2} ui={ui} />
+                  <Layer title={tx(T.l3, ui)} rows={cur.l3} ui={ui} />
+                  <div className="cx-layer">
+                    <h3>{tx({ ar: 'سجل الأحداث', en: 'Event log' }, ui)}</h3>
+                    {sysTurns.length === 0 ? <p className="cx-wait">—</p> : (
+                      <ul className="cx-log">{sysTurns.map((t) => <li key={t.id}><time className="num">{hhmm(t.at)}</time><span>{ui === 'ar' ? t.ar : t.en}</span></li>)}</ul>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="cx-foot" data-tour="speak">
+                {cur.phase === 'listen' && (
+                  <button type="button" className="cx-say-btn" onClick={() => void callerSpeaks()}>
+                    <Icon d={I.user} />
+                    <span>{tx(T.speak, ui)}</span>
+                    <q dir={callerDir(scripted.lang ?? sc.lang)}>{scripted.text}</q>
+                  </button>
+                )}
+                {cur.phase === 'confirm' && (
+                  <div className="cx-ask">
+                    <span>{tx({ ar: 'حيّاك يتأكد مما فهمه', en: 'HAYYAK confirms what it understood' }, ui)}</span>
+                    <button type="button" className="ap-btn ap-btn--primary ap-btn--sm" onClick={() => press('1')}><kbd>1</kbd> {tx({ ar: 'نعم، صحيح', en: 'Yes, correct' }, ui)}</button>
+                    <button type="button" className="ap-btn ap-btn--sm" onClick={() => press('2')}><kbd>2</kbd> {tx({ ar: 'لا', en: 'No' }, ui)}</button>
+                  </div>
+                )}
+                {cur.phase === 'consent' && (
+                  <div className="cx-ask cx-ask--auth" data-tour="consent">
+                    <Icon d={I.shield} />
+                    <span>{tx({ ar: 'طلب تفويض: لن يُنفّذ أي إجراء إلا بموافقة المتصل الصريحة', en: 'Authorization request: nothing runs without the caller\'s explicit yes' }, ui)}</span>
+                    <button type="button" className="ap-btn ap-btn--primary ap-btn--sm" onClick={() => press('1')}><kbd>1</kbd> {tx({ ar: 'المتصل يوافق', en: 'Caller agrees' }, ui)}</button>
+                    <button type="button" className="ap-btn ap-btn--sm" onClick={() => press('2')}><kbd>2</kbd> {tx({ ar: 'يرفض', en: 'Declines' }, ui)}</button>
+                  </div>
+                )}
+                {cur.phase === 'keypad' && (
+                  <div className="cx-ask">
+                    <span>{tx({ ar: 'لم يتضح الطلب: لوحة الأرقام', en: 'Request unclear: keypad' }, ui)}</span>
+                    {['1', '2', '3'].map((k) => <button key={k} type="button" className="ap-btn ap-btn--sm" onClick={() => press(k)}><kbd>{k}</kbd> {tx(k === '1' ? REASON.balance : k === '2' ? REASON.internet : REASON.sim, ui)}</button>)}
+                  </div>
+                )}
+                {cur.phase === 'human' && (agentLive
+                  ? (
+                    <button type="button" className="cx-say-btn" onClick={() => void callerToAgent(CALLER_HUMAN_LINES[cur.humanLine][cur.lang], 'script')}>
+                      <Icon d={I.user} />
+                      <span>{tx(T.speak, ui)}</span>
+                      <q dir={callerDir(cur.lang)}>{CALLER_HUMAN_LINES[cur.humanLine][cur.lang]}</q>
+                    </button>
+                  ) : (
+                    <p className="cx-wait-agent">
+                      <span className="cx-dot is-live" aria-hidden />
+                      {tx({ ar: 'بانتظار موظف. افتح استوديو الموظف في نافذة أخرى من نفس المتصفح.', en: 'Waiting for an agent. Open the Agent Studio in another window of this browser.' }, ui)}
+                      <a className="ap-btn ap-btn--sm" href="#/agent" target="_blank" rel="noreferrer"><Icon d={I.headset} /> {tx({ ar: 'استوديو الموظف', en: 'Agent Studio' }, ui)}</a>
+                    </p>
+                  ))}
+                {cur.phase === 'ended' && cur.outcome?.kind === 'handoff' && (
+                  <a className="ap-btn ap-btn--primary ap-btn--sm" href="#/agent"><Icon d={I.headset} /> {tx(T.toAgent, ui)}</a>
+                )}
+                <p className="cx-fine">{tx(T.unreviewed, ui)}</p>
+              </div>
             </div>
-          )}
-          <Layer title={tx(T.l1, ui)} rows={cur.l1} ui={ui} />
-          <Layer title={tx(T.l2, ui)} rows={cur.l2} ui={ui} />
-          <Layer title={tx(T.l3, ui)} rows={cur.l3} ui={ui} />
-          {cur.outcome && (
-            <div className={`cs-outcome is-${cur.outcome.kind}`}>
-              <span>{tx(T.outcome, ui)}</span>
-              <b>{tx(cur.outcome, ui)}</b>
-              {cur.outcome.verify && <small>{tx(cur.outcome.verify, ui)}</small>}
-              {cur.outcome.kind === 'handoff' && <a className="cs-btn cs-btn-go" href="#/agent">{tx(T.toAgent, ui)} →</a>}
+          </section>
+
+          {/* ---------- caller context ---------- */}
+          <aside className="ap-panel cx-ctx" data-tour="context" aria-label={tx({ ar: 'سياق المتصل', en: 'Caller context' }, ui)}>
+            <div className="ap-panel-h">
+              <h2>{tx({ ar: 'سياق المتصل', en: 'Caller Context' }, ui)}</h2>
+              <Chip tone={retrieving ? 'live' : cur.greetMs !== null ? (cur.lineSource === 'fallback' ? 'warn' : 'ok') : 'off'}>
+                {retrieving ? tx({ ar: 'جارٍ الاسترجاع', en: 'Retrieving' }, ui) : cur.greetMs !== null ? (cur.lineSource === 'fallback' ? tx({ ar: 'بديل محلي', en: 'Local fallback' }, ui) : tx({ ar: 'متاح', en: 'Available' }, ui)) : tx({ ar: 'قبل المكالمة', en: 'Before the call' }, ui)}
+              </Chip>
             </div>
-          )}
-          <p className="cs-privacy">{tx({ ar: 'حيّاك لا يستلم الجواز ولا الجنسية: رمز اللغة وحالة الخط والمشكلة فقط.', en: 'HAYYAK never receives passports or nationality: only a language code, the line status and the problem.' }, ui)}</p>
-        </section>
-      </main>
+            <p className="cx-ctx-tag">{tx({ ar: 'ذكاء سياق المتصل: استرجاع وقواعد، وليس تنبؤًا بالتعلم الآلي', en: 'Context-Aware Caller Intelligence: retrieval and rules, not predictive ML' }, ui)}</p>
+            <dl className="cx-dl">
+              <div className="cx-dl-h">{tx({ ar: 'العميل', en: 'Customer' }, ui)}</div>
+              <Kv k={tx({ ar: 'المتصل', en: 'Caller' }, ui)} v={<><span dir="ltr">{maskMsisdn(sc.msisdn)}</span> · {tx({ ar: 'خيالي', en: 'fictional' }, ui)}</>} />
+              <Kv k={tx({ ar: 'المشغّل', en: 'Provider' }, ui)} v={<>{provider.name} <small>({tx({ ar: 'محاكى', en: 'simulated' }, ui)})</small></>} />
+              <div className="cx-dl-h">{tx({ ar: 'اللغة', en: 'Language' }, ui)}</div>
+              <Kv k={tx({ ar: 'المفضّلة (ملف الشريحة)', en: 'Preferred (SIM profile)' }, ui)} v={LANG_NAME[sc.lang][ui]} />
+              <Kv k={tx({ ar: 'المكتشفة من كلامه', en: 'Detected from speech' }, ui)} v={detectedLang ? LANG_NAME[detectedLang][ui] : '—'} tone={detectedLang && detectedLang !== sc.lang ? 'warn' : undefined} />
+              <Kv k={tx({ ar: 'المؤكّدة', en: 'Confirmed' }, ui)} v={confirmedLang ? LANG_NAME[confirmedLang][ui] : '—'} tone={confirmedLang ? 'ok' : undefined} />
+              <div className="cx-dl-h">{tx({ ar: 'الخط', en: 'Line' }, ui)}</div>
+              <Kv k={tx({ ar: 'الحالة', en: 'Status' }, ui)} v={cur.line ? tx(STATUS_TEXT[cur.line.status] ?? { ar: cur.line.status, en: cur.line.status }, ui) : retrieving ? '…' : '—'} tone={cur.line ? (cur.line.status === 'active' ? 'ok' : 'bad') : undefined} />
+              <Kv k={tx({ ar: 'الباقة', en: 'Package' }, ui)} v={cur.greetMs !== null ? tx(sc.cache.plan, ui) : '—'} />
+              <Kv k={tx({ ar: 'الرصيد', en: 'Balance' }, ui)} v={lineRow('balance')?.value ? tx(lineRow('balance')!.value!, ui) : '—'} tone={lineRow('balance')?.state === 'bad' ? 'bad' : undefined} />
+              <Kv k={tx({ ar: 'البيانات المتبقية', en: 'Data left' }, ui)} v={lineRow('data')?.value ? tx(lineRow('data')!.value!, ui) : '—'} />
+              <Kv k={tx({ ar: 'جلسة البيانات', en: 'Data session' }, ui)} v={lineRow('session')?.value ? tx(lineRow('session')!.value!, ui) : '—'} tone={lineRow('session')?.state === 'bad' ? 'bad' : lineRow('session')?.state === 'ok' ? 'ok' : undefined} />
+              <Kv k={tx({ ar: 'عطل معروف', en: 'Known incident' }, ui)} v={lineRow('outage')?.value ? tx(lineRow('outage')!.value!, ui) : '—'} tone={lineRow('outage')?.state === 'bad' ? 'bad' : undefined} />
+              <div className="cx-dl-h">{tx({ ar: 'سبب الاتصال', en: 'Reason for calling' }, ui)}</div>
+              <Kv k={tx({ ar: 'مقترح (قبل أن يتكلم)', en: 'Suggested (before speaking)' }, ui)} v={cur.greetMs === null ? '—' : cur.likely ? <>{tx(REASON[cur.likely], ui)} <small>· {tx({ ar: 'اقتراح', en: 'suggestion' }, ui)}</small></> : tx({ ar: 'لا سبب واضح', en: 'No clear reason' }, ui)} />
+              <Kv k={tx({ ar: 'المشكلة المؤكّدة', en: 'Confirmed issue' }, ui)} v={cur.understood ? tx(REASON[cur.understood], ui) : '—'} tone={cur.understood ? 'ok' : undefined} />
+            </dl>
+            {cur.greetMs !== null && (
+              <p className="cx-ctx-foot num">{tx(T.greetAt, ui)} <span dir="ltr">{cur.greetMs} ms</span> · {tx(T.limit, ui)}</p>
+            )}
+            <p className="cx-privacy">{tx({ ar: 'حيّاك لا يستلم الجواز ولا الجنسية: رمز اللغة وحالة الخط والمشكلة فقط.', en: 'HAYYAK never receives passports or nationality: only a language code, the line status and the problem.' }, ui)}</p>
+          </aside>
+        </div>
+      </div>
+    </AppShell>
+  )
+}
+
+const PHASE: Record<Phase, { ar: string; en: string }> = {
+  idle: { ar: 'جاهز', en: 'Ready' },
+  ringing: { ar: 'يرنّ', en: 'Ringing' },
+  lookup: { ar: 'يقرأ سياق المتصل', en: 'Checking account' },
+  listen: { ar: 'يستمع', en: 'Listening' },
+  thinking: { ar: 'يكتشف اللغة ويفهم', en: 'Detecting language' },
+  confirm: { ar: 'يتأكد من الطلب', en: 'Confirming the issue' },
+  consent: { ar: 'بانتظار الموافقة', en: 'Awaiting consent' },
+  acting: { ar: 'ينفّذ ويتحقق', en: 'Executing · verifying' },
+  keypad: { ar: 'لوحة الأرقام', en: 'Keypad' },
+  human: { ar: 'مع موظف', en: 'Human connected' },
+  ended: { ar: 'انتهت', en: 'Ended' },
+}
+
+const STEPS: { id: StepId; label: { ar: string; en: string }; kind: { ar: string; en: string } }[] = [
+  { id: 'understand', label: { ar: 'فهم', en: 'Understand' }, kind: { ar: 'تفسير الذكاء الاصطناعي', en: 'AI interpretation' } },
+  { id: 'retrieve', label: { ar: 'استرجاع', en: 'Retrieve' }, kind: { ar: 'فحص قراءة فقط', en: 'Read-only check' } },
+  { id: 'diagnose', label: { ar: 'تشخيص', en: 'Diagnose' }, kind: { ar: 'قواعد العمل', en: 'Business rules' } },
+  { id: 'authorize', label: { ar: 'تفويض', en: 'Authorize' }, kind: { ar: 'موافقة المتصل', en: 'Customer authorization' } },
+  { id: 'execute', label: { ar: 'تنفيذ', en: 'Execute' }, kind: { ar: 'إجراء محمي', en: 'Protected action' } },
+  { id: 'verify', label: { ar: 'تحقق', en: 'Verify' }, kind: { ar: 'التحقق من النتيجة', en: 'Verification' } },
+]
+
+function Kv({ k, v, tone }: { k: string; v: ReactNode; tone?: 'ok' | 'warn' | 'bad' }) {
+  return (
+    <div className={`cx-kv${tone ? ` is-${tone}` : ''}`}>
+      <dt>{k}</dt>
+      <dd>{v}</dd>
     </div>
   )
+}
+
+function CtrlBtn({ icon, label, onClick, on, disabled, danger, why, tour }: { icon: string; label: string; onClick: () => void; on?: boolean; disabled?: boolean; danger?: boolean; why?: string; tour?: string }) {
+  return (
+    <button type="button" className={`cx-ctrl${on ? ' is-on' : ''}${danger ? ' is-danger' : ''}`} onClick={onClick} disabled={disabled} aria-pressed={on} title={why ?? label} data-tour={tour}>
+      <span className="cx-ctrl-i"><Icon d={icon} /></span>
+      <span className="cx-ctrl-l">{label}</span>
+    </button>
+  )
+}
+
+function OutcomeCard({ call, ui }: { call: Call; ui: OpsLang }) {
+  const o = call.outcome!
+  const verified = call.flow.verify?.state === 'done'
+  const last = call.tried.length ? call.tried[call.tried.length - 1] : null
+  return (
+    <div className={`cx-outcome is-${o.kind}${verified ? ' is-verified' : ''}`} data-tour="outcome">
+      <div className="cx-outcome-h">
+        <Icon d={o.kind === 'handoff' ? I.headset : verified ? I.shield : I.check} />
+        <b>{tx(o, ui)}</b>
+        <Chip tone={o.kind === 'handoff' ? 'info' : verified ? 'ok' : 'off'}>
+          {o.kind === 'handoff' ? tx({ ar: 'ليس حلًّا بعد', en: 'Not a resolution yet' }, ui) : verified ? tx({ ar: 'متحقَّق منه', en: 'Verified' }, ui) : tx({ ar: 'دون إجراء للتحقق', en: 'No action to verify' }, ui)}
+        </Chip>
+      </div>
+      <dl>
+        <div><dt>{tx({ ar: 'المشكلة', en: 'Issue' }, ui)}</dt><dd>{call.understood ? tx(REASON[call.understood], ui) : '—'}</dd></div>
+        {last && <div><dt>{tx({ ar: 'آخر إجراء', en: 'Last action' }, ui)}</dt><dd dir="rtl" lang="ar">{last}</dd></div>}
+        {o.verify && <div><dt>{o.kind === 'handoff' ? tx({ ar: 'للموظف', en: 'For the agent' }, ui) : tx({ ar: 'نتيجة الخادم', en: 'Backend result' }, ui)}</dt><dd>{tx(o.verify, ui)}</dd></div>}
+      </dl>
+    </div>
+  )
+}
+
+/** Real microphone level while the mic is listening (Web Audio analyser). Nothing moves when it is off. */
+function MicMeter({ on }: { on: boolean }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!on || !navigator.mediaDevices?.getUserMedia) return
+    let stop = false
+    let raf = 0
+    let ctx: AudioContext | null = null
+    let stream: MediaStream | null = null
+    navigator.mediaDevices.getUserMedia({ audio: true }).then((s) => {
+      if (stop) { s.getTracks().forEach((t) => t.stop()); return }
+      stream = s
+      ctx = new AudioContext()
+      const an = ctx.createAnalyser()
+      an.fftSize = 64
+      ctx.createMediaStreamSource(s).connect(an)
+      const buf = new Uint8Array(an.frequencyBinCount)
+      const loop = () => {
+        an.getByteFrequencyData(buf)
+        const bars = ref.current?.children
+        if (bars) for (let i = 0; i < bars.length; i++) (bars[i] as HTMLElement).style.transform = `scaleY(${0.1 + (buf[2 + i] / 255) * 0.9})`
+        raf = requestAnimationFrame(loop)
+      }
+      loop()
+    }).catch(() => { /* permission refused: the meter stays flat */ })
+    return () => {
+      stop = true
+      cancelAnimationFrame(raf)
+      stream?.getTracks().forEach((t) => t.stop())
+      void ctx?.close()
+      const bars = ref.current?.children
+      if (bars) for (let i = 0; i < bars.length; i++) (bars[i] as HTMLElement).style.transform = ''
+    }
+  }, [on])
+  return <div className={`cx-meter${on ? ' is-on' : ''}`} ref={ref} aria-hidden>{Array.from({ length: 18 }, (_, i) => <i key={i} />)}</div>
 }
 
 const L2_LABEL: Record<string, { ar: string; en: string }> = {
