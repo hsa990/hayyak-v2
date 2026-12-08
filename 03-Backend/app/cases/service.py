@@ -259,6 +259,8 @@ def metrics() -> dict:
         "escalated_tickets": len(tickets),
         "unresolved_open_tickets": sum(1 for t in tickets if t["status"] in OPEN_STATUSES),
         "verified_ticket_resolutions": sum(1 for t in tickets if t["status"] in {"resolved", "closed"} and (t["resolution"] or {}).get("verified")),
+        # AI fixes that did not hold: the same problem came back (an honest check on ai_verified_resolutions)
+        "repeat_calls_after_ai_fix": len({c["case_ref"] for c in _bucket()["calls"] if c.get("repeat_of")}),
         "note": "resolutions count only when verified with the operator; transfers and tickets are not resolutions",
     }
 
@@ -275,7 +277,7 @@ def record_call(body: dict) -> dict:
     lang = body.get("language") if body.get("language") in LANGS else "ar"
     rec = {"case_ref": body["case_ref"], "msisdn": body["msisdn"], "language": lang, "intent": body.get("intent"),
            "outcome": body["outcome"], "steps": list(body.get("steps") or []), "consents": list(body.get("consents") or []),
-           "verified": bool(body.get("verified")), "at": _now()}
+           "verified": bool(body.get("verified")), "repeat_of": body.get("repeat_of") or None, "at": _now()}
     calls = _bucket()["calls"]
     calls[:] = [c for c in calls if c["case_ref"] != rec["case_ref"]] + [rec]  # one record per call (last write wins)
     store.log_event(rec["msisdn"], "call_logged", f"{rec['case_ref']} · {rec['intent']} · {rec['outcome']}", source="cases")

@@ -60,3 +60,18 @@ def test_repeat_ticket_is_linked_and_high_priority():
                                                     "repeat_of": "call-1"}).json()
     assert p["priority"] == "high" and p["department"] == "technical_investigation"
     assert p["repeat_of"] == "call-1" and p["previous_call"]["steps"]
+
+
+def test_repeat_metric_counts_fixes_that_did_not_hold():
+    client.post("/demo/reset")
+    _call("call-1")
+    assert client.get("/cases/metrics").json()["repeat_calls_after_ai_fix"] == 0
+    _call("call-2", outcome="handoff", repeat_of="call-1")
+    assert client.get("/cases/metrics").json()["repeat_calls_after_ai_fix"] == 1
+
+
+def test_reregister_keeps_the_consent_words():
+    client.post("/demo/reset")
+    r = client.post(f"/netsim/lines/{MSISDN}/reregister", json={"consent": True, "words": "हाँ", "language": "hi"})
+    assert r.status_code == 200 and r.json()["consent"]["words"] == "हाँ"
+    assert client.post(f"/netsim/lines/{MSISDN}/reregister", json={"words": "हाँ"}).status_code == 403

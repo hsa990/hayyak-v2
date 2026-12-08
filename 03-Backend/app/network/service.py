@@ -8,6 +8,7 @@ Demo rule: re-registration fixes the data session, except on numbers listed in P
 is deeper (it needs a technical investigation). That is how the demo shows "acted, verified, still unresolved".
 """
 from datetime import datetime, timezone
+from typing import Optional
 
 from app import store
 from app.errors import OperatorError
@@ -44,14 +45,17 @@ def data_session(msisdn: str) -> dict:
     }
 
 
-def reregister(msisdn: str, consent: bool) -> dict:
+def reregister(msisdn: str, consent: bool, words: Optional[str] = None, language: Optional[str] = None) -> dict:
     """Authorized action: re-register the line on the network. Runs only on the caller's explicit yes."""
     if not consent:
         raise OperatorError("re-registration needs the caller's explicit consent", 403)
     op.get_line(msisdn)
     at = _now()
     _bucket()["reregistered"][msisdn] = at
-    store.log_event(msisdn, "network_reregister", "re-registration on the caller's yes (simulated)", source="network")
+    record = {"answer": "yes", "words": (words or "").strip() or None, "language": language, "at": at}
+    store.log_event(msisdn, "network_reregister",
+                    f"re-registration on the caller's yes (simulated) · consent: {record['words'] or 'not recorded'}", source="network")
     # No outcome here on purpose: the caller must re-read the data session to know whether it worked
-    return {"msisdn": msisdn, "action": "reregister", "done": True, "at": at, "verify_with": f"GET /netsim/lines/{msisdn}",
+    return {"msisdn": msisdn, "action": "reregister", "done": True, "at": at, "consent": record,
+            "verify_with": f"GET /netsim/lines/{msisdn}",
             "simulated": True, "note": NOTE}

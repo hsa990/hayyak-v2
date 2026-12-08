@@ -104,6 +104,7 @@ class CallIn(BaseModel):
     intent: Optional[str] = None
     outcome: str                     # ai_resolved | handoff | abandoned
     verified: bool = False           # ai_resolved only after re-reading the line
+    repeat_of: Optional[str] = None  # case_ref of the earlier AI-closed call when this one is a repeat
     steps: List[str] = []
     consents: List[ConsentIn] = []
 
