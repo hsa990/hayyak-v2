@@ -1,8 +1,7 @@
 // Level 3 client: tickets, their lifecycle and the outcome counts, on the HAYYAK server (/cases, 03-Backend/app/cases).
 // Always the real server: tickets are never kept only in the browser. If the server is down, the call says so.
-import { API_URL } from '../shared/api'
+import { API_URL, newDemoSession, sessionHeaders } from '../shared/api'
 import type { CallLang } from './callScript'
-import { sessionId, warmSession } from './session'
 
 export type TicketStatus = 'open' | 'assigned' | 'in_progress' | 'awaiting_customer' | 'awaiting_technical' | 'resolved' | 'closed' | 'reopened'
 export type Priority = 'high' | 'medium' | 'normal' | 'low'
@@ -78,18 +77,20 @@ export const NEXT_STATUS: Record<TicketStatus, TicketStatus[]> = {
   reopened: ['assigned', 'in_progress', 'awaiting_technical', 'resolved'],
 }
 
-
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function call<T>(method: string, path: string, body?: unknown, retry = true): Promise<T> {
   const ctl = new AbortController()
   const timer = setTimeout(() => ctl.abort(), 10000)
   try {
-    if (!sessionId()) await warmSession()
-    const s = sessionId()
     const r = await fetch(`${API_URL}${path}`, {
       method, signal: ctl.signal,
-      headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(s ? { 'X-Hayyak-Session': s } : {}) },
+      headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(await sessionHeaders()) },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
+    if (r.status === 401 && retry) { // no session yet, or the server restarted: open a fresh one and try once more
+      clearTimeout(timer)
+      await newDemoSession().catch(() => {})
+      return call<T>(method, path, body, false)
+    }
     if (!r.ok) { let d = r.statusText; try { d = (await r.json()).detail ?? d } catch { /* not JSON */ } throw new Error(`${r.status} ${d}`) }
     return (await r.json()) as T
   } catch (e) {

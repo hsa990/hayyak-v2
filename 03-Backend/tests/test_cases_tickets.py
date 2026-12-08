@@ -69,14 +69,33 @@ def test_metrics_never_count_transfers_or_tickets_as_resolutions(client):
     assert m["verified_ticket_resolutions"] == 0 and m["live_translation_calls"] == 1
 
 
-def test_live_translate_without_a_key_says_unavailable(client, monkeypatch):
+def test_live_translate_without_a_key_uses_the_free_translator(client, monkeypatch):
     from app.live import translate as tr
 
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
     monkeypatch.setattr(tr, "_client", None)
+    monkeypatch.setattr(tr, "_free", lambda text, s, t: (f"[{s}>{t}] {text}", "google"))
+    r = client.post("/live/translate", json={"text": "مرحبا", "source": "ar", "target": "bn"})   # Bengali included
+    assert r.status_code == 200 and r.json()["text"] == "[ar>bn] مرحبا" and r.json()["engine"] == "google"
+    assert client.get("/live/translate/status").json()["engine"] == "free"
+
+
+def test_live_translate_says_unavailable_when_every_translator_fails(client, monkeypatch):
+    from app.live import translate as tr
+
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
+    monkeypatch.setattr(tr, "_client", None)
+
+    def down(*_):
+        raise tr.Unavailable("google: URLError; mymemory: URLError")
+
+    monkeypatch.setattr(tr, "_free", down)
     r = client.post("/live/translate", json={"text": "?????", "source": "ar", "target": "id"})
     assert r.status_code == 503 and "unavailable" in r.json()["detail"]
+    monkeypatch.setenv("HAYYAK_FREE_TRANSLATE", "off")
+    assert client.get("/live/translate/status").json()["engine"] is None
     assert client.post("/live/translate", json={"text": "x", "source": "ar", "target": "fr"}).status_code == 422
     assert client.post("/live/translate", json={"text": "same", "source": "en", "target": "en"}).json()["engine"] == "same"
 

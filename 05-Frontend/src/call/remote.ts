@@ -3,7 +3,7 @@
 // phone and the agent on a laptop, both pages join the same room code and this file copies those entries through the
 // team backend (03-Backend/app/live_board.py): it sends what changed here and writes in what changed there, then fires
 // the same events the screens already listen to. No screen file changes. No room code = nothing leaves the browser.
-import { API_URL, USE_MOCK, newDemoSession } from '../shared/api'
+import { API_URL, USE_MOCK, newDemoSession, sessionHeaders } from '../shared/api'
 import type { LiveSession } from './live'
 
 const ROOM_KEY = 'hayyak.room'
@@ -60,11 +60,10 @@ let busy = false
 const chan: BroadcastChannel | null = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('hayyak.live') : null
 
 async function call(method: 'GET' | 'PUT', path: string, body?: unknown): Promise<Response> {
-  const go = () => {
-    const sid = (() => { try { return localStorage.getItem('hayyak.demoSession') } catch { return null } })()
+  const go = async () => {
     return fetch(API_URL + path, {
       method,
-      headers: { 'Content-Type': 'application/json', ...(sid ? { 'X-Hayyak-Session': sid } : {}) },
+      headers: { 'Content-Type': 'application/json', ...(await sessionHeaders()) },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(6000),
     })
