@@ -13,6 +13,7 @@
 // Servers, the recorder and how to run them: 09-Voice/README.md. The v3 clips were recorded on a paid ElevenLabs plan.
 import type { CallLang } from './callScript'
 import { API_URL, USE_MOCK, newDemoSession } from '../shared/api'
+import './remote' // a call across two devices: ?room=CODE on both (no screen changes)
 
 export const BCP47: Record<CallLang, string> = { ar: 'ar-SA', en: 'en-US', ur: 'ur-PK', id: 'id-ID', hi: 'hi-IN', bn: 'bn-BD' }
 
@@ -100,17 +101,50 @@ async function sessionHeader(): Promise<Record<string, string>> {
   const s = storedSession()
   return s ? { 'X-Hayyak-Session': s } : {}
 }
-async function backendVoiceOn(): Promise<boolean> {
-  if (!backendVoice) return false
-  try {
-    const r = await fetch(API_URL + '/voice/health', { headers: await sessionHeader(), signal: AbortSignal.timeout(4000) })
-    return r.ok && !!(await r.json()).enabled
-  } catch { return false }
+type VoiceHealth = { enabled: boolean; omni: boolean; stt: boolean }
+let healthAt = 0
+let healthLast: Promise<VoiceHealth> | null = null
+/** What the team backend offers right now (asked at most every 20 s) */
+function backendHealth(): Promise<VoiceHealth> {
+  const off = { enabled: false, omni: false, stt: false }
+  if (!backendVoice) return Promise.resolve(off)
+  if (healthLast && Date.now() - healthAt < 20000) return healthLast
+  healthAt = Date.now()
+  healthLast = (async () => {
+    try {
+      let r = await fetch(API_URL + '/voice/health', { headers: await sessionHeader(), signal: AbortSignal.timeout(5000) })
+      if (r.status === 401) { sessionAsked = null; await newDemoSession().catch(() => {}); r = await fetch(API_URL + '/voice/health', { headers: await sessionHeader(), signal: AbortSignal.timeout(5000) }) }
+      if (!r.ok) return off
+      const j = await r.json()
+      return { enabled: !!j.enabled, omni: !!j.omni, stt: !!j.stt }
+    } catch { return off }
+  })()
+  return healthLast
+}
+const backendVoiceOn = () => backendHealth().then((h) => h.enabled)
+
+/** POST to the team backend with the visitor's session; a stale session (server restarted) is renewed once */
+async function apiPost(path: string, body: BodyInit, type: string, ms: number): Promise<Response> {
+  const go = async () => fetch(API_URL + path, { method: 'POST', headers: { 'Content-Type': type, ...(await sessionHeader()) }, body, signal: AbortSignal.timeout(ms) })
+  let r = await go()
+  if (r.status === 401) { sessionAsked = null; await newDemoSession().catch(() => {}); r = await go() }
+  return r
 }
 const quick = (url: string) => fetch(url, { signal: AbortSignal.timeout(4000) }).then((r) => r.ok).catch(() => false)
 const CLIPS = `${import.meta.env.BASE_URL}voice/v3/`
 const stored = <T extends string>(k: string, d: T): T => { try { return (localStorage.getItem(k) as T) || d } catch { return d } }
 let engine: VoiceEngine = stored<VoiceEngine>(ENGINE_KEY, 'v3')
+// No control on the public screens: the voice can be chosen in the address, e.g. ...?engine=omnivoice#/call
+// (OmniVoice from the demo laptop through the team backend's relay; ElevenLabs takes over if the laptop is off).
+try {
+  const fromUrl = new URLSearchParams(location.search).get('engine')
+  if (fromUrl === 'v3' || fromUrl === 'omnivoice' || fromUrl === 'browser') {
+    engine = fromUrl
+    localStorage.setItem(ENGINE_KEY, fromUrl)
+    const q = new URLSearchParams(location.search); q.delete('engine')
+    history.replaceState(null, '', location.pathname + (q.size ? `?${q}` : '') + location.hash)
+  }
+} catch { /* no storage */ }
 let dialect: ArabicDialect = stored<ArabicDialect>(DIALECT_KEY, 'ars')
 export const voiceEngine = () => engine
 export function setVoiceEngine(e: VoiceEngine) { engine = e; try { localStorage.setItem(ENGINE_KEY, e) } catch { /* ignore */ } }
@@ -209,34 +243,38 @@ async function speakEleven(text: string, lang: CallLang, token: number, voice: '
 }
 
 /** One line from the local OmniVoice server. false if the server is off or fails (the caller falls back). */
+// On the public site the team backend relays to OmniVoice on the demo laptop while it is connected (any device).
 async function speakOmni(text: string, lang: CallLang, token: number, voice: 'male' | 'female' = 'male'): Promise<boolean> {
-  if (!omniUrl()) return false
-  try {
-    const r = await fetch(omniUrl() + '/tts', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      // OmniVoice takes a dialect code for Arabic
-      body: JSON.stringify({ text, lang: lang === 'ar' ? dialect : lang, voice }),
-      signal: AbortSignal.timeout(30000),
-    })
-    if (!r.ok) throw new Error(`OmniVoice ${r.status}`)
-    return await playBlob(await r.blob(), token)
-  } catch (e) {
-    console.warn('[voice] OmniVoice unavailable, falling back:', e)
-    return false
+  const body = JSON.stringify({ text, lang: lang === 'ar' ? dialect : lang, voice }) // OmniVoice takes a dialect code for Arabic
+  if (omniUrl()) {
+    try {
+      const r = await fetch(omniUrl() + '/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal: AbortSignal.timeout(60000) })
+      if (!r.ok) throw new Error(`OmniVoice ${r.status}`)
+      return await playBlob(await r.blob(), token)
+    } catch (e) { console.warn('[voice] OmniVoice on this computer unavailable:', e) }
   }
+  if (backendVoice && (await backendHealth()).omni) {
+    try {
+      const r = await apiPost('/voice/omni', body, 'application/json', 60000)
+      if (!r.ok) throw new Error(`OmniVoice relay ${r.status}`)
+      return await playBlob(await r.blob(), token)
+    } catch (e) { console.warn('[voice] OmniVoice relay unavailable, falling back:', e) }
+  }
+  return false
 }
 
 /** Speak one prompt after anything already speaking. Resolves when it ends (or at once if there is no voice). */
 export function speak(text: string, lang: CallLang): Promise<boolean> {
   if (!text) return Promise.resolve(false)
   return enqueue(async (token) => {
-    if (engine === 'v3') {
+    if (engine === 'omnivoice' && (await speakOmni(text, lang, token))) return true
+    if (engine !== 'browser') { // OmniVoice off: the recordings and live ElevenLabs, not the browser's robot voice
       await manifestReady
       const files = clipsFor(text, lang)
       if (files && (await speakClips(files, token))) return true
       if (await speakEleven(text, lang, token)) return true
+      if (engine === 'v3' && (await speakOmni(text, lang, token))) return true
     }
-    if (engine !== 'browser' && (await speakOmni(text, lang, token))) return true
     return token === stopToken ? speakBrowser(text, lang) : true
   })
 }
@@ -248,8 +286,9 @@ export function speak(text: string, lang: CallLang): Promise<boolean> {
 export function speakCaller(text: string, lang: CallLang): Promise<boolean> {
   if (!text) return Promise.resolve(false)
   return enqueue(async (token) => {
-    if (engine === 'v3' && (await speakEleven(text, lang, token, 'female'))) return true
-    if (engine !== 'browser' && (await speakOmni(text, lang, token, 'female'))) return true
+    if (engine === 'omnivoice' && (await speakOmni(text, lang, token, 'female'))) return true
+    if (engine !== 'browser' && (await speakEleven(text, lang, token, 'female'))) return true
+    if (engine === 'v3' && (await speakOmni(text, lang, token, 'female'))) return true
     return token === stopToken ? speakBrowser(text, lang) : true
   })
 }
@@ -285,7 +324,13 @@ type AnyRec = any
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const RecCtor: (new () => AnyRec) | null = typeof window !== 'undefined' ? ((window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition ?? null) : null
 
-export const sttSupported = () => !!RecCtor
+// Browsers with no speech recognition (Firefox, some phone browsers), or whose recognition refuses (no Google service,
+// language not offered), record the sentence and send it to the team backend: ElevenLabs Scribe (03-Backend/app/voice_tts.py).
+const canRecord = typeof window !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined'
+let preferServer = !RecCtor
+const useServer = () => preferServer && backendVoice && canRecord
+const BROWSER_STT_BROKEN = new Set(['network', 'service-not-allowed', 'language-not-supported'])
+export const sttSupported = () => !!RecCtor || (backendVoice && canRecord)
 
 export interface Heard { text: string; confidence: number }
 
@@ -293,6 +338,7 @@ let current: AnyRec | null = null
 
 /** Listen once in the given language. Resolves with the transcript, or null (silence, no permission, no internet). */
 export function listen(lang: CallLang, maxMs = 9000): { done: Promise<Heard | null>; stop: () => void } {
+  if (useServer()) return listenServer(lang, maxMs)
   if (!RecCtor) return { done: Promise.resolve(null), stop: () => {} }
   stopListening()
   stopSpeaking() // never listen to ourselves
@@ -309,7 +355,7 @@ export function listen(lang: CallLang, maxMs = 9000): { done: Promise<Heard | nu
       const r = e.results?.[0]?.[0]
       if (r?.transcript) out = { text: String(r.transcript).trim(), confidence: Number(r.confidence ?? 0) }
     }
-    rec.onerror = (e: AnyRec) => { lastError = String(e?.error ?? 'error') }
+    rec.onerror = (e: AnyRec) => { lastError = String(e?.error ?? 'error'); if (BROWSER_STT_BROKEN.has(lastError) && backendVoice && canRecord) preferServer = true }
     rec.onend = () => { window.clearTimeout(timer); if (current === rec) current = null; resolve(out) }
     lastError = ''
     try { rec.start() } catch { window.clearTimeout(timer); resolve(null) }
@@ -317,7 +363,7 @@ export function listen(lang: CallLang, maxMs = 9000): { done: Promise<Heard | nu
   return { done, stop: () => { try { rec.stop() } catch { /* ignore */ } } }
 }
 
-export function stopListening() { try { current?.abort() } catch { /* ignore */ } current = null }
+export function stopListening() { try { current?.abort() } catch { /* ignore */ } current = null; serverStop?.(); serverStop = null }
 
 export interface LiveListen { stop: () => void; pause: () => void; resume: () => void; active: () => boolean }
 /**
@@ -327,6 +373,7 @@ export interface LiveListen { stop: () => void; pause: () => void; resume: () =>
  * pause()/resume() keep it from hearing our own text-to-speech.
  */
 export function listenLive(lang: CallLang, h: { onInterim: (text: string) => void; onFinal: (text: string, at: number) => void; onError?: (err: string) => void }): LiveListen {
+  if (useServer()) return listenLiveServer(lang, h)
   if (!RecCtor) { h.onError?.('unsupported'); return { stop: () => {}, pause: () => {}, resume: () => {}, active: () => false } }
   let on = true
   let paused = false
@@ -355,7 +402,8 @@ export function listenLive(lang: CallLang, h: { onInterim: (text: string) => voi
     }
     rec.onerror = (e: AnyRec) => {
       lastError = String(e?.error ?? 'error')
-      if (lastError === 'not-allowed' || lastError === 'service-not-allowed') { on = false; h.onError?.(lastError) }
+      if (BROWSER_STT_BROKEN.has(lastError) && backendVoice && canRecord) { preferServer = true; on = false; h.onError?.('switching to server speech-to-text: tap again') }
+      else if (lastError === 'not-allowed' || lastError === 'service-not-allowed') { on = false; h.onError?.(lastError) }
       else if (lastError !== 'no-speech' && lastError !== 'aborted') { fails++; h.onError?.(lastError) }
     }
     rec.onend = () => {
@@ -371,6 +419,118 @@ export function listenLive(lang: CallLang, h: { onInterim: (text: string) => voi
     stop: () => { on = false; try { rec?.abort() } catch { /* ignore */ } h.onInterim('') },
     pause: () => { paused = true; try { rec?.abort() } catch { /* ignore */ } h.onInterim('') },
     resume: () => { if (paused) { paused = false; start() } },
+    active: () => on,
+  }
+}
+
+// ---------- server speech-to-text: record one sentence, end it on silence, send it ----------
+let serverStop: (() => void) | null = null
+let micStream: MediaStream | null = null
+async function mic(): Promise<MediaStream> {
+  if (micStream && micStream.getAudioTracks().some((t) => t.readyState === 'live')) return micStream
+  micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
+  return micStream
+}
+function releaseMic() { micStream?.getTracks().forEach((t) => t.stop()); micStream = null }
+const MIME = typeof MediaRecorder === 'undefined' ? '' : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find((m) => MediaRecorder.isTypeSupported?.(m)) ?? ''
+
+/**
+ * Record until the speaker stops (about 1.2 s of quiet after speech), maxMs passes or stop() is called.
+ * null if nobody spoke. Silence is measured on the mic level, so nothing is sent while the room is quiet.
+ */
+function recordSentence(maxMs: number, waitMs: number, onSpeech?: () => void): { done: Promise<Blob | null>; stop: () => void } {
+  let stopNow = () => {}
+  const done = (async (): Promise<Blob | null> => {
+    const stream = await mic()
+    const ctx = new AudioContext()
+    const an = ctx.createAnalyser()
+    an.fftSize = 1024
+    ctx.createMediaStreamSource(stream).connect(an)
+    const buf = new Float32Array(an.fftSize)
+    const rec = new MediaRecorder(stream, MIME ? { mimeType: MIME } : undefined)
+    const chunks: Blob[] = []
+    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data) }
+    const ended = new Promise<void>((res) => { rec.onstop = () => res() })
+    rec.start(250)
+    const t0 = performance.now()
+    let spoke = 0
+    let quietSince = 0
+    await new Promise<void>((res) => {
+      const finish = () => { window.clearInterval(iv); res() }
+      stopNow = finish
+      const iv = window.setInterval(() => {
+        an.getFloatTimeDomainData(buf)
+        let sum = 0
+        for (const v of buf) sum += v * v
+        const loud = Math.sqrt(sum / buf.length) > 0.02
+        const now = performance.now()
+        if (loud) { if (!spoke) onSpeech?.(); spoke ||= now; quietSince = 0 } else if (spoke && !quietSince) quietSince = now
+        if ((spoke && quietSince && now - quietSince > 1200) || now - t0 > maxMs || (!spoke && now - t0 > waitMs)) finish()
+      }, 100)
+    })
+    rec.stop()
+    await ended
+    void ctx.close()
+    return spoke ? new Blob(chunks, { type: rec.mimeType || MIME || 'audio/webm' }) : null
+  })()
+  return { done, stop: () => stopNow() }
+}
+
+async function transcribe(blob: Blob, lang: CallLang): Promise<string> {
+  const r = await apiPost(`/voice/stt?lang=${lang}`, blob, blob.type || 'audio/webm', 30000)
+  if (!r.ok) throw new Error(`speech-to-text ${r.status}`)
+  return String((await r.json()).text ?? '').trim()
+}
+
+function listenServer(lang: CallLang, maxMs: number): { done: Promise<Heard | null>; stop: () => void } {
+  stopListening()
+  stopSpeaking() // never listen to ourselves
+  lastError = ''
+  const h = recordSentence(Math.max(maxMs, 12000), maxMs)
+  serverStop = h.stop
+  const done = h.done.then(async (blob) => {
+    if (!blob) { lastError = 'no-speech'; return null }
+    const text = await transcribe(blob, lang)
+    return text ? { text, confidence: 0.9 } : null
+  }).catch((e) => { lastError = String(e?.name === 'NotAllowedError' ? 'not-allowed' : e?.message ?? e); return null })
+    .finally(() => { if (serverStop === h.stop) serverStop = null; releaseMic() })
+  return { done, stop: h.stop }
+}
+
+/** Continuous mode on the server: one sentence at a time, captioned as "…" while it is being written down */
+function listenLiveServer(lang: CallLang, h: { onInterim: (text: string) => void; onFinal: (text: string, at: number) => void; onError?: (err: string) => void }): LiveListen {
+  let on = true
+  let paused = false
+  let cur: { stop: () => void } | null = null
+  const loop = async () => {
+    while (on) {
+      if (paused) { await new Promise((r) => setTimeout(r, 200)); continue }
+      try {
+        const rec = recordSentence(20000, 60000, () => h.onInterim('…'))
+        cur = rec
+        const blob = await rec.done
+        cur = null
+        if (!on) break
+        if (!blob || paused) { h.onInterim(''); continue }
+        h.onInterim('…')
+        const text = await transcribe(blob, lang)
+        h.onInterim('')
+        if (text && on) h.onFinal(text, performance.now())
+      } catch (e) {
+        const err = (e as Error)?.name === 'NotAllowedError' ? 'not-allowed' : String((e as Error)?.message ?? e)
+        lastError = err
+        h.onError?.(err)
+        if (err === 'not-allowed') { on = false; break }
+        await new Promise((r) => setTimeout(r, 2000))
+      }
+    }
+    releaseMic()
+  }
+  void loop()
+  return {
+    stop: () => { on = false; cur?.stop(); h.onInterim('') },
+    pause: () => { paused = true; cur?.stop(); h.onInterim('') },
+    resume: () => { paused = false },
     active: () => on,
   }
 }
