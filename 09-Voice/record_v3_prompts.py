@@ -7,7 +7,7 @@ no credits and no internet.
 Writes 05-Frontend/public/voice/v3/<lang>/<prompt>.mp3 and manifest.json (the exact text of every clip).
 A clip that already exists is skipped, so a re-run only pays for new or changed prompts.
 Stops before the run spends more than --budget credits. Standard library only (plus node for the prompt list).
-Free-plan audio is non-commercial and must credit ElevenLabs.
+Recorded on a paid ElevenLabs plan, so the clips may be used commercially.
 """
 import argparse, hashlib, json, os, re, subprocess, sys, time
 import urllib.error, urllib.request
@@ -15,15 +15,24 @@ import urllib.error, urllib.request
 sys.stdout.reconfigure(encoding="utf-8")
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "05-Frontend", "public", "voice", "v3")
-VOICE_ID = "JBFqnCBsd6RMkjVDRZzb"  # ElevenLabs' standard "George" voice (free plan: standard voices only)
+VOICE_ID = "JBFqnCBsd6RMkjVDRZzb"  # ElevenLabs' standard "George" voice
 MODEL = "eleven_v3"
+# Prompts with numbers: only the values the demo really uses are recorded (others are spoken live).
+# Outage time from the outage callers in callScript.ts; the zero-balance caller gets OFFER_SAR = 20 (agentic/autopilot.ts).
+ETA = {"id": "pukul 18.00", "ur": "شام 6 بجے", "hi": "शाम 6 बजे", "bn": "সন্ধ্যা ৬টা", "en": "6 PM", "ar": "السادسة مساءً"}
+VARIANTS = {
+    "outage_answer": lambda lang: [{"eta": ETA[lang]}],
+    "balance_offer": lambda lang: [{"bal": 0, "amt": 20}],
+    "balance_done": lambda lang: [{"amt": 20, "bal": 20}],
+}
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--langs", nargs="+", default=["ar", "ur", "hi", "id"])
+    ap.add_argument("--langs", nargs="+", default=["ar", "en", "ur", "hi", "id", "bn"])
     ap.add_argument("--key-file")
     ap.add_argument("--budget", type=int, default=7000, help="most credits this run may spend")
+    ap.add_argument("--with-numbers", action="store_true", help="record the number prompts (VARIANTS) instead")
     a = ap.parse_args()
     key = os.environ.get("ELEVENLABS_API_KEY", "")
     if a.key_file:
@@ -31,14 +40,23 @@ def main():
     if not key:
         sys.exit("No key: set ELEVENLABS_API_KEY or pass --key-file")
 
-    prompts = json.loads(subprocess.run(["node", os.path.join(HERE, "extract_prompts.mjs")],
-                                        capture_output=True, text=True, encoding="utf-8", check=True).stdout)
+    cmd = ["node", os.path.join(HERE, "extract_prompts.mjs")] + (["--with-numbers"] if a.with_numbers else [])
+    prompts = json.loads(subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", check=True).stdout)
+    if a.with_numbers:  # fill each template with the demo's real values; the key gets a short tag per value set
+        filled = {}
+        for lang, byKey in prompts.items():
+            for pkey, tpl in byKey.items():
+                for vals in VARIANTS.get(pkey, lambda _l: [])(lang):
+                    text = re.sub(r"\{(\w+)\}", lambda m: str(vals[m.group(1)]), tpl)
+                    tag = hashlib.sha1(json.dumps(vals, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:6]
+                    filled.setdefault(lang, {})[f"{pkey}__{tag}"] = text
+        prompts = filled
     man_path = os.path.join(OUT, "manifest.json")
     manifest = json.load(open(man_path, encoding="utf-8")) if os.path.exists(man_path) else {}
     spent = 0
     for lang in a.langs:
         os.makedirs(os.path.join(OUT, lang), exist_ok=True)
-        for pkey, text in prompts[lang].items():
+        for pkey, text in prompts.get(lang, {}).items():
             path = os.path.join(OUT, lang, pkey + ".mp3")
             digest = hashlib.sha1(text.encode()).hexdigest()[:10]
             old = manifest.get(lang, {}).get(pkey)
@@ -68,7 +86,7 @@ def main():
 
 def save(manifest, path, spent):
     manifest["_about"] = {"model": MODEL, "voice": "George (ElevenLabs standard voice)",
-                          "note": "Recorded by 09-Voice/record_v3_prompts.py. Free-plan audio: non-commercial, credit ElevenLabs."}
+                          "note": "Recorded by 09-Voice/record_v3_prompts.py on a paid ElevenLabs plan."}
     json.dump(manifest, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"manifest saved, {spent} credits spent this run")
 
