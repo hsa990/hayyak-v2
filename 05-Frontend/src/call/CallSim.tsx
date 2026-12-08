@@ -18,6 +18,7 @@ import {
 } from './callScript'
 import { addTurn, endSession, loadSession, onSession, openSession, setCaption, type LiveSession } from './live'
 import { CALLER_HUMAN_LINES, SOURCE_LABEL, translate } from './translate'
+import { warmSession } from './session'
 import { hasVoice, lastListenError, listen, listenLive, onVoices, speak, speakCaller, stopListening, stopSpeaking, sttSupported, ttsSupported, wantsAgent, yesNo, type LiveListen } from './voice'
 import { sounds } from './tones'
 import { maskMsisdn, saveHandoff, type HandoffRecord } from './handoff'
@@ -209,6 +210,7 @@ export default function CallSim() {
   const [speaking, setSpeaking] = useState(false)
   const ringStop = useRef<null | (() => void)>(null)
   const [, voicesLoaded] = useReducer((n: number) => n + 1, 0)
+  useEffect(() => { void warmSession() }, []) // start the demo session now, so the first call's line check is one round trip
   useEffect(() => onVoices(voicesLoaded), [])
   useEffect(() => { const t = setInterval(() => setSpeaking(typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking), 300); return () => clearInterval(t) }, [])
   // The guided trial (#/trial) follows the call through this event: real phases and workflow steps only
