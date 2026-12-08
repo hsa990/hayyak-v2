@@ -10,7 +10,6 @@ Test against the running app (visitor chat). Send weak replies to Khalid (agent 
 4. Test once with **internet off** for the core languages.
 
 ## Status
-The 15 languages and why each was chosen: [`../01-Requirements/Hayyak-Languages-Plan.pdf`](../01-Requirements/Hayyak-Languages-Plan.pdf).
 Test **group 1 first** (★ = live demo, must work offline), then group 2, then group 3.
 
 | Group | Language | Code | Live demo | Sentences tested | Right language | Right diagnosis | Native / back-translation review | Works offline | Status |

@@ -1,6 +1,6 @@
 # 09-Voice: how HAYYAK sounds
 
-Owner: **Obai** (voice, per `00-Idea/DECISIONS.md`). The call screen speaks through one file,
+Owner: **Obai** (voice). The call screen speaks through one file,
 `05-Frontend/src/call/voice.ts`. This folder holds the voice servers and the recorder.
 
 ## The voices
