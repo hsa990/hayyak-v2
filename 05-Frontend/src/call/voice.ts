@@ -1,7 +1,7 @@
 // Voice for the call simulation, on the browser's own speech engines (Web Speech API).
 // Text-to-speech: speechSynthesis, using the voices installed in the browser/OS (Edge ships natural ur-PK and id-ID voices).
 // Speech-to-text: SpeechRecognition (Chrome/Edge). It sends audio to the browser vendor's cloud, so it needs internet;
-// the subtitle flow and the keypad keep working without it. Nothing here stores audio.
+// the subtitle flow and the scripted answer buttons keep working without it. Nothing here stores audio.
 import type { CallLang } from './callScript'
 
 export const BCP47: Record<CallLang, string> = { ar: 'ar-SA', en: 'en-US', ur: 'ur-PK', id: 'id-ID', hi: 'hi-IN' }
@@ -160,6 +160,17 @@ export const lastListenError = () => lastError
 // ---------- spoken yes / no (confirm and consent steps) ----------
 const YES = /^(yes|yeah|yep|sure|ok|okay|correct|right|ya|iya|betul|benar|ha+n?|جی|جی ہاں|ہاں|ہاں جی|نعم|ايوه|إيوه|أيوه|اي|ايه|اكيد|أكيد|صح|تمام|ٹھیک|हाँ|हां|जी|जी हाँ|हाँ जी|ठीक है|सही)(?=\s|$|[।,])/i
 const NO = /^(no|nope|nah|tidak|nggak|gak|bukan|nahi|nahin|نہیں|جی نہیں|لا|لأ|لاء|مو|ما ابي|नहीं|नही|जी नहीं|ना)(?=\s|$|[।,])/i
+// ---------- "I want a person" (replaces "press 0") ----------
+const AGENT = new RegExp([
+  '\\b(agent|human|a person|real person|representative|customer service)\\b',
+  'موظف|إنسان|انسان|خدمة العملاء|احد يكلمني|أحد يكلمني',
+  'نمائندہ|نمائندے|ایجنٹ|انسان سے|کسی بندے',
+  '\\b(petugas|manusia|bicara dengan orang)\\b',
+  'एजेंट|इंसान|व्यक्ति|प्रतिनिधि|किसी से बात',
+].join('|'), 'i')
+/** The caller asks, in their own words, to speak to a person */
+export const wantsAgent = (text: string) => AGENT.test(text)
+
 /** 'yes' | 'no' | null from a short spoken answer, in any of the four call languages */
 export function yesNo(text: string): 'yes' | 'no' | null {
   const t = text.trim().replace(/[.!؟?,،।]+$/g, '')
