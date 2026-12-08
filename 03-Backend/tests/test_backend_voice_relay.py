@@ -63,7 +63,7 @@ def test_stt(client, monkeypatch):
     monkeypatch.setattr(voice_tts, "_call_scribe", lambda audio, ctype, lang: got.append((audio, ctype, lang)) or {"text": " نعم ", "language_code": "ara"})
     r = client.post("/voice/stt?lang=ar", content=b"webm-bytes", headers={"Content-Type": "audio/webm"})
     assert r.json() == {"text": "نعم", "lang": "ar"}
-    assert got == [(b"webm-bytes", "audio/webm", "ar")]
+    assert got == [(b"webm-bytes", "audio/webm", "ara")]  # Scribe takes the 3-letter code
     assert client.post("/voice/stt", content=b"").status_code == 422
 
 
