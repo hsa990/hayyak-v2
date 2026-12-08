@@ -46,7 +46,7 @@ MAX_CHARS = int(os.getenv("VOICE_MAX_CHARS", "300"))
 BUDGET = int(os.getenv("ELEVEN_BUDGET", "40000"))
 SESSION_BUDGET = int(os.getenv("VOICE_SESSION_BUDGET", "1500"))
 CACHE_SIZE = 300
-STT_MODEL = "scribe_v1"
+STT_MODEL = "scribe_v2"  # v1 wrote Urdu in Hindi letters; v2 keeps the Urdu script
 STT_MAX_BYTES = 2_000_000                                        # about a minute of compressed speech
 STT_SESSION_MAX = int(os.getenv("VOICE_STT_SESSION_MAX", "120"))  # sentences per demo session
 RELAY_FRESH = 150                                                # the laptop re-announces every 60 s
@@ -217,6 +217,7 @@ from starlette.concurrency import run_in_threadpool  # noqa: E402  (the ElevenLa
 
 # ---------- speech-to-text for browsers without their own ----------
 SCRIBE_LANG = {"ara": "ar", "eng": "en", "urd": "ur", "ind": "id", "hin": "hi", "ben": "bn"}
+TO_SCRIBE = {v: k for k, v in SCRIBE_LANG.items()}
 
 
 def _call_scribe(audio: bytes, ctype: str, lang: str) -> dict:
@@ -251,6 +252,6 @@ async def stt(request: Request, lang: str = ""):
         if _stt_by_session.get(sid, 0) >= STT_SESSION_MAX:
             raise HTTPException(503, "speech-to-text limit reached for this demo session")
         _stt_by_session[sid] = _stt_by_session.get(sid, 0) + 1
-    out = await run_in_threadpool(_call_scribe, audio, request.headers.get("content-type", "audio/webm"), lang if lang in LANGS else "")
+    out = await run_in_threadpool(_call_scribe, audio, request.headers.get("content-type", "audio/webm"), TO_SCRIBE.get(lang, ""))
     code = str(out.get("language_code") or "")
     return {"text": (out.get("text") or "").strip(), "lang": SCRIBE_LANG.get(code, code[:2])}
