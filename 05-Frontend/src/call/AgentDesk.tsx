@@ -7,15 +7,18 @@ import { useEffect, useReducer, useRef, useState } from 'react'
 import { API_URL, api } from '../shared/api'
 import type { OperatorLine } from '../shared/types'
 import { Waves } from '../site/Art'
-import { setOpsLang, useOpsLang, type OpsLang } from '../ops/opsLang'
+import { useOpsLang, type OpsLang } from '../ops/opsLang'
 import { LANG_NAME, RTL_LANGS, type CallLang } from './callScript'
 import { readHandoff, readHandoffs, type HandoffRecord } from './handoff'
 import { addTurn, endSession, loadSession, onSession, openSession, setState, type LiveSession, type LiveTurn } from './live'
 import { DEPARTMENTS, NEXT_STATUS, PRIORITY_AR, STATUS_AR, cases, type Priority, type Ticket, type TicketInput } from './casesApi'
 import { AGENT_QUICK, SOURCE_LABEL, browserPairState, browserTranslatorPresent, translate, warmUp } from './translate'
 import { lastListenError, listen, speak, stopListening, stopSpeaking, sttSupported, ttsSupported } from './voice'
-import './call.css'
-import './agent.css'
+import AppShell, { Chip } from '../ivr/AppShell'
+import { Icon } from '../ivr/Shell'
+import { I } from '../ivr/icons'
+import { PROVIDERS } from '../ivr/providers'
+import './as.css'
 
 const T = {
   title: { ar: 'مساحة الموظف · مكالمة محوّلة من حيّاك', en: 'Agent workspace · call transferred by HAYYAK' },
@@ -136,15 +139,18 @@ export default function AgentDesk() {
   const [, tick] = useReducer((x: number) => x + 1, 0)
   // Level 3: the ticket lives on the server (/cases); this is only the agent's view of it
   const [proposal, setProposal] = useState<Ticket | null>(null)
+  // Bring the review form into view when it opens: it sits at the top of the side column.
+  useEffect(() => { if (proposal) document.querySelector('[data-tour="ticket"]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [proposal])
   const [edits, setEdits] = useState<TicketEdits | null>(null)
   const [ticket, setTicket] = useState<Ticket | null>(null)
   const [tkBusy, setTkBusy] = useState(false)
   const [tkErr, setTkErr] = useState('')
+  const provId = (() => { try { return localStorage.getItem('hayyak.provider') || 'stc' } catch { return 'stc' } })()
 
   useEffect(() => {
     document.documentElement.lang = ui
     document.documentElement.dir = ui === 'ar' ? 'rtl' : 'ltr'
-    document.title = ui === 'ar' ? 'حيّاك · مساحة الموظف' : 'HAYYAK · Agent workspace'
+    document.title = ui === 'ar' ? 'حيّاك · استوديو الموظف' : 'HAYYAK · Human Agent Studio'
   }, [ui])
 
   // New transfers (this tab or another) and live call updates
@@ -311,30 +317,20 @@ export default function AgentDesk() {
     setLive(addTurn(loadSession(rec.id) ?? live, { from: 'system', text: `طلب الموظف مختصًا / مترجمًا يتحدث ${LANG_NAME[rec.language].ar}`, lang: 'ar' }))
   }
 
-  const head = (
-    <header className="cs-head">
-      <a className="cs-brand" href="#/" aria-label="HAYYAK"><Waves className="cs-waves" /><span className="cs-word">حيّاك</span></a>
-      <div className="cs-head-title">
-        <h1>{tx(T.title, ui)}</h1>
-        <span className="cs-sim" role="note">{tx(T.label, ui)}</span>
-      </div>
-      <div className="cs-head-tools">
-        <a className="cs-lang" href="#/call" target="_blank" rel="noreferrer">#/call</a>
-        <button type="button" className="cs-lang" onClick={() => setOpsLang(ui === 'ar' ? 'en' : 'ar')}>{ui === 'ar' ? 'English' : 'العربية'}</button>
-      </div>
-    </header>
-  )
+  const provider = PROVIDERS.find((p) => p.id === provId) ?? PROVIDERS[0]
+  const studioTitle = { ar: 'استوديو الموظف', en: 'Human Agent Studio' }
+  const studioSub = { ar: 'المكالمة تصل بقصتها كاملة، والحديث يُترجم دورًا بدور', en: 'The call arrives with its whole story; the conversation is translated turn by turn' }
 
   if (!rec) {
     return (
-      <div className="cs ad" dir={ui === 'ar' ? 'rtl' : 'ltr'} lang={ui}>
-        {head}
-        <main className="ad-empty">
+      <AppShell active="agent" workspace title={studioTitle} sub={studioSub}>
+        <div className="as-empty ap-panel">
+          <Icon d={I.headset} />
           <h2>{tx(T.none, ui)}</h2>
-          <p>{tx(T.noneHint, ui)}</p>
-          <a className="cs-btn cs-btn-go" href="#/call">{tx(T.toCall, ui)}</a>
-        </main>
-      </div>
+          <p>{tx({ ar: 'شغّل مكالمة في تجربة المكالمة. عندما يحوّلها حيّاك تصل هنا مع الملخص العربي وكلمات المتصل الأصلية.', en: 'Run a call in the Call Experience. When HAYYAK hands it over, it arrives here with the Arabic summary and the caller\'s own words.' }, ui)}</p>
+          <a className="ap-btn ap-btn--primary" href="#/call"><Icon d={I.phone} /> {tx({ ar: 'افتح تجربة المكالمة', en: 'Open the Call Experience' }, ui)}</a>
+        </div>
+      </AppShell>
     )
   }
 
@@ -348,238 +344,269 @@ export default function AgentDesk() {
   const nowSt = lineNow.line ? STATUS[lineNow.line.status] : undefined
   const tips = copilotTips(rec, lineNow.line)
   const trEngine = rec.language === 'ar' ? { ar: 'لا حاجة (العميل يتحدث العربية)', en: 'not needed (caller speaks Arabic)' }
-    : srv?.engine ? { ar: `جمل جاهزة ← Claude عبر الخادم (${srv.model})${browserTranslatorPresent() ? ' ← مترجم المتصفح احتياطًا' : ''}`, en: `prepared lines → Claude via server (${srv.model})${browserTranslatorPresent() ? ' → browser translator as backup' : ''}` }
-      : browserTranslatorPresent() ? { ar: `جمل جاهزة + مترجم المتصفح (الخادم بلا مفتاح ترجمة)${pair ? ` (${pair})` : ''}`, en: `prepared + browser translator (server has no translation key)${pair ? ` (${pair})` : ''}` }
-      : { ar: 'جمل جاهزة فقط (لا محرك ترجمة متاح)', en: 'prepared lines only (no translation engine available)' }
+    : srv?.engine ? { ar: `جمل جاهزة ← Claude عبر الخادم${browserTranslatorPresent() ? ' ← مترجم المتصفح احتياطًا' : ''}`, en: `prepared lines → Claude via server${browserTranslatorPresent() ? ' → browser backup' : ''}` }
+      : browserTranslatorPresent() ? { ar: `جمل جاهزة + مترجم المتصفح${pair && pair !== 'unknown' ? ` (${pair})` : ''}`, en: `prepared + browser translator${pair && pair !== 'unknown' ? ` (${pair})` : ''}` }
+      : { ar: 'جمل جاهزة فقط (لا محرك ترجمة متاح)', en: 'prepared lines only (no engine available)' }
+  const trTone = rec.language === 'ar' ? 'off' : srv?.engine ? 'ok' : browserTranslatorPresent() ? 'info' : 'warn'
+  const ticketOpen = !!(ticket && !['resolved', 'closed'].includes(ticket.status))
+  const langHow = tx(T.langHow[rec.langHow ?? 'profile'], ui)
 
   return (
-    <div className="cs ad" dir={ui === 'ar' ? 'rtl' : 'ltr'} lang={ui}>
-      {head}
-
-      <section className={`ad-banner is-${state === 'waiting' ? 'incoming' : state === 'connected' ? 'connected' : 'closed'}`} aria-live="polite">
-        <div className="ad-banner-main">
-          <span className="ad-banner-k">{state === 'waiting' ? tx(T.incoming, ui) : state === 'connected' ? tx(T.connected, ui) : tx(T.ended, ui)}</span>
-          <b>{ui === 'ar' ? rec.queueAr : rec.queueEn} · {rec.reasonAr}</b>
-          <span className="ad-meta">
-            <span dir="ltr">{rec.msisdn}</span>
-            <span>{tx(T.lang, ui)}: {L[ui]} ({tx(T.langHow[rec.langHow ?? 'profile'], ui)})</span>
-            <span>{ui === 'ar' ? 'انتظر' : 'Waited'}: <span dir="ltr">{mmss(waited)}</span></span>
-            <span dir="ltr">{rec.id}</span>
-          </span>
-        </div>
-        {state === 'waiting' && <button type="button" className="cs-btn ad-accept" onClick={accept}>📞 {tx(T.accept, ui)}</button>}
-        {state !== 'waiting' && <span className="ad-timer" dir="ltr">{mmss(talk)}</span>}
-      </section>
-
-      <main className="aw-grid">
-        {/* 1 · queue */}
-        <aside className="aw-queue ad-card">
-          <h2>{tx(T.queue, ui)}</h2>
+    <AppShell
+      active="agent"
+      workspace
+      title={studioTitle}
+      sub={studioSub}
+      actions={
+        <>
+          <Chip tone={trTone as 'ok' | 'info' | 'warn' | 'off'}>{tx(T.trStatus, ui)}: {tx(trEngine, ui)}</Chip>
+          <a className="ap-btn ap-btn--sm" href="#/call" target="_blank" rel="noreferrer"><Icon d={I.phone} /> {tx({ ar: 'نافذة المتصل', en: 'Caller window' }, ui)}</a>
+        </>
+      }
+    >
+      <div className="as">
+        {/* ---------- 1 · queue ---------- */}
+        <aside className="ap-panel as-queue" aria-label={tx(T.queue, ui)}>
+          <div className="ap-panel-h"><h2>{tx({ ar: 'التحويلات الواردة', en: 'Incoming handoffs' }, ui)}</h2><span className="as-count num">{queue.length}</span></div>
           <ul>
             {queue.map((q) => {
               const s = loadSession(q.id)
+              const tone = s?.state === 'connected' ? 'live' : s?.state === 'ended' ? 'off' : 'warn'
               return (
                 <li key={q.id}>
                   <button type="button" className={q.id === rec.id ? 'is-on' : ''} onClick={() => pick(q)}>
-                    <b>{q.reasonAr}</b>
-                    <small>{LANG_NAME[q.language][ui]} · <span dir="ltr">{q.msisdn}</span></small>
-                    <span className={`ad-pill t-${s?.state === 'connected' ? 'ok' : s?.state === 'ended' ? 'warn' : 'bad'}`}>{s?.state === 'connected' ? tx({ ar: 'جارية', en: 'live' }, ui) : s?.state === 'ended' ? tx({ ar: 'انتهت', en: 'ended' }, ui) : tx({ ar: 'تنتظر', en: 'waiting' }, ui)}</span>
+                    <span className="as-q-top">
+                      <b className="num" dir="ltr">{q.id}</b>
+                      <Chip tone={tone}>{s?.state === 'connected' ? tx({ ar: 'جارية', en: 'Active' }, ui) : s?.state === 'ended' ? tx({ ar: 'انتهت', en: 'Ended' }, ui) : tx({ ar: 'تنتظر', en: 'Waiting' }, ui)}</Chip>
+                    </span>
+                    <span className="as-q-issue" dir="rtl" lang="ar">{q.reasonAr}</span>
+                    <span className="as-q-meta">
+                      {provider.logo ? <img src={provider.logo} alt={provider.name} /> : <em>{provider.name}</em>}
+                      <span>{LANG_NAME[q.language][ui]}</span>
+                      <span>{ui === 'ar' ? q.queueAr : q.queueEn}</span>
+                    </span>
                   </button>
                 </li>
               )
             })}
           </ul>
+          <p className="as-q-note">{tx({ ar: 'تحويلات هذا المتصفح من تجربة المكالمة (بيانات خيالية)', en: 'Handoffs from the Call Experience in this browser (fictional data)' }, ui)}</p>
         </aside>
 
-        {/* 2 · live conversation */}
-        <section className="aw-conv ad-card">
-          <div className="ad-card-head">
-            <h2>{tx(T.conv, ui)} <em>· {L.native} ⇄ العربية</em></h2>
-            {ttsSupported() && <label className="aw-toggle"><input type="checkbox" checked={hearAr} onChange={(e) => setHearAr(e.target.checked)} /> {tx(T.hearAr, ui)}</label>}
+        {/* ---------- 2 · live conversation ---------- */}
+        <section className="ap-panel as-conv">
+          <div className="as-bar" data-tour="agent-bar">
+            <div className="as-bar-who">
+              <span className={`as-conn${state === 'waiting' ? ' is-wait' : connected ? ' is-live' : ''}`} aria-hidden />
+              <div>
+                <b>{state === 'waiting' ? tx(T.incoming, ui) : connected ? tx(T.connected, ui) : tx(T.ended, ui)}</b>
+                <small><span dir="ltr">{rec.msisdn}</span> · {L.native} ⇄ العربية · {langHow}</small>
+              </div>
+            </div>
+            <span className="as-timer num" dir="ltr" title={tx({ ar: 'مدة المكالمة', en: 'Call duration' }, ui)}>{state === 'waiting' ? `${ui === 'ar' ? 'انتظر' : 'waited'} ${mmss(waited)}` : mmss(talk)}</span>
+            <div className="as-bar-tools">
+              {ttsSupported() && (
+                <button type="button" className={`as-ibtn${hearAr ? ' is-on' : ''}`} aria-pressed={hearAr} onClick={() => setHearAr(!hearAr)} title={tx(T.hearAr, ui)}><Icon d={hearAr ? I.vol : I.volOff} /></button>
+              )}
+              <button type="button" className="as-ibtn" onClick={specialist} disabled={!live || state === 'ended'} title={tx(T.specialist, ui)}><Icon d={I.arrow} /></button>
+              {state === 'waiting' && (
+                <button type="button" className="ap-btn ap-btn--primary as-accept" onClick={accept} data-tour="accept"><Icon d={I.phone} /> {tx(T.accept, ui)}</button>
+              )}
+            </div>
           </div>
-          <p className="aw-trstatus">{tx(T.trStatus, ui)}: {tx(trEngine, ui)}</p>
-          <div className="aw-turns" ref={convRef}>
-            {(rec.history ?? []).length > 0 && <div className="aw-sep">{tx(T.history, ui)}</div>}
+
+          {state === 'waiting' && (
+            <div className="as-incoming" aria-live="polite">
+              <span className="as-incoming-k">{tx({ ar: 'وصلت مع المكالمة', en: 'Arrived with the call' }, ui)}</span>
+              <p dir="rtl" lang="ar">{rec.summaryAr}</p>
+            </div>
+          )}
+
+          <div className="as-turns" ref={convRef} aria-live="polite">
+            {(rec.history ?? []).length > 0 && <div className="as-sep"><span>{tx(T.history, ui)}</span></div>}
             {(rec.history ?? []).map((h, i) => (
-              <div key={`h${i}`} className={`aw-turn is-old is-${h.who}`}>
-                <span className="aw-who">{h.who === 'caller' ? tx(T.caller, ui) : 'حيّاك'}</span>
+              <div key={`h${i}`} className={`as-turn is-old is-${h.who}`}>
+                <span className="as-who">{h.who === 'caller' ? tx(T.caller, ui) : tx({ ar: 'حيّاك', en: 'HAYYAK' }, ui)}</span>
                 <p dir={dirOf(h.lang)} lang={h.lang}>{h.text}</p>
-                {h.ar && h.lang !== 'ar' && <p className="aw-tr" dir="rtl" lang="ar">{h.ar}</p>}
+                {h.ar && h.lang !== 'ar' && <p className="as-tr" dir="rtl" lang="ar">{h.ar}</p>}
               </div>
             ))}
-            {live && live.turns.length > 0 && <div className="aw-sep">{tx({ ar: 'المكالمة مع الموظف', en: 'Call with the agent' }, ui)}</div>}
+            {live && live.turns.length > 0 && <div className="as-sep"><span>{tx({ ar: 'المكالمة مع الموظف', en: 'Call with the agent' }, ui)}</span></div>}
             {live?.turns.map((t) => t.from === 'system' ? (
-              <div key={t.id} className="cs-turn is-system">{t.text}</div>
+              <div key={t.id} className="as-ev">{t.text}</div>
             ) : (
-              <div key={t.id} className={`aw-turn is-${t.from}`}>
-                <span className="aw-who">{t.from === 'caller' ? tx(T.caller, ui) : tx(T.agent, ui)}{t.via === 'mic' ? ' · 🎤' : t.via === 'quick' ? ' · ⚡' : ''}</span>
+              <div key={t.id} className={`as-turn is-${t.from}`}>
+                <span className="as-who">
+                  {t.from === 'caller' ? tx(T.caller, ui) : tx(T.agent, ui)}
+                  {t.via === 'mic' && <em> · {tx({ ar: 'مايك', en: 'mic' }, ui)}</em>}
+                  {t.via === 'quick' && <em> · {tx({ ar: 'رد جاهز', en: 'quick reply' }, ui)}</em>}
+                  <time className="num" dir="ltr">{new Date(t.at).toLocaleTimeString(ui === 'ar' ? 'ar-SA-u-nu-latn' : 'en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</time>
+                </span>
                 {t.from === 'caller' ? (
                   <>
-                    <p className="aw-main" dir="rtl" lang="ar">{t.lang === 'ar' ? t.text : t.tr?.source !== 'failed' ? t.tr?.text : '—'}</p>
-                    {t.lang !== 'ar' && <p className="aw-orig" dir={dirOf(t.lang)} lang={t.lang}><i>{tx(T.original, ui)} · {LANG_NAME[t.lang][ui]}:</i> {t.text}</p>}
+                    <p className="as-main" dir="rtl" lang="ar">{t.lang === 'ar' ? t.text : t.tr?.source !== 'failed' ? t.tr?.text : '—'}</p>
+                    {t.lang !== 'ar' && <p className="as-orig" dir={dirOf(t.lang)} lang={t.lang}><i>{tx(T.original, ui)} · {LANG_NAME[t.lang][ui]}</i> {t.text}</p>}
                   </>
                 ) : (
                   <>
-                    <p className="aw-main" dir="rtl" lang="ar">{t.text}</p>
-                    {t.tr && <p className="aw-orig" dir={dirOf(t.tr.lang)} lang={t.tr.lang}><i>→ {LANG_NAME[t.tr.lang][ui]}:</i> {t.tr.source === 'failed' ? tx({ ar: 'فشلت الترجمة؛ أُرسل الأصل', en: 'translation failed; original sent' }, ui) : t.tr.text}</p>}
+                    <p className="as-main" dir="rtl" lang="ar">{t.text}</p>
+                    {t.tr && <p className="as-orig" dir={dirOf(t.tr.lang)} lang={t.tr.lang}><i>→ {LANG_NAME[t.tr.lang][ui]}</i> {t.tr.source === 'failed' ? tx({ ar: 'فشلت الترجمة؛ أُرسل الأصل', en: 'translation failed; original sent' }, ui) : t.tr.text}</p>}
                   </>
                 )}
-                {t.tr && <small className={`aw-src is-${t.tr.source}`}>{tx(SOURCE_LABEL[t.tr.source], ui)} · <span dir="ltr">{t.tr.ms} ms</span></small>}
+                {t.tr && <small className={`as-src is-${t.tr.source}`}>{tx(SOURCE_LABEL[t.tr.source], ui)} · <span dir="ltr">{t.tr.ms} ms</span></small>}
               </div>
             ))}
-            {notes.map((n, i) => <div key={`n${i}`} className={`cs-turn is-system${n.tone === 'warn' ? ' is-warn' : ''}`}>{tx(n, ui)}</div>)}
+            {notes.map((n, i) => <div key={`n${i}`} className={`as-ev${n.tone === 'warn' ? ' is-warn' : n.tone === 'ok' ? ' is-ok' : ''}`}>{tx(n, ui)}</div>)}
           </div>
 
-          {connected && (
-            <div className="aw-compose">
-              <div className="aw-quick" aria-label={tx(T.quick, ui)}>
-                {AGENT_QUICK.map((q) => <button key={q.label} type="button" disabled={busy} onClick={() => void sendAgent(q.ar, 'quick')}>⚡ {q.label}</button>)}
+          {connected ? (
+            <div className="as-compose" data-tour="compose">
+              <div className="as-quick" aria-label={tx(T.quick, ui)}>
+                {AGENT_QUICK.map((q) => <button key={q.label} type="button" disabled={busy} onClick={() => void sendAgent(q.ar, 'quick')}>{q.label}</button>)}
               </div>
-              <div className="aw-row">
-                {sttSupported() && <button type="button" className={`cs-btn cs-btn-speak${listening.current ? ' is-on' : ''}`} onClick={() => void mic()}>{listening.current ? `⏹ ${tx(T.listening, ui)}` : `🎤 ${tx(T.mic, ui)}`}</button>}
+              <div className="as-row">
+                {sttSupported() && (
+                  <button type="button" className={`as-ibtn as-mic${listening.current ? ' is-on' : ''}`} onClick={() => void mic()} title={listening.current ? tx(T.listening, ui) : tx(T.mic, ui)}>
+                    <Icon d={listening.current ? I.micOff : I.mic} />
+                  </button>
+                )}
                 <input dir="rtl" lang="ar" value={draft} placeholder={tx(T.type, ui)} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void sendAgent(draft, 'typed') }} />
-                <button type="button" className="cs-btn cs-btn-go" disabled={busy || !draft.trim()} onClick={() => void sendAgent(draft, 'typed')}>{busy ? '…' : tx(T.send, ui)}</button>
+                <button type="button" className="ap-btn ap-btn--primary" disabled={busy || !draft.trim()} onClick={() => void sendAgent(draft, 'typed')}><Icon d={I.send} /> {busy ? '…' : tx(T.send, ui)}</button>
               </div>
+              <p className="as-fine">{tx({ ar: 'تكتب أو تتكلم بالعربية؛ يصل للعميل مترجمًا إلى لغته، ويُعرض المصدر تحت كل رد. صوت المتصفح، وليس اتصالًا هاتفيًا (SIP).', en: 'Type or speak Arabic; the caller receives it in their language, with the source shown under each reply. Browser voice, not SIP telephony.' }, ui)}</p>
             </div>
-          )}
-          {state === 'waiting' && <p className="ad-muted">{tx({ ar: 'اضغط «استلام المكالمة» لبدء المحادثة. القصة كاملة أمامك قبل أن تقول «مرحبًا».', en: 'Press "Accept the call" to start. The whole story is on screen before you say hello.' }, ui)}</p>}
+          ) : state === 'waiting' ? (
+            <p className="as-fine as-pad">{tx({ ar: 'استلم المكالمة لبدء المحادثة. القصة كاملة أمامك قبل أن تقول «مرحبًا».', en: 'Accept the call to start. The whole story is on screen before you say hello.' }, ui)}</p>
+          ) : null}
         </section>
 
-        {/* 3 · context, copilot, tools */}
-        <aside className="aw-side">
-          <section className="ad-card ad-summary">
-            <h2>{tx(T.summary, ui)}</h2>
-            <p className="ad-summary-text" dir="rtl" lang="ar">{rec.summaryAr}</p>
-            <small>{tx(T.summaryNote, ui)}</small>
-          </section>
-
-          <section className="ad-card aw-copilot">
-            <h2>🤖 {tx(T.copilot, ui)}</h2>
-            <ul>{tips.map((t, i) => <li key={i} className={t.done ? 'is-done' : ''}>{tx(t, ui)}</li>)}</ul>
-            <small className="ad-muted">{tx(T.copilotNote, ui)}</small>
-            <div className="aw-actions">
-              <button type="button" className="ad-link" onClick={() => void runDiag()} disabled={lineNow.busy}>🔎 {tx(T.runDiag, ui)}</button>
-              <button type="button" className="ad-link" onClick={requestConsent} disabled={!connected}>✋ {tx(T.askAuth, ui)}</button>
-              <button type="button" className="ad-link" onClick={specialist} disabled={!live || state === 'ended'}>🧑‍💼 {tx(T.specialist, ui)}</button>
-              <button type="button" className="ad-link" onClick={() => void reviewTicket()} disabled={tkBusy || !!proposal || !!(ticket && !['resolved', 'closed'].includes(ticket.status))}>🎫 {tx(T.ticket, ui)}</button>
-              <button type="button" className="cs-btn cs-btn-go" onClick={() => void resolveCase()} disabled={!connected}>✓ {tx(T.resolve, ui)}</button>
-            </div>
-          </section>
-
+        {/* ---------- 3 · AI-assisted context + tools ---------- */}
+        <aside className="as-side">
           {(proposal || ticket || tkErr) && (
-            <section className="ad-card aw-ticket" aria-live="polite">
-              <h2>🎫 {proposal ? tx({ ar: 'راجع التذكرة قبل الإرسال', en: 'Review the ticket before submitting' }, ui) : tx({ ar: 'التذكرة', en: 'Ticket' }, ui)}</h2>
-              {tkErr && <p className="aw-tk-err">{tx({ ar: 'خادم التذاكر: ', en: 'Ticket server: ' }, ui)}<span dir="ltr">{tkErr}</span></p>}
-
-              {proposal && edits && (
-                <div className="aw-tk-form">
-                  {proposal.duplicate_of && <p className="aw-tk-err">{tx({ ar: `توجد تذكرة مفتوحة لهذه الحالة (${proposal.duplicate_of}): الإرسال يعيدها ولا ينشئ نسخة.`, en: `An open ticket exists for this case (${proposal.duplicate_of}): submitting returns it, no copy is made.` }, ui)}</p>}
-                  <p className="ad-muted" dir="rtl" lang="ar">{tx({ ar: 'اقتراح حيّاك حسب قواعد المشغّل: ', en: "HAYYAK's proposal from the operator's rules: " }, ui)}{proposal.priority_reason_ar}</p>
-                  <label>{tx({ ar: 'الأولوية', en: 'Priority' }, ui)}
-                    <select value={edits.priority} onChange={(e) => setEdits({ ...edits, priority: e.target.value as Priority })}>
-                      {(Object.keys(PRIORITY_AR) as Priority[]).map((p) => <option key={p} value={p}>{ui === 'ar' ? PRIORITY_AR[p] : p}</option>)}
-                    </select>
-                  </label>
-                  <label>{tx({ ar: 'القسم', en: 'Department' }, ui)}
-                    <select value={edits.department} onChange={(e) => setEdits({ ...edits, department: e.target.value })}>
-                      {Object.entries(DEPARTMENTS).map(([k, v]) => <option key={k} value={k}>{ui === 'ar' ? v : k}</option>)}
-                    </select>
-                  </label>
-                  <label>{tx({ ar: 'الملخص (عربي)', en: 'Summary (Arabic)' }, ui)}
-                    <textarea dir="rtl" lang="ar" rows={3} value={edits.summary_ar} onChange={(e) => setEdits({ ...edits, summary_ar: e.target.value })} />
-                  </label>
-                  <label>{tx({ ar: 'لماذا لم تُحل', en: 'Why it is unresolved' }, ui)}
-                    <textarea dir="rtl" lang="ar" rows={2} value={edits.unresolved_reason_ar} onChange={(e) => setEdits({ ...edits, unresolved_reason_ar: e.target.value })} />
-                  </label>
-                  <label>{tx({ ar: 'الخطوات التالية', en: 'Next steps' }, ui)}
-                    <textarea dir="rtl" lang="ar" rows={2} value={edits.next_steps_ar} onChange={(e) => setEdits({ ...edits, next_steps_ar: e.target.value })} />
-                  </label>
-                  <p className="ad-muted">{tx({ ar: `يُرفق تلقائيًا: لغة العميل (${LANG_NAME[proposal.language].ar})، المحادثة، الفحوص (${proposal.diagnostics.length})، ما جُرّب (${proposal.actions_tried.length})، نتيجة فحص الخط. متابعة خلال ${proposal.follow_up.first_update_within_hours} ساعة بلغة العميل (محاكاة).`, en: `Attached automatically: caller language (${LANG_NAME[proposal.language].en}), conversation, diagnostics (${proposal.diagnostics.length}), actions tried (${proposal.actions_tried.length}), line check. First update within ${proposal.follow_up.first_update_within_hours} h in the caller's language (simulated).` }, ui)}</p>
-                  <div className="aw-actions">
-                    <button type="button" className="cs-btn cs-btn-go" disabled={tkBusy} onClick={() => void submitTicket()}>{tkBusy ? '…' : tx({ ar: 'إرسال التذكرة', en: 'Submit ticket' }, ui)}</button>
-                    <button type="button" className="ad-link" disabled={tkBusy} onClick={() => { setProposal(null); setEdits(null) }}>{tx({ ar: 'إلغاء', en: 'Cancel' }, ui)}</button>
+            <section className="ap-panel as-ticket" aria-live="polite" data-tour="ticket">
+              <div className="ap-panel-h">
+                <Icon d={I.ticket} />
+                <h3>{proposal ? tx({ ar: 'راجع التذكرة قبل الإرسال', en: 'Review the ticket before submitting' }, ui) : tx({ ar: 'التذكرة', en: 'Ticket' }, ui)}</h3>
+                {ticket && !proposal && <Chip tone={ticket.status === 'resolved' || ticket.status === 'closed' ? 'ok' : 'warn'}>{ui === 'ar' ? STATUS_AR[ticket.status] : ticket.status}</Chip>}
+              </div>
+              <div className="as-pad">
+                {tkErr && <p className="as-err">{tx({ ar: 'خادم التذاكر: ', en: 'Ticket server: ' }, ui)}<span dir="ltr">{tkErr}</span></p>}
+                {proposal && edits && (
+                  <div className="as-form">
+                    {proposal.duplicate_of && <p className="as-err">{tx({ ar: `توجد تذكرة مفتوحة لهذه الحالة (${proposal.duplicate_of}): الإرسال يعيدها ولا ينشئ نسخة.`, en: `An open ticket exists for this case (${proposal.duplicate_of}): submitting returns it, no copy is made.` }, ui)}</p>}
+                    <p className="as-muted" dir="rtl" lang="ar">{tx({ ar: 'اقتراح حيّاك حسب قواعد المشغّل: ', en: "HAYYAK's proposal from the operator's rules: " }, ui)}{proposal.priority_reason_ar}</p>
+                    <div className="as-form-2">
+                      <label>{tx({ ar: 'الأولوية', en: 'Priority' }, ui)}
+                        <select className="ap-select" value={edits.priority} onChange={(e) => setEdits({ ...edits, priority: e.target.value as Priority })}>
+                          {(Object.keys(PRIORITY_AR) as Priority[]).map((p) => <option key={p} value={p}>{ui === 'ar' ? PRIORITY_AR[p] : p}</option>)}
+                        </select>
+                      </label>
+                      <label>{tx({ ar: 'القسم', en: 'Department' }, ui)}
+                        <select className="ap-select" value={edits.department} onChange={(e) => setEdits({ ...edits, department: e.target.value })}>
+                          {Object.entries(DEPARTMENTS).map(([k, v]) => <option key={k} value={k}>{ui === 'ar' ? v : k}</option>)}
+                        </select>
+                      </label>
+                    </div>
+                    <label>{tx({ ar: 'الملخص (عربي)', en: 'Summary (Arabic)' }, ui)}
+                      <textarea dir="rtl" lang="ar" rows={3} value={edits.summary_ar} onChange={(e) => setEdits({ ...edits, summary_ar: e.target.value })} />
+                    </label>
+                    <label>{tx({ ar: 'لماذا لم تُحل', en: 'Why it is unresolved' }, ui)}
+                      <textarea dir="rtl" lang="ar" rows={2} value={edits.unresolved_reason_ar} onChange={(e) => setEdits({ ...edits, unresolved_reason_ar: e.target.value })} />
+                    </label>
+                    <label>{tx({ ar: 'الخطوات التالية', en: 'Next steps' }, ui)}
+                      <textarea dir="rtl" lang="ar" rows={2} value={edits.next_steps_ar} onChange={(e) => setEdits({ ...edits, next_steps_ar: e.target.value })} />
+                    </label>
+                    <p className="as-muted">{tx({ ar: `يُرفق تلقائيًا: المرجع ${rec.id}، لغة العميل (${LANG_NAME[proposal.language].ar})، المحادثة، الفحوص (${proposal.diagnostics.length})، ما جُرّب (${proposal.actions_tried.length})، فحص الخط. متابعة خلال ${proposal.follow_up.first_update_within_hours} ساعة بلغة العميل (محاكاة).`, en: `Attached automatically: case ${rec.id}, caller language (${LANG_NAME[proposal.language].en}), conversation, diagnostics (${proposal.diagnostics.length}), actions tried (${proposal.actions_tried.length}), line check. First update within ${proposal.follow_up.first_update_within_hours} h in the caller's language (simulated).` }, ui)}</p>
+                    <div className="as-actions">
+                      <button type="button" className="ap-btn ap-btn--primary" disabled={tkBusy} onClick={() => void submitTicket()}>{tkBusy ? '…' : tx({ ar: 'إرسال التذكرة', en: 'Submit ticket' }, ui)}</button>
+                      <button type="button" className="ap-btn" disabled={tkBusy} onClick={() => { setProposal(null); setEdits(null) }}>{tx({ ar: 'إلغاء', en: 'Cancel' }, ui)}</button>
+                    </div>
                   </div>
-                </div>
-              )}
-
-              {ticket && !proposal && (
-                <div className="aw-tk-view">
-                  <p className="aw-tk-head">
-                    <b dir="ltr">{ticket.id}</b>
-                    <span className={`ad-pill t-${ticket.status === 'resolved' || ticket.status === 'closed' ? 'ok' : 'warn'}`}>{ui === 'ar' ? STATUS_AR[ticket.status] : ticket.status}</span>
-                    <span>{ui === 'ar' ? `${ticket.department_ar} · أولوية ${PRIORITY_AR[ticket.priority]} · خلال ${ticket.sla_hours} ساعة` : `${ticket.department} · ${ticket.priority} · ${ticket.sla_hours} h`}</span>
-                  </p>
-                  <p dir="rtl" lang="ar">{ticket.summary_ar}</p>
-                  {ticket.edited_by_agent && ticket.edited_by_agent.length > 0 && <small className="ad-muted">{tx({ ar: 'عدّل الموظف: ', en: 'Edited by the agent: ' }, ui)}{ticket.edited_by_agent.join(', ')}</small>}
-                  {ticket.resolution?.verified && <p className="aw-tk-ok">{tx({ ar: `تحقق المشغّل: الخط ${STATUS[ticket.resolution.line.status]?.ar ?? ticket.resolution.line.status}`, en: `Operator verified: line ${ticket.resolution.line.status}` }, ui)}</p>}
-                  <div className="aw-actions">
-                    {NEXT_STATUS[ticket.status].map((s) => (
-                      <button key={s} type="button" className={s === 'resolved' ? 'cs-btn cs-btn-go' : 'ad-link'} disabled={tkBusy} onClick={() => void moveTicket(s)}>
-                        → {ui === 'ar' ? STATUS_AR[s] : s}
-                      </button>
-                    ))}
+                )}
+                {ticket && !proposal && (
+                  <div className="as-tk">
+                    <p className="as-tk-head"><b className="num" dir="ltr">{ticket.id}</b><span>{ui === 'ar' ? `${ticket.department_ar} · أولوية ${PRIORITY_AR[ticket.priority]} · خلال ${ticket.sla_hours} ساعة` : `${ticket.department} · ${ticket.priority} · ${ticket.sla_hours} h`}</span></p>
+                    <p className="as-muted">{tx({ ar: 'تذكرة مؤكّدة من الخادم. التذكرة ليست حلًّا.', en: 'Confirmed by the server. A ticket is not a resolution.' }, ui)}</p>
+                    {ticket.resolution?.verified && <p className="as-ok">{tx({ ar: `تحقق المشغّل: الخط ${STATUS[ticket.resolution.line.status]?.ar ?? ticket.resolution.line.status}`, en: `Operator verified: line ${ticket.resolution.line.status}` }, ui)}</p>}
+                    <div className="as-actions">
+                      {NEXT_STATUS[ticket.status].map((s) => (
+                        <button key={s} type="button" className={`ap-btn ap-btn--sm${s === 'resolved' ? ' ap-btn--primary' : ''}`} disabled={tkBusy} onClick={() => void moveTicket(s)}>→ {ui === 'ar' ? STATUS_AR[s] : s}</button>
+                      ))}
+                      <a className="ap-btn ap-btn--sm" href="#/tickets">{tx({ ar: 'مساحة التذاكر', en: 'Ticket workspace' }, ui)}</a>
+                    </div>
+                    <details className="as-det">
+                      <summary>{tx({ ar: 'رسائل المتابعة (محاكاة)', en: 'Follow-ups (simulated)' }, ui)} · {ticket.messages.length}</summary>
+                      <ol className="as-msgs">{ticket.messages.map((m, i) => <li key={i}><p dir={dirOf(m.language)} lang={m.language}>{m.text}</p>{m.language !== 'ar' && <p className="as-tr" dir="rtl" lang="ar">{m.text_ar}</p>}</li>)}</ol>
+                    </details>
                   </div>
-                  <h3>{tx({ ar: 'رسائل المتابعة للعميل', en: 'Follow-ups to the caller' }, ui)} <em>· {tx({ ar: 'محاكاة، لا بوابة SMS/واتساب', en: 'simulated, no SMS/WhatsApp gateway' }, ui)}</em></h3>
-                  <ol className="aw-tk-msgs">
-                    {ticket.messages.map((m, i) => (
-                      <li key={i}>
-                        <p dir={dirOf(m.language)} lang={m.language}>{m.text}</p>
-                        {m.language !== 'ar' && <p className="aw-tr" dir="rtl" lang="ar">{m.text_ar}</p>}
-                      </li>
-                    ))}
-                  </ol>
-                  <h3>{tx({ ar: 'سجل الحالة', en: 'Status history' }, ui)}</h3>
-                  <ol className="aw-tk-hist">{ticket.status_history.map((h, i) => <li key={i}><span dir="ltr">{new Date(h.at).toLocaleTimeString()}</span> · {ui === 'ar' ? STATUS_AR[h.status] : h.status}{h.note ? ` · ${h.note}` : ''}</li>)}</ol>
-                </div>
-              )}
+                )}
+              </div>
             </section>
           )}
 
-          <section className="ad-card">
-            <h2>{tx(T.why, ui)}</h2>
-            <p className="ad-big" dir="rtl" lang="ar">{rec.escalationAr ?? '—'}</p>
-            <h2 style={{ marginTop: 10 }}>{tx(T.next, ui)}</h2>
-            <p dir="rtl" lang="ar">{rec.nextAr}</p>
+          <section className="ap-panel as-handoff" data-tour="handoff">
+            <div className="ap-panel-h"><Waves /><h3>{tx({ ar: 'ملخص التحويل', en: 'Handoff summary' }, ui)}</h3><small className="as-muted">{tx({ ar: 'مُعدّ آليًا', en: 'auto-generated' }, ui)}</small></div>
+            <div className="as-pad">
+              <p className="as-summary" dir="rtl" lang="ar">{rec.summaryAr}</p>
+              <div className="as-next">
+                <span>{tx(T.next, ui)}</span>
+                <p dir="rtl" lang="ar">{rec.nextAr}</p>
+              </div>
+              <dl className="as-dl">
+                <div><dt>{tx(T.why, ui)}</dt><dd dir="rtl" lang="ar">{rec.escalationAr ?? '—'}</dd></div>
+                <div><dt>{tx(T.lang, ui)}</dt><dd>{L[ui]} · {langHow}</dd></div>
+                <div><dt>{tx({ ar: 'الطابور', en: 'Queue' }, ui)}</dt><dd>{ui === 'ar' ? rec.queueAr : rec.queueEn}</dd></div>
+              </dl>
+            </div>
           </section>
 
-          <section className="ad-card">
-            <div className="ad-card-head">
-              <h2>{tx(T.line, ui)}</h2>
-              <button type="button" className="ad-link" onClick={() => void refresh()} disabled={lineNow.busy}>↻</button>
+          <section className="ap-panel as-tools" data-tour="tools">
+            <div className="ap-panel-h"><Icon d={I.shield} /><h3>{tx({ ar: 'أدوات الموظف المصرّح بها', en: 'Authorized employee tools' }, ui)}</h3></div>
+            <div className="as-pad as-toolgrid">
+              <button type="button" className="ap-btn ap-btn--sm" onClick={() => void runDiag()} disabled={lineNow.busy}><Icon d={I.refresh} /> {tx({ ar: 'تحديث السياق وفحص الخط', en: 'Refresh context & run diagnostic' }, ui)}</button>
+              <button type="button" className="ap-btn ap-btn--sm" onClick={requestConsent} disabled={!connected}><Icon d={I.shield} /> {tx({ ar: 'طلب تفويض العميل', en: 'Request authorization' }, ui)}</button>
+              <button type="button" className="ap-btn ap-btn--sm" onClick={() => void reviewTicket()} disabled={tkBusy || !!proposal || ticketOpen} data-tour="create-ticket"><Icon d={I.ticket} /> {tx(T.ticket, ui)}</button>
+              <button type="button" className="ap-btn ap-btn--sm" onClick={specialist} disabled={!live || state === 'ended'}><Icon d={I.arrow} /> {tx({ ar: 'تحويل لمختص', en: 'Transfer to specialist' }, ui)}</button>
+              <button type="button" className="ap-btn ap-btn--sm ap-btn--primary as-wide" onClick={() => void resolveCase()} disabled={!connected}><Icon d={I.check} /> {tx(T.resolve, ui)}</button>
+              <p className="as-fine">{tx({ ar: 'تنفيذ إجراء على الخط يحتاج موافقة العميل؛ إعادة التسجيل نفّذها حيّاك سلفًا وتحقق منها.', en: 'Line actions need the caller\'s consent; HAYYAK already ran and verified the re-registration.' }, ui)}</p>
             </div>
-            <table className="ad-table">
+          </section>
+
+          <section className="ap-panel">
+            <div className="ap-panel-h">
+              <h3>{tx({ ar: 'سياق الحساب', en: 'Account context' }, ui)}</h3>
+              <button type="button" className="as-ibtn as-ibtn--sm" onClick={() => void refresh()} disabled={lineNow.busy} title={tx({ ar: 'تحديث', en: 'Refresh' }, ui)}><Icon d={I.refresh} /></button>
+            </div>
+            <table className="as-table">
               <thead><tr><th /><th>{tx(T.atTransfer, ui)}</th><th>{tx(T.now, ui)}</th></tr></thead>
               <tbody>
-                <tr><th>{ui === 'ar' ? 'الحالة' : 'Status'}</th><td><span className={`ad-pill t-${st?.tone ?? 'warn'}`}>{st ? st[ui] : rec.line.status}</span></td><td>{nowSt ? <span className={`ad-pill t-${nowSt.tone}`}>{nowSt[ui]}</span> : lineNow.err ? '—' : '…'}</td></tr>
-                <tr><th>{ui === 'ar' ? 'الرصيد' : 'Balance'}</th><td dir="ltr">{rec.line.balance_sar ?? '—'} SAR</td><td dir="ltr">{lineNow.line ? `${lineNow.line.balance_sar} SAR` : '…'}</td></tr>
-                <tr><th>{ui === 'ar' ? 'البيانات' : 'Data'}</th><td dir="ltr">{gb(rec.line.data_mb_left)} GB</td><td dir="ltr">{lineNow.line ? `${gb(lineNow.line.data_mb_left)} GB` : '…'}</td></tr>
+                <tr><th>{ui === 'ar' ? 'الحالة' : 'Status'}</th><td><Chip tone={st?.tone ?? 'warn'}>{st ? st[ui] : rec.line.status}</Chip></td><td>{nowSt ? <Chip tone={nowSt.tone}>{nowSt[ui]}</Chip> : lineNow.err ? '—' : '…'}</td></tr>
+                <tr><th>{ui === 'ar' ? 'الرصيد' : 'Balance'}</th><td className="num" dir="ltr">{rec.line.balance_sar ?? '—'} SAR</td><td className="num" dir="ltr">{lineNow.line ? `${lineNow.line.balance_sar} SAR` : '…'}</td></tr>
+                <tr><th>{ui === 'ar' ? 'البيانات' : 'Data'}</th><td className="num" dir="ltr">{gb(rec.line.data_mb_left)} GB</td><td className="num" dir="ltr">{lineNow.line ? `${gb(lineNow.line.data_mb_left)} GB` : '…'}</td></tr>
               </tbody>
             </table>
-            <p dir="rtl" lang="ar" className="ad-muted">{rec.outageAr}</p>
+            <p className="as-pad as-muted" dir="rtl" lang="ar">{rec.outageAr}</p>
           </section>
 
-          <section className="ad-card">
-            <h2>{tx(T.diag, ui)}</h2>
-            <ul className="aw-diag" dir="rtl" lang="ar">{(rec.diagnostics ?? []).map((d, i) => <li key={i} className={`st-${d.state}`}>{d.ar}</li>)}</ul>
-            <h2 style={{ marginTop: 10 }}>{tx(T.tried, ui)}</h2>
-            <ol className="ad-tried" dir="rtl" lang="ar">{rec.triedAr.map((t, i) => <li key={i}>{t}</li>)}</ol>
+          <section className="ap-panel">
+            <details className="as-det" open>
+              <summary>{tx(T.diag, ui)} · {(rec.diagnostics ?? []).length} · {tx(T.tried, ui)} · {rec.triedAr.length}</summary>
+              <ul className="as-diag" dir="rtl" lang="ar">{(rec.diagnostics ?? []).map((d, i) => <li key={i} className={`st-${d.state}`}>{d.ar}</li>)}</ul>
+              <ol className="as-tried" dir="rtl" lang="ar">{rec.triedAr.map((t, i) => <li key={i}>{t}</li>)}</ol>
+            </details>
+            <details className="as-det">
+              <summary>{tx(T.words, ui)} · {L[ui]}</summary>
+              <ol className="as-words">{rec.words.map((w, i) => <li key={i}><p dir={dirOf(w.lang)} lang={w.lang}>«{w.text}»</p>{w.ar && w.lang !== 'ar' && <p className="as-tr" dir="rtl" lang="ar">{w.ar}</p>}</li>)}</ol>
+            </details>
+            <details className="as-det">
+              <summary>{tx(T.copilot, ui)} · {tips.length}</summary>
+              <ul className="as-tips">{tips.map((t, i) => <li key={i} className={t.done ? 'is-done' : ''}>{tx(t, ui)}</li>)}</ul>
+              <p className="as-fine as-pad">{tx(T.copilotNote, ui)}</p>
+            </details>
           </section>
-
-          <section className="ad-card">
-            <h2>{tx(T.words, ui)} <em>· {L[ui]}</em></h2>
-            <ol className="ad-words">
-              {rec.words.map((w, i) => (
-                <li key={i}>
-                  <p className="ad-orig" dir={dirOf(w.lang)} lang={w.lang}>«{w.text}»</p>
-                  {w.ar && w.lang !== 'ar' && <p className="ad-tr" dir="rtl" lang="ar">{w.ar}</p>}
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          <p className="cs-privacy">{tx(T.privacy, ui)}</p>
+          <p className="as-privacy">{tx(T.privacy, ui)}</p>
         </aside>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   )
 }
