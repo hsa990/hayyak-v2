@@ -1,50 +1,54 @@
 # Live demo script: HAYYAK by SYNTRA
 
 > Slide 7 of the deck ("اعرضوا مشروعكم الآن"). **About 3 minutes** inside the 6-minute pitch.
-> Follows `00-Idea/DECISIONS.md` (on `docs/riyadh-decisions`): internet outage, three levels, one case.
-> Steps marked **[TO CONFIRM]** depend on Riyadh's build (`#/call` with language detection and voice, `#/agent`
-> with turn-based translation, tickets backend). Rehearse them on the demo laptop and fix the wording to match the screen.
+> Matches Riyadh's build (PR #7, `claude/project-thread-wk0xgx`) and the backend in PR #5 (`/cases`, `/netsim`,
+> `/live/translate`): the **"No internet → act → verify → agent → ticket"** call in `#/call`, then `#/agent`, then `#/results`.
+> Needs PR #5 and PR #7 merged and the backend running. Rehearse twice on the demo laptop.
 
 ## Roles
 | Who | Does |
 |---|---|
 | **Speaker** (Riyadh) | Narrates to the judges, in Arabic |
-| **Caller** (a teammate) | Speaks the customer's lines into the laptop mic (or types them, see fallbacks) |
-| **Agent** (another teammate) | Plays the Arabic-speaking employee on `#/agent` |
-| **Driver** | Clicks, watches the clock, switches to the fallback if anything stalls for 5 seconds |
+| **Caller** (a teammate) | Speaks the customer's lines into the mic on `#/call` (or uses the scripted-line button) |
+| **Agent** (another teammate) | The Arabic-speaking employee on `#/agent` |
+| **Driver** | Clicks, watches the clock, switches to a fallback if anything stalls for 5 seconds |
 
 ## Before the judges walk in (checklist)
-- [ ] `main` (or the agreed demo branch) running on the demo laptop; `#/call` and `#/agent` open in two windows, side by side.
-- [ ] Demo data reset (presenter panel or `POST /demo/reset`).
-- [ ] Mic permission granted in the browser; test one sentence.
-- [ ] Voice check: does the laptop have a voice for the caller's language? `DECISIONS.md` says the demo laptop has **only Arabic and English voices**. If Urdu/Indonesian are still missing, use the subtitles (the screen shows the text) and say so.
-- [ ] Translation: is the translation key/engine on? If not, the prepared lines are the fallback, and the screen must label them.
-- [ ] Backup video open in a tab.
-- [ ] Phone timer at 3:00.
+- [ ] Backend running (`03-Backend`, with PR #5) and the frontend in real-API mode (`VITE_USE_MOCK=false`).
+- [ ] Demo reset (`POST /demo/reset`), so the demo number's data session starts **down** again.
+- [ ] Three windows in **the same browser**: `#/call`, `#/agent`, `#/results`. The live call between caller and agent is a link between browser windows, not a phone line.
+- [ ] On `#/call`, pick the scenario **"الإنترنت لا يعمل ← إجراء ← تحقق ← موظف ← تذكرة"**. If a saved language from a rehearsal shows, use "reset to SIM language".
+- [ ] Mic permission granted; test one sentence. Chrome/Edge speech recognition **needs internet**.
+- [ ] Voices: the call speaks only if the laptop has a voice for the language. `DECISIONS.md` says the demo laptop has **only Arabic and English**. Fix it (Windows language packs with speech, or Edge online voices) or rely on the subtitles.
+- [ ] Translation: check `GET /live/translate/status`. With no key or no internet, the agent desk falls back to prepared lines, then the browser's on-device translator, and labels each source on screen.
+- [ ] Backup video open in a tab. Phone timer at 3:00.
 
-## The flow (Indonesian caller, internet outage)
-Caller persona: fictional Indonesian customer, line from the demo data. **All data is simulated.**
-The Urdu version uses the same steps (lines at the end).
+## The flow
+Caller: fictional Indonesian customer, demo number `0590000010`, line active with credit (simulated).
+**All data is simulated.** The Indonesian lines are the build's own scripted lines; none are native-reviewed yet.
 
 | # | Time | On screen | Spoken |
 |---|---|---|---|
-| 1 | 0:00 | `#/call`, phone ringing | **Speaker:** "هذا عميل إندونيسي، الإنترنت عنده مقطوع، يتصل بخدمة العملاء. بدل قائمة "اضغط 1، اضغط 2"، يرد عليه حيّاك." |
-| 2 | 0:10 | Call connects. The caller card fills **before hello**: registered language, line status, an outage on the caller's area **[TO CONFIRM wording]** | **Speaker:** "قبل أن يتكلم، حيّاك قرأ من بيانات المشغّل: لغته المسجّلة، حالة خطه، وأن هناك عطلًا في منطقته. هذا سياق المتصل، وليس تخمينًا." |
-| 3 | 0:25 | HAYYAK greets (first guess from the profile) | **Caller (Indonesian):** "Internet saya mati sejak pagi, sudah restart HP tapi tetap tidak bisa." |
-| 4 | 0:35 | Language detected from the sentence, confirmed on screen; HAYYAK repeats the issue back | **Speaker:** "اكتشف لغته من كلامه هو، لا من جنسيته، وأكّد المشكلة قبل أن يفعل أي شيء." |
-| 5 | 0:45 | HAYYAK offers one **predefined, authorized** action and asks for consent **[TO CONFIRM which action, e.g. resend the data settings]** | **Caller:** "Ya, boleh." |
-| 6 | 0:55 | Action runs on the operator simulator → HAYYAK **re-checks the line** → still no internet (the outage) → marked **unresolved** | **Speaker:** "نفّذ إجراءً مصرّحًا به بعد موافقته الصريحة، ثم تحقّق من النتيجة عند المشغّل. لم تُحل، فلا يدّعي أنها حُلّت." |
-| 7 | 1:10 | Hand-off: `#/agent` shows the incoming case: Arabic summary, the caller's original words, language, what was tried, why it escalated | **Speaker:** "تحويل لموظف عربي، ومعه القصة كاملة. العميل لن يعيد شيئًا." |
-| 8 | 1:25 | Agent accepts; **turn-based translation**: caller speaks → original + Arabic on the agent's screen | **Caller:** "Kapan internet saya kembali normal?" |
-| 9 | 1:40 | Agent replies in Arabic → translated to Indonesian for the caller (voice if available, text otherwise) | **Agent (Arabic):** "فيه عطل في منطقتك والفريق يشتغل عليه. بفتح لك بلاغ وبنبلغك أول ما يرجع." |
-| 10 | 1:55 | Agent creates the **ticket** (through the backend): priority and team filled in; a second create for the same case is refused as a duplicate **[TO CONFIRM if shown]** | **Speaker:** "التذكرة تُنشأ من الخادم، بأولوية، ولا تتكرر لنفس الحالة." |
-| 11 | 2:10 | Follow-up message to the customer **in Indonesian**, labelled **"simulated"** (no SMS/WhatsApp gateway) | **Speaker:** "والمتابعة تصله بلغته. في النموذج الأولي هذه الرسالة محاكاة، لأنه لا توجد بوابة رسائل حقيقية." |
-| 12 | 2:25 | Ops numbers (if built): verified resolutions vs transfers vs open tickets | **Speaker:** "ولوحتنا لا تحسب التحويل أو التذكرة حلًّا. الحل هو ما تحقّقنا منه فقط." |
+| 1 | 0:00 | `#/call`: start the call | **Speaker:** "هذا عميل إندونيسي، الإنترنت عنده لا يعمل، يتصل بخدمة العملاء. بدل قائمة "اضغط 1، اضغط 2"، يرد عليه حيّاك." |
+| 2 | 0:10 | The caller card fills **before hello**: balance, data, activation, suspension, and **"No outage on the cell"** | **Speaker:** "قبل أن يتكلم، قرأ حيّاك خطه من المشغّل: الرصيد موجود، الخط فعّال، ولا عطل في منطقته. هذا سياق المتصل." |
+| 3 | 0:20 | Greeting; caller speaks (mic, or the scripted-line button) | **Caller:** "Internet saya tidak jalan sejak pagi, padahal pulsa masih ada." |
+| 4 | 0:30 | Language detected from the sentence; HAYYAK confirms what it understood → press **1** | **Speaker:** "اكتشف لغته من كلامه، لا من جنسيته، وتأكّد من المشكلة قبل أن يفعل شيئًا." |
+| 5 | 0:40 | Data-session check (`/netsim`): **Down**. HAYYAK offers a free **re-registration** of the line: 1 yes, 2 no | **Caller:** "Iya." *(or press 1)* |
+| 6 | 0:50 | Re-registration runs (simulated) → HAYYAK **re-checks**: **still down** → "needs a technical investigation" → hands over | **Speaker:** "نفّذ إجراءً مصرّحًا به بعد موافقته الصريحة، ثم أعاد الفحص. ما زال مقطوعًا، فلا يدّعي أنه حلّها، ويحوّل." |
+| 7 | 1:05 | `#/agent`: the case arrives: Arabic summary, the caller's original words, language, what was tried, why it escalated → **Accept** | **Speaker:** "الموظف عربي، والقصة كاملة أمامه. العميل لن يعيد شيئًا." |
+| 8 | 1:15 | Agent: quick reply **"ترحيب دون إعادة"** → the caller sees it in Indonesian; the agent sees the source label (prepared / Claude / browser) | **Agent:** "أهلًا، معك موظف خدمة العملاء. اطّلعت على مشكلتك، فلا داعي لإعادتها." |
+| 9 | 1:30 | Caller replies (mic or the scripted line) → the agent sees the original **and** the Arabic | **Caller:** "Sudah saya restart, tapi internet masih tidak jalan." |
+| 10 | 1:45 | Agent: quick reply **"فتح بلاغ فني"**, then **create ticket**: the draft is editable; priority **high**, department **technical investigation**, filled by the operator's rules. Submitting again returns the same ticket (no duplicate) | **Speaker:** "التذكرة تُنشأ من الخادم، بأولوية عالية لأن الخط سليم والعطل أعمق، ولا تتكرر لنفس الحالة." |
+| 11 | 2:05 | The follow-up message in **Indonesian** appears on the caller's screen, labelled **simulated** (no SMS/WhatsApp gateway) | **Speaker:** "والمتابعة تصله بلغته. في النموذج الأولي هذه الرسالة محاكاة، لأنه لا توجد بوابة رسائل." |
+| 12 | 2:20 | `#/results`: verified resolutions apart from **transfers** and **tickets** | **Speaker:** "ولوحتنا لا تحسب التحويل أو التذكرة حلًّا. الحل هو ما تحقّقنا منه فقط." |
 | 13 | 2:40 | Back to the slides | **Speaker:** "فهم، نفّذ، ترجم، حلّ، ولا يبدأ العميل من جديد." |
+
+**Saying yes:** say a single word ("Iya", "Ya") or press 1. Until PR #7's yes/no fix lands, a yes followed by a
+comma ("Ya, boleh") is not recognised and the call asks for 1 or 2 instead. That's safe, but it costs time on stage.
 
 ### What the speaker must not say
 - "Simultaneous translation" or "real-time interpreter": it is **turn-based**.
-- "Connected to stc / Mobily / Zain" or "real network data": operator systems are **mocked**.
+- "Connected to stc / Mobily / Zain" or "real network data": operator systems and network checks are **mocked**.
 - "Sent by SMS/WhatsApp": follow-up is **simulated**.
 - "Works over the phone network": voice runs **in the browser** (Web Speech), not SIP.
 - Any language count, or "tested in N languages": no language is ✅ in `06-Demo/LANGUAGE_QA.md` yet.
@@ -54,20 +58,16 @@ The Urdu version uses the same steps (lines at the end).
 
 | What fails | Do this | Say |
 |---|---|---|
-| **Mic / speech recognition** (no internet, Chrome refuses, noisy room) | Type the caller's line into the text box (or use the prepared-line buttons) **[TO CONFIRM the screen has them]** | "الصوت في المتصفح يحتاج إنترنت؛ نكمل بالنص، والمنطق نفسه." |
-| **No voice for Urdu/Indonesian** (text-to-speech) | Read the subtitles; the agent side stays Arabic | "الصوت الإندونيسي غير مثبت على هذا الجهاز؛ النص على الشاشة." |
-| **Translation engine down** (no key, no internet) | Use the prepared translations for the demo lines, which the screen labels as prepared | "الترجمة الحية متوقفة الآن؛ هذه ترجمات جاهزة للعرض، ومعلّمة كذلك." |
-| **Whole internet down** | The core flow runs offline (rules engine + operator simulator). Use typed lines + prepared translations | "النظام الأساسي يعمل دون إنترنت." |
-| **App crashes / blank screen** | Reload once. If it fails again, play the backup video from step 1 | "نعرض لكم التسجيل لنفس الرحلة." |
-| **Running over time** | Skip step 12 (ops) and say the line in step 13 | — |
+| **Mic / speech recognition** (no internet, permission, noise) | Use the scripted-line button on `#/call`, and keys 1 / 2 / 0 | "التعرّف على الصوت في المتصفح يحتاج إنترنت؛ نكمل بالنص، والمنطق نفسه." |
+| **No voice for Indonesian** (text-to-speech) | Read the subtitles; the agent side stays Arabic | "الصوت الإندونيسي غير مثبت على هذا الجهاز؛ النص على الشاشة." |
+| **Translation server down** (no key, no internet) | Stay on the agent's quick replies and the caller's scripted lines: they use prepared translations, labelled on screen | "الترجمة الآلية متوقفة الآن؛ هذه ترجمات جاهزة، ومعلّمة كذلك." |
+| **Whole internet down** | Backend and screens run locally. Use scripted lines, keys and quick replies. Only speech recognition and machine translation stop | "النظام الأساسي يعمل دون إنترنت." |
+| **Backend down** | The screens say "server unreachable". Restart the backend once; if it fails, play the backup video | "نعرض لكم التسجيل لنفس الرحلة." |
+| **App crashes / blank screen** | Reload once; then the backup video from step 1 | — |
+| **Running over time** | Skip step 12 (results) and say the line in step 13 | — |
 
-## Urdu version (same steps)
-Lines are **unreviewed**: get a native speaker to check them before using them on stage (`LANGUAGE_QA.md`).
-
-| Step | Caller (Urdu) |
-|---|---|
-| 3 | "صبح سے میرا انٹرنیٹ بند ہے، فون ری اسٹارٹ کیا پھر بھی نہیں چل رہا۔" |
-| 5 | "جی ہاں، ٹھیک ہے۔" |
-| 8 | "میرا انٹرنیٹ کب ٹھیک ہوگا؟" |
-
-The Indonesian lines above are also **unreviewed** until Yasser marks Indonesian ✅.
+## Urdu variant (if Urdu is the demo language)
+The build's Urdu caller lines (unreviewed until Yasser marks Urdu ✅):
+- After the hand-off: "میں نے فون دوبارہ چلایا، لیکن انٹرنیٹ اب بھی نہیں چل رہا۔"
+- Closing: "ٹھیک ہے، شکریہ۔ مجھے اطلاع دے دیجیے گا۔"
+For a yes, say "جی" or "ہاں", or press 1.
