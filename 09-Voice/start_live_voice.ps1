@@ -1,15 +1,20 @@
 # Live voices for another device (any screen on the Netlify site), in one go:
 #   live ElevenLabs (5186) + OmniVoice (5182, if set up) + the voice gateway (5190) + a Cloudflare tunnel.
 # Then it prints the address to open on the other device and copies it to the clipboard.
+# It also announces the tunnel to the team backend every minute (relay), so every visitor of the public site gets
+# OmniVoice and the local model (Ollama) from this laptop with no link at all. Needs the same VOICE_RELAY_SECRET
+# here (env or 09-Voice\relay_secret.txt, gitignored) and in Railway's variables. Close this window = relay off.
 #
 #   powershell -ExecutionPolicy Bypass -File 09-Voice\start_live_voice.ps1
 #   options: -Budget 5000 (most ElevenLabs credits this run)  -Site https://hayyak-syntra.netlify.app
+#            -Api https://hayyak-platform-api-production.up.railway.app (the team backend for the relay)
 #            -OmniPython <path to the python.exe that has omnivoice installed>
 # Needs: Python, cloudflared (winget install Cloudflare.cloudflared), the ElevenLabs key in ELEVENLABS_API_KEY
 # or in 09-Voice\elevenlabs_key.txt (gitignored). Keep this window open during the demo; Ctrl+C stops everything.
 param(
   [int]$Budget = 5000,
   [string]$Site = 'https://hayyak-syntra.netlify.app',
+  [string]$Api = 'https://hayyak-platform-api-production.up.railway.app',
   [string]$OmniPython = ''
 )
 $ErrorActionPreference = 'Stop'
@@ -75,5 +80,34 @@ Write-Host 'Voice link:         ' $link -ForegroundColor Green
 Write-Host 'Open on the other device (copied to the clipboard):' -ForegroundColor Green
 Write-Host "   $open"
 Write-Host 'The Voice box there should say "(via link)". Keep this window open. Ctrl+C stops everything.'
-try { while ($true) { Start-Sleep 5 } }
-finally { $started | Stop-Process -ErrorAction SilentlyContinue; Write-Host 'Live voice stopped.' }
+
+# 5. Relay: tell the team backend where this laptop is, every minute (it forgets after 150 s of silence)
+$secret = $env:VOICE_RELAY_SECRET
+$secretFile = Join-Path $here 'relay_secret.txt'
+if (-not $secret -and (Test-Path $secretFile)) { $secret = (Get-Content $secretFile -Raw).Trim() }
+$session = $null
+function Announce([string]$l) {
+  if (-not $secret) { return $false }
+  for ($try = 0; $try -lt 2; $try++) {
+    try {
+      if (-not $script:session) { $script:session = (Invoke-RestMethod -Method Post "$Api/demo/sessions" -TimeoutSec 10).session }
+      $h = @{ 'X-Voice-Secret' = $secret; 'X-Hayyak-Session' = $script:session }
+      Invoke-RestMethod -Method Post "$Api/voice/relay" -Headers $h -ContentType 'application/json' -Body (@{ link = $l } | ConvertTo-Json) -TimeoutSec 10 | Out-Null
+      return $true
+    } catch {
+      if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 401) { $script:session = $null; continue }  # session expired
+      Write-Host "Relay: $($_.Exception.Message)" -ForegroundColor Yellow; return $false
+    }
+  }
+  return $false
+}
+if (-not $secret) { Write-Host 'Relay off: no VOICE_RELAY_SECRET (env or 09-Voice\relay_secret.txt). Public visitors get ElevenLabs only.' -ForegroundColor Yellow }
+elseif (Announce $link) { Write-Host "Relay on: every visitor of $Site gets OmniVoice and the local model from this laptop." -ForegroundColor Green }
+try {
+  $n = 0
+  while ($true) { Start-Sleep 5; $n++; if ($n % 12 -eq 0) { Announce $link | Out-Null } }
+}
+finally {
+  if ($secret) { Announce '' | Out-Null }   # tell the server at once, so visitors fall back right away
+  $started | Stop-Process -ErrorAction SilentlyContinue; Write-Host 'Live voice stopped.'
+}

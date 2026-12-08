@@ -32,6 +32,7 @@ TRANSLATE_TIMEOUT = float(os.getenv("HAYYAK_LLM_TRANSLATE_TIMEOUT", "12"))
 KEEP_ALIVE = os.getenv("HAYYAK_AGENT_KEEP_ALIVE", "60m")             # keep the model on the GPU between messages
 COOLDOWN = 60          # after a failure, skip the model for 60 s so the demo stays instant
 PROBE_EVERY = 30       # how often to re-check that Ollama is up
+PROBE_TIMEOUT = 1.0    # raised by app/voice_tts.py when the model is reached through the demo laptop's tunnel
 
 # Intents the model may return. yes / no / done / stop_sharing come only from the keyword rules:
 # they confirm or decline money, or change consent, so they never depend on the model's word.
@@ -91,7 +92,7 @@ def _reachable():
             return _probe["up"]
         _probe["at"] = now
     try:
-        with urllib.request.urlopen(f"{BASE_URL}/api/version", timeout=1) as r:
+        with urllib.request.urlopen(f"{BASE_URL}/api/version", timeout=PROBE_TIMEOUT) as r:
             up = r.status == 200
     except (OSError, ValueError):
         up = False
