@@ -14,9 +14,9 @@ from app.errors import OperatorError
 from app.operator_mock import service as op
 
 # Fictional demo numbers whose data fault survives a re-registration (06-Demo/data/seed_lines.json)
-PERSISTENT_FAULTS = {"0590000010"}
+PERSISTENT_FAULTS = {"0590000010", "0590000012"}
 # Numbers whose data session starts down (the complaint is real); a re-registration may fix it
-DATA_DOWN = {"0590000010", "0590000011"}
+DATA_DOWN = {"0590000010", "0590000011", "0590000012"}
 
 NOTE = "simulated: no operator network tools (HLR/HSS, packet core) are connected"
 

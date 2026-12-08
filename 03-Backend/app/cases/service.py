@@ -25,7 +25,7 @@ TRANSITIONS = {
     "closed": {"reopened"},
     "reopened": {"assigned", "in_progress", "awaiting_customer", "awaiting_technical", "resolved"},
 }
-LANGS = {"ar", "en", "ur", "id"}
+LANGS = {"ar", "en", "ur", "id", "hi"}
 
 # Operator rules for priority and department (configurable: an operator would load its own table).
 # First matching rule wins. `when` keys: intent, outage (bool), line_status, reason_has (Arabic substring).
@@ -56,24 +56,28 @@ FOLLOW_UPS = {
         "en": "HAYYAK: we've logged your case {id}. You won't need to explain it again; we'll send updates here.",
         "ur": "حیّاک: آپ کی شکایت نمبر {id} درج ہو گئی ہے۔ آپ کو دوبارہ بتانے کی ضرورت نہیں، ہم یہیں اپ ڈیٹ بھیجیں گے۔",
         "id": "HAYYAK: laporan Anda {id} sudah kami catat. Anda tidak perlu menjelaskan lagi; kabar terbaru akan kami kirim di sini.",
+        "hi": "HAYYAK: आपकी शिकायत {id} दर्ज हो गई है। आपको दोबारा बताने की ज़रूरत नहीं, हम यहीं अपडेट भेजेंगे।",
     },
     "investigation": {
         "ar": "حيّاك: بدأ الفريق الفني فحص بلاغك {id}.",
         "en": "HAYYAK: our technical team has started investigating case {id}.",
         "ur": "حیّاک: تکنیکی ٹیم نے آپ کی شکایت {id} کی جانچ شروع کر دی ہے۔",
         "id": "HAYYAK: tim teknis kami mulai memeriksa laporan {id}.",
+        "hi": "HAYYAK: तकनीकी टीम ने आपकी शिकायत {id} की जाँच शुरू कर दी है।",
     },
     "info_required": {
         "ar": "حيّاك: نحتاج معلومة إضافية لبلاغك {id}. سنتصل بك، أو اتصل بنا وسنكمل من حيث توقفنا.",
         "en": "HAYYAK: we need one more detail for case {id}. We'll call you, or call us and we'll pick up where we left off.",
         "ur": "حیّاک: آپ کی شکایت {id} کے لیے ہمیں ایک اور معلومات چاہیے۔ ہم آپ کو کال کریں گے، یا آپ کال کریں، ہم وہیں سے آگے بڑھیں گے۔",
         "id": "HAYYAK: kami butuh satu informasi lagi untuk laporan {id}. Kami akan menelepon Anda, atau hubungi kami dan kami lanjutkan dari sana.",
+        "hi": "HAYYAK: आपकी शिकायत {id} के लिए हमें एक और जानकारी चाहिए। हम आपको कॉल करेंगे, या आप कॉल करें, हम वहीं से आगे बढ़ेंगे।",
     },
     "resolved": {
         "ar": "حيّاك: تم حل بلاغك {id} وتحققنا من خطك. هل عادت الخدمة؟ ردّ بـ«نعم» أو «لا».",
         "en": "HAYYAK: case {id} is resolved and we've checked your line. Is the service back? Reply YES or NO.",
         "ur": "حیّاک: آپ کی شکایت {id} حل ہو گئی ہے اور ہم نے آپ کی لائن چیک کر لی ہے۔ کیا سروس بحال ہو گئی؟ ہاں یا نہیں میں جواب دیں۔",
         "id": "HAYYAK: laporan {id} sudah selesai dan nomor Anda sudah kami periksa. Apakah layanan sudah normal? Balas YA atau TIDAK.",
+        "hi": "HAYYAK: आपकी शिकायत {id} हल हो गई है और हमने आपकी लाइन जाँच ली है। क्या सेवा वापस आ गई? हाँ या नहीं में जवाब दें।",
     },
 }
 STATUS_FOLLOW_UP = {"in_progress": "investigation", "awaiting_technical": "investigation", "awaiting_customer": "info_required", "resolved": "resolved"}
