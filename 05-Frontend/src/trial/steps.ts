@@ -143,6 +143,8 @@ export interface TrialState {
   caseRef?: string
   ticketId?: string
   finishedAt?: number
+  /** The screen the last step happened on: the completion card stays there only */
+  finishedOn?: string
 }
 
 const KEY = 'hayyak.trial'
