@@ -1,5 +1,7 @@
 // #/call: HAYYAK v2 call simulation, the wow screen.
-// Left: the caller's phone (keypad 1 · 9 · 0). Centre: the call as subtitles (caller's language + Arabic).
+// Left: the caller's phone (no keypad: everything is spoken). Centre: the call as subtitles (caller's language + Arabic).
+// Consent is a spoken yes / no, kept word for word; a request for a person gets one offer to fix it first, then a
+// transfer; a repeat call about the same problem after an AI fix is verified and goes straight to a person.
 // Right: the caller card filling in, layer 1 (cache) → 2 (live checks with a time limit) → 3 (background).
 // Voice is NOT built: this is a labelled simulation. Line data, top-up offers and intent come from the
 // operator simulator and the agent (/operator/lines, /operator/topup-offers, /agent/chat) through the one API client;
@@ -16,12 +18,24 @@ import {
 } from './callScript'
 import { addTurn, endSession, loadSession, onSession, openSession, setCaption, type LiveSession } from './live'
 import { CALLER_HUMAN_LINES, SOURCE_LABEL, translate } from './translate'
-import { hasVoice, lastListenError, listen, listenLive, pickVoice, speak, stopListening, stopSpeaking, sttSupported, ttsSupported, yesNo, type LiveListen } from './voice'
+import { hasVoice, lastListenError, listen, listenLive, pickVoice, speak, stopListening, stopSpeaking, sttSupported, ttsSupported, wantsAgent, yesNo, type LiveListen } from './voice'
 import { maskMsisdn, saveHandoff, type HandoffRecord } from './handoff'
 import { cases } from './casesApi'
 import './call.css'
 
-type Phase = 'idle' | 'ringing' | 'lookup' | 'listen' | 'thinking' | 'confirm' | 'consent' | 'acting' | 'keypad' | 'human' | 'ended'
+// confirm: "is it X?" · consent: "may I do X?" · offer: "shall I try before the agent?" · repeat: "same problem as before?"
+type Phase = 'idle' | 'ringing' | 'lookup' | 'listen' | 'thinking' | 'confirm' | 'consent' | 'offer' | 'repeat' | 'acting' | 'human' | 'ended'
+/** One earlier call from this number, kept so a repeat call about the same problem is recognised */
+interface PastCall { msisdn: string; at: number; intent: Intent | null; outcome: 'ai_resolved' | 'handoff'; caseRef: string; steps: string[] }
+const HISTORY_KEY = 'hayyak.call.history'
+const REPEAT_WINDOW_MS = 24 * 60 * 60 * 1000
+function pastCalls(): PastCall[] { try { return JSON.parse(localStorage.getItem(HISTORY_KEY) ?? '[]') as PastCall[] } catch { return [] } }
+function rememberCall(p: PastCall) { try { localStorage.setItem(HISTORY_KEY, JSON.stringify([...pastCalls(), p].slice(-50))) } catch { /* ignore */ } }
+/** The latest call from this number in the window that HAYYAK closed as resolved */
+function lastResolved(msisdn: string): PastCall | null {
+  const now = Date.now()
+  return pastCalls().filter((p) => p.msisdn === msisdn && now - p.at < REPEAT_WINDOW_MS).reverse().find((p) => p.outcome === 'ai_resolved') ?? null
+}
 type Who = 'hayyak' | 'caller' | 'agent' | 'system'
 interface Turn {
   id: number
@@ -31,7 +45,6 @@ interface Turn {
   ar?: string
   en?: string // system notes and caller gloss in English
   src?: { ar: string; en: string }
-  key?: string // a key the caller pressed
 }
 type RowState = 'wait' | 'ok' | 'warn' | 'bad' | 'skip'
 interface Row { id: string; label: { ar: string; en: string }; value?: { ar: string; en: string }; state: RowState; ms?: number; src: { ar: string; en: string } }
@@ -58,12 +71,13 @@ interface Call {
   tried: string[] // Arabic, for the agent
   outcome: Outcome | null
   started: number
-  expect: string[]
   session: string
   caseId: string | null // set at hand-off: the live human call and the ticket share it
   seenAgent: number // agent turns already shown on the caller's side
   seenSms: number // ticket follow-ups already shown
   humanLine: number
+  agentAsked: boolean // the caller asked for a person once: the next ask is honoured at once
+  repeatOf: PastCall | null // an earlier AI-resolved call from this number
 }
 
 const T = {
@@ -83,7 +97,7 @@ const T = {
   greetAt: { ar: 'الترحيب بعد', en: 'Greeting after' },
   limit: { ar: `حد كل فحص ${CHECK_LIMIT_MS} م.ث`, en: `${CHECK_LIMIT_MS} ms limit per check` },
   unreviewed: { ar: 'نصوص الأردية والإندونيسية لم يراجعها متحدثون أصليون بعد', en: 'Urdu and Indonesian text not yet reviewed by native speakers' },
-  idleHint: { ar: 'اختر متصلًا ثم اضغط «ابدأ المكالمة». المفاتيح: 1 تأكيد · 9 لغة · 0 موظف.', en: 'Pick a caller, then press "Start the call". Keys: 1 confirm · 9 language · 0 agent.' },
+  idleHint: { ar: 'اختر متصلًا ثم اضغط «ابدأ المكالمة». لا أرقام: المتصل يتكلم فقط، والموافقة «نعم» أو «لا» بصوته، وطلب الموظف بكلامه.', en: 'Pick a caller, then press "Start the call". No keys: the caller only talks; consent is a spoken yes or no, and asking for a person is said in their own words.' },
   care: { ar: 'خدمة العملاء', en: 'Customer care' },
   incoming: { ar: 'جارٍ الاتصال…', en: 'Calling…' },
   hayyak: { ar: 'حيّاك', en: 'HAYYAK' },
@@ -93,8 +107,8 @@ const T = {
   src: { ar: 'مصدر البيانات', en: 'Data source' },
   srcMock: { ar: 'مشغّل محاكى داخل المتصفح', en: 'In-browser simulated operator' },
   srcApi: { ar: 'خادم حيّاك · مشغّل محاكى', en: 'HAYYAK server · simulated operator' },
-  press: { ar: 'اضغط', en: 'Press' },
-  pressed: { ar: 'ضغط المتصل', en: 'Caller pressed' },
+  sayIt: { ar: 'المتصل يقول', en: 'Caller says' },
+  scripted: { ar: 'جملة مكتوبة بدل المايك', en: 'scripted line instead of the mic' },
   noRepeat: { ar: 'لن يُعيد المتصل قصته', en: 'The caller never repeats' },
 }
 const tx = (o: { ar: string; en: string }, l: OpsLang) => o[l]
@@ -109,7 +123,10 @@ const SRC = {
   mic: { ar: 'من المايك · تعرّف على الكلام', en: 'microphone · speech recognition' },
 }
 
-const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#']
+// Spoken answers for the scripted buttons (the same words the mic understands through yesNo / wantsAgent)
+const YES: Record<CallLang, string> = { ar: 'نعم', en: 'Yes', ur: 'جی ہاں', id: 'Ya', hi: 'हाँ' }
+const NO: Record<CallLang, string> = { ar: 'لا', en: 'No', ur: 'نہیں', id: 'Tidak', hi: 'नहीं' }
+const ASK_AGENT: Record<CallLang, string> = { ar: 'أبي أكلم موظف', en: 'I want to talk to a person', ur: 'میں کسی نمائندے سے بات کرنا چاہتا ہوں', id: 'Saya mau bicara dengan petugas', hi: 'मुझे किसी एजेंट से बात करनी है' }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const LANG_KEY = (m: string) => `hayyak.call.lang.${m}`
 const VOICE_KEY = 'hayyak.call.voice'
@@ -144,7 +161,8 @@ function newCall(sc: Scenario, id: number): Call {
   return {
     id, sc, phase: 'idle', lang: rememberedLang(sc), turns: [], l1: [], l2: [], l3: [], greetMs: null,
     line: null, lineSource: 'operator', outageSeen: null, likely: null, understood: null, unclear: 0, offer: null,
-    lastPrompt: [], tried: [], outcome: null, started: 0, expect: [], session: `call-${sc.id}-${Date.now()}`, caseId: null, seenAgent: 0, seenSms: 0, humanLine: 0,
+    lastPrompt: [], tried: [], outcome: null, started: 0, session: `call-${sc.id}-${Date.now()}`, caseId: null, seenAgent: 0, seenSms: 0, humanLine: 0,
+    agentAsked: false, repeatOf: null,
   }
 }
 
@@ -170,7 +188,6 @@ export default function CallSim() {
   const voiceOn = useRef<boolean>((() => { try { return localStorage.getItem(VOICE_KEY) !== 'off' } catch { return true } })() && ttsSupported())
   const noVoiceWarned = useRef(new Set<CallLang>())
   const listening = useRef<null | (() => void)>(null)
-  const skipKey = useRef(false) // a spoken yes/no drives the keypad logic without showing a key press
   const cur = c.current
 
   useEffect(() => {
@@ -184,7 +201,7 @@ export default function CallSim() {
   const live = (id: number) => c.current.id === id && c.current.phase !== 'ended'
   const set = (patch: Partial<Call>) => { Object.assign(c.current, patch); render() }
   let tid = cur.turns.length
-  const push = (t: Omit<Turn, 'id'>) => { if (t.key && skipKey.current) return; c.current.turns = [...c.current.turns, { ...t, id: ++tid + Math.random() }]; render() }
+  const push = (t: Omit<Turn, 'id'>) => { c.current.turns = [...c.current.turns, { ...t, id: ++tid + Math.random() }]; render() }
   const note = (ar: string, en: string) => push({ who: 'system', text: '', ar, en })
   const say = (keys: { key: PromptKey; vars?: Record<string, string | number> }[], remember = true) => {
     const lang = c.current.lang
@@ -250,17 +267,88 @@ export default function CallSim() {
       note(`لم يُلتقط كلام${err ? ` (${err})` : ''}: جرّب مرة أخرى أو استخدم الجملة المكتوبة`, `Nothing heard${err ? ` (${err})` : ''}: try again or use the scripted line`)
       return
     }
-    const phase = c.current.phase
-    if (phase === 'human') return callerToAgent(heard.text, 'mic')
-    if (phase === 'listen') return callerSpeaks(heard.text)
-    if (phase === 'keypad') return callerSpeaks(heard.text)
-    const yn = yesNo(heard.text)
-    push({ who: 'caller', text: heard.text, lang: detectCallLang(heard.text) ?? call.lang, src: SRC.mic })
-    if (yn) { skipKey.current = true; try { press(yn === 'yes' ? '1' : '2') } finally { skipKey.current = false } }
-    else note('لم يتضح إن كان «نعم» أو «لا»: اضغط 1 أو 2', 'Not clear if that was yes or no: press 1 or 2')
+    return callerSays(heard.text, 'mic')
   }
 
-  /** The caller's saved language (press 9) survives between calls; the presenter can clear it for a fresh demo */
+  /**
+   * Everything the caller says goes through here, from the mic or from a scripted button: there are no keys.
+   * A request for a person is caught in any phase; otherwise the phase decides what the words mean.
+   */
+  async function callerSays(text: string, via: 'mic' | 'script') {
+    const call = c.current
+    const phase = call.phase
+    if (phase === 'human') return callerToAgent(text, via)
+    if (!['listen', 'confirm', 'consent', 'offer', 'repeat'].includes(phase)) return
+    if (wantsAgent(text)) return agentRequest(text, via)
+    if (phase === 'listen') return callerSpeaks(via === 'mic' ? text : undefined)
+    const src = via === 'mic' ? SRC.mic : { ar: T.scripted.ar, en: T.scripted.en }
+    const lang = detectCallLang(text) ?? call.lang
+    const yn = yesNo(text)
+    // A full sentence instead of yes / no while confirming: treat it as the caller describing the problem again
+    if (!yn && (phase === 'confirm' || phase === 'repeat' || phase === 'offer') && text.trim().split(/\s+/).length > 3) {
+      set({ phase: 'listen', understood: null })
+      return callerSpeaks(via === 'mic' ? text : undefined)
+    }
+    push({ who: 'caller', text, lang, src })
+    if (!yn) { say([{ key: 'yesno_again' }], false); return }
+    if (phase === 'confirm') {
+      if (yn === 'yes' && call.understood) return resolve(call.understood)
+      say([{ key: 'reprompt' }]); return set({ phase: 'listen', understood: null })
+    }
+    if (phase === 'consent') return consent(yn === 'yes', text)
+    if (phase === 'offer') {
+      if (yn === 'no') return handoff('caller asked for an agent')
+      c.current.tried.push('طلب موظفًا، ثم وافق أن يحاول حيّاك الحل أولًا')
+      const intent = call.understood ?? call.likely
+      if (intent) return resolve(intent)
+      say([{ key: 'greet_open' }]); return set({ phase: 'listen' })
+    }
+    if (phase === 'repeat') {
+      if (yn === 'yes') return repeatEscalate()
+      set({ repeatOf: null }); say([{ key: 'reprompt' }]); return set({ phase: 'listen' })
+    }
+  }
+
+  /**
+   * The caller asks for a person in their own words. HAYYAK offers once to fix it first (most calls end there);
+   * a second ask, a "no", or an ask after an action was already offered goes straight to a person.
+   */
+  function agentRequest(text: string, via: 'mic' | 'script') {
+    const call = c.current
+    push({ who: 'caller', text, lang: detectCallLang(text) ?? call.lang, src: via === 'mic' ? SRC.mic : { ar: T.scripted.ar, en: T.scripted.en } })
+    const canTry = !call.agentAsked && !call.repeatOf && call.phase !== 'consent' && call.phase !== 'offer'
+    if (!canTry) return handoff('caller asked for an agent')
+    set({ agentAsked: true, phase: 'offer' })
+    note('طلب المتصل موظفًا: يعرض حيّاك الحل مرة واحدة، وإن رفض يُحوَّل فورًا', 'The caller asked for a person: HAYYAK offers to fix it once; a no transfers at once')
+    say([{ key: 'agent_try' }])
+  }
+
+  /** Same number, same problem, after HAYYAK closed it as fixed: verify once more, then a person takes over */
+  async function repeatEscalate() {
+    const call = c.current
+    const id = call.id
+    const prev = call.repeatOf!
+    set({ phase: 'acting', understood: prev.intent ?? call.likely })
+    c.current.tried.push(`اتصال متكرر: أكد المتصل أن المشكلة نفسها رجعت بعد حلّ سابق (${prev.caseRef})`)
+    if (prev.intent === 'internet') {
+      const t0 = performance.now()
+      const ds = await cases.dataSession(call.sc.msisdn).catch(() => null)
+      if (!live(id)) return
+      if (ds) {
+        const down = ds.data_session === 'down'
+        row('l2', { id: 'session', label: { ar: 'جلسة البيانات (فحص الاتصال المتكرر)', en: 'Data session (repeat-call check)' }, value: down ? { ar: 'مقطوعة', en: 'Down' } : { ar: 'تبدو تعمل من جهة الشبكة', en: 'Looks up from the network side' }, state: down ? 'bad' : 'warn', ms: Math.round(performance.now() - t0), src: SRC.net })
+        c.current.tried.push(down ? 'تحقق: جلسة البيانات مقطوعة مرة أخرى' : 'تحقق: الشبكة تُظهر الجلسة تعمل، والمتصل يقول إنها لا تعمل: تعارض يحتاج مختصًا')
+        if (ds.last_reregistration) c.current.tried.push(`آخر إعادة تسجيل على الخادم: ${ds.last_reregistration}`)
+      } else {
+        c.current.tried.push('فحص جلسة البيانات غير متاح الآن')
+      }
+    }
+    say([{ key: 'repeat_handoff' }], false)
+    await sleep(600)
+    return handoff('repeat call')
+  }
+
+  /** The caller's detected language survives between calls; the presenter can clear it for a fresh demo */
   function forgetLang() {
     try { localStorage.removeItem(LANG_KEY(c.current.sc.msisdn)) } catch { /* ignore */ }
     pickScenario(c.current.sc.id)
@@ -321,12 +409,23 @@ export default function CallSim() {
     }
     const likely: Intent | null = outageSeen ? 'internet' : line.status === 'not_activated' ? 'sim' : zero ? 'balance' : null
     const greetMs = Math.round(performance.now() - t0)
-    set({ line, outageSeen, likely, greetMs, phase: 'listen', expect: ['9', '0'] })
+    set({ line, outageSeen, likely, greetMs, phase: 'listen' })
     if (lineR.err) note('تعذّر الوصول للخادم: تُستخدم بيانات بديلة محلية للعرض', 'Server unreachable: using local fallback data for the demo')
 
-    // Greeting in the caller's language, with the likely reason
-    const g: PromptKey = likely === 'internet' ? 'greet_outage' : likely === 'balance' ? 'greet_balance' : likely === 'sim' ? 'greet_sim' : 'greet_open'
-    say([{ key: g }, { key: 'greet_tail' }])
+    // A repeat call: the same number, after HAYYAK closed an internet problem as fixed in the last 24 hours
+    const prev = lastResolved(sc.msisdn)
+    if (prev && prev.intent === 'internet') {
+      const mins = Math.max(1, Math.round((Date.now() - prev.at) / 60000))
+      row('l1', { id: 'repeat', label: { ar: 'اتصال سابق', en: 'Earlier call' }, value: { ar: `قبل ${mins} دقيقة · ${REASON.internet.ar} · حلّه حيّاك (${prev.caseRef})`, en: `${mins} min ago · ${REASON.internet.en} · fixed by HAYYAK (${prev.caseRef})` }, state: 'warn', ms: l1ms, src: { ar: 'سجل المكالمات · هذا المتصفح', en: 'call log · this browser' } })
+      note(`اتصال متكرر محتمل: نفس الرقم اتصل قبل ${mins} دقيقة وأُغلقت المشكلة كمحلولة. إن أكد أنها نفس المشكلة يُحوَّل لموظف مع السجل`,
+        `Possible repeat call: this number called ${mins} min ago and the problem was closed as fixed. If the caller confirms it is the same, a person takes over with the history`)
+      set({ repeatOf: prev, phase: 'repeat' })
+      say([{ key: 'repeat_seen' }])
+    } else {
+      // Greeting in the caller's language, with the likely reason
+      const g: PromptKey = likely === 'internet' ? 'greet_outage' : likely === 'balance' ? 'greet_balance' : likely === 'sim' ? 'greet_sim' : 'greet_open'
+      say([{ key: g }])
+    }
 
     // Layer 3: background checks while the call goes on. TODO: operator data-session / settings / payments sources
     void background(id, line)
@@ -365,7 +464,7 @@ export default function CallSim() {
       : call.sc.says[Math.min(call.unclear, call.sc.says.length - 1)]
     const spoken = u.lang ?? call.sc.lang
     push({ who: 'caller', text: u.text, lang: spoken, ar: u.ar || undefined, en: u.en || undefined, src: mic ? SRC.mic : undefined })
-    set({ phase: 'thinking', expect: [] })
+    set({ phase: 'thinking' })
     const r = await timed(api.chat({ session_id: call.session, msisdn: call.sc.msisdn, message: u.text }), 6000)
     if (!live(id)) return
     const got = intentOf(r.v?.diagnosis)
@@ -390,21 +489,23 @@ export default function CallSim() {
     }
     if (!understood) {
       const n = call.unclear + 1
-      c.current.tried = [...c.current.tried, n === 1 ? 'طلب إعادة الجملة مرة واحدة' : 'لم يتضح الطلب مرة ثانية؛ عُرضت لوحة الأرقام']
+      c.current.tried = [...c.current.tried, n === 1 ? 'طلب إعادة الجملة مرة واحدة' : 'لم يتضح الطلب مرة ثانية؛ يُحوَّل لموظف بدل قائمة الأرقام']
       set({ unclear: n })
-      if (n < 2) { say([{ key: 'reprompt' }]); set({ phase: 'listen', expect: ['9', '0'] }) } else { say([{ key: 'keypad' }]); set({ phase: 'keypad', expect: ['1', '2', '3', '0'] }) }
+      if (n < 2) { say([{ key: 'reprompt' }]); set({ phase: 'listen' }) } else { handoff('unclear twice') }
       return
     }
     set({ understood })
+    // Same problem as an earlier call HAYYAK closed as fixed (the caller described it instead of answering yes)
+    if (call.repeatOf && call.repeatOf.intent === understood) return repeatEscalate()
     say([{ key: understood === 'internet' ? 'confirm_internet' : understood === 'balance' ? 'confirm_balance' : 'confirm_sim' }])
-    set({ phase: 'confirm', expect: ['1', '9', '0'] })
+    set({ phase: 'confirm' })
   }
 
   async function resolve(intent: Intent) {
     const call = c.current
     const id = call.id
     const line = call.line!
-    set({ understood: intent, phase: 'acting', expect: [] })
+    set({ understood: intent, phase: 'acting' })
     await sleep(500)
     if (!live(id)) return
     if (intent === 'internet') {
@@ -426,7 +527,7 @@ export default function CallSim() {
         if (ds.data_session === 'down') {
           say([{ key: 'rereg_offer' }])
           note('إجراء مصرّح: إعادة تسجيل الخط في الشبكة. لن يُنفّذ إلا بـ«نعم» صريحة من المتصل', 'Authorized action: network re-registration. It runs only on the caller\'s explicit yes')
-          return set({ phase: 'consent', expect: ['1', '2', '0'] })
+          return set({ phase: 'consent' })
         }
       } else {
         note('فحص جلسة البيانات غير متاح الآن: يُكمل بإرسال الإعدادات', 'Data-session check unavailable: continuing with the settings')
@@ -450,12 +551,12 @@ export default function CallSim() {
       set({ offer })
       note(`طلب شحن ${OFFER_SAR} ريال مُعلّق بانتظار موافقة المتصل · ${offer.offer_id}`, `Top-up request ${OFFER_SAR} SAR pending the caller's yes · ${offer.offer_id}`)
       say([{ key: 'balance_offer', vars: { bal: line.balance_sar, amt: OFFER_SAR } }])
-      return set({ phase: 'consent', expect: ['1', '2', '0'] })
+      return set({ phase: 'consent' })
     }
     // SIM
     if (line.status === 'not_activated') {
       say([{ key: 'sim_answer' }])
-      return set({ phase: 'consent', expect: ['1', '2', '0'] })
+      return set({ phase: 'consent' })
     }
     if (line.status === 'suspended') { // suspensions are the operator's call: a person decides
       return handoff('line suspended')
@@ -464,11 +565,15 @@ export default function CallSim() {
     return finish({ kind: 'resolved', ar: 'حُلّت دون موظف', en: 'Resolved without an agent' })
   }
 
-  async function consent(yes: boolean) {
+  /** The caller's spoken yes / no to an action. The exact words are the consent record (call log + ticket). */
+  async function consent(yes: boolean, words: string) {
     const call = c.current
     const id = call.id
-    set({ phase: 'acting', expect: [] })
-    push({ who: 'caller', text: '', key: yes ? '1' : '2' })
+    set({ phase: 'acting' })
+    const action = call.understood === 'balance' ? `شحن ${OFFER_SAR} ريال` : call.understood === 'internet' ? 'إعادة تسجيل الخط في الشبكة' : 'إرسال خطوات التسجيل'
+    const stamp = new Date().toLocaleTimeString('en-GB')
+    note(`${yes ? 'موافقة صوتية' : 'رفض صوتي'} على «${action}»: «${words}» · ${stamp}`, `Spoken ${yes ? 'consent' : 'refusal'} to "${action}": "${words}" · ${stamp}`)
+    c.current.tried.push(`${yes ? 'موافقة' : 'رفض'} المتصل بصوته على ${action}: «${words}» (${stamp})`)
     if (call.understood === 'balance' && call.offer) {
       if (!yes) {
         try { await api.declineTopupOffer(call.offer.offer_id) } catch { /* expires on its own */ }
@@ -545,24 +650,38 @@ export default function CallSim() {
 
   async function finish(o: Outcome, verify?: Outcome['verify']) {
     const id = c.current.id
+    const call = c.current
+    // Logged so a second call about the same problem is recognised as a repeat (see lastResolved)
+    if (o.kind === 'resolved' && call.understood) rememberCall({ msisdn: call.sc.msisdn, at: Date.now(), intent: call.understood, outcome: 'ai_resolved', caseRef: call.session, steps: [...call.tried] })
     await sleep(900)
     if (!live(id)) return
     say([{ key: 'bye' }], false)
-    set({ phase: 'ended', outcome: { ...o, verify }, expect: [] })
+    set({ phase: 'ended', outcome: { ...o, verify } })
   }
 
   function handoff(reason: string) {
     const call = c.current
     if (call.phase === 'ended') return
-    say([{ key: 'handoff' }], false)
+    if (reason !== 'repeat call') say([{ key: 'handoff' }], false) // repeat_handoff already said it
     const line = call.line
     const words = call.turns.filter((t) => t.who === 'caller' && t.text).map((t) => ({ text: t.text, ar: t.ar ?? '', lang: t.lang ?? call.lang }))
     const langAr = LANG_NAME[call.lang].ar
     const reasonAr = call.understood ? REASON[call.understood].ar : call.likely ? `${REASON[call.likely].ar} (متوقّع من بطاقة المتصل)` : 'غير واضح'
     const outageAr = call.outageSeen === null ? 'تم تخطّي فحص الأعطال (مصدر بطيء)' : call.outageSeen ? `عطل في منطقته: ${call.sc.outage?.area.ar}` : 'لا عطل في خليته'
     const queue = call.understood === 'internet' ? ['الدعم الفني', 'Technical support'] : call.understood === 'balance' ? ['الفوترة والرصيد', 'Billing and balance'] : call.understood === 'sim' ? ['تفعيل الشرائح', 'SIM activation'] : ['الدعم العام', 'General support']
-    const tried = [...call.tried, reason === 'caller pressed 0' ? 'طلب المتصل موظفًا بالضغط على 0' : `تحويل: ${reason}`]
-    const next = reason === 'unresolved after verify'
+    const ESC: Record<string, string> = {
+      'caller asked for an agent': 'طلب المتصل موظفًا بكلامه',
+      'unresolved after verify': 'لم تُحل المشكلة بعد الإجراء والتحقق',
+      'repeat call': 'اتصال متكرر بنفس المشكلة بعد حلّ سابق من حيّاك',
+      'unclear twice': 'لم يتضح الطلب بعد محاولتين',
+    }
+    const escAr = ESC[reason] ?? `تحويل: ${reason}`
+    const prev = call.repeatOf
+    const tried = [...call.tried, escAr]
+    if (prev) tried.unshift(...prev.steps.map((s) => `المكالمة السابقة (${prev.caseRef}): ${s}`))
+    const next = reason === 'repeat call'
+      ? 'المتصل عاد بنفس المشكلة بعد أن أغلقها حيّاك كمحلولة: لا تكرر خطوات المكالمة السابقة. تحقق من الخلية والملف الشبكي للخط، وافتح تذكرة «تحقيق فني» مرتبطة بالمكالمة السابقة إن لم تُحل الآن.'
+      : reason === 'unresolved after verify'
       ? 'أُعيد تسجيل الخط وما زالت جلسة البيانات مقطوعة: لا تكرر الإجراء. افحص الخلية والملف الشبكي، وإن لم تُحل فافتح تذكرة «تحقيق فني».'
       : call.understood
       ? `أكمل طلب «${reasonAr}» مباشرة دون سؤال المتصل عن مشكلته من جديد.`
@@ -574,6 +693,7 @@ export default function CallSim() {
       call.understood ? `سبب الاتصال: ${reasonAr}.` : call.sc.id === 'unclear' && call.unclear >= 2 ? `لم يتضح سبب الاتصال بعد محاولتين؛ ذكر رسالة وصلته الأسبوع الماضي وأن أخاه أخبره بشيء.` : `طلب موظفًا قبل أن يشرح مشكلته؛ السبب المتوقّع: ${reasonAr}.`,
       `${lineAr}. ${outageAr}.`,
       reason === 'unresolved after verify' ? 'أعاد حيّاك تسجيل الخط بموافقته ثم تحقق: جلسة البيانات ما زالت مقطوعة.' : '',
+      prev ? `اتصال متكرر: اتصل قبل ${Math.max(1, Math.round((Date.now() - prev.at) / 60000))} دقيقة بنفس المشكلة، وأغلقها حيّاك كمحلولة بعد: ${prev.steps.filter((s) => !s.startsWith('موافقة') && !s.startsWith('رفض')).slice(-2).join('، ')}. رجعت المشكلة.` : '',
       call.sc.id === 'unclear' ? 'اتصل مرتين هذا الأسبوع وانتهت المكالمتان في القائمة.' : '',
       'لن يحتاج لإعادة قصته.',
     ].filter(Boolean).join(' ')
@@ -596,15 +716,16 @@ export default function CallSim() {
       intent: call.understood,
       profileLang: call.sc.lang,
       langHow: call.lang === call.sc.lang ? 'profile' : (call.tried.some((t) => t.startsWith('تحوّلت اللغة تلقائيًا')) ? 'detected' : 'caller_choice'),
-      escalationAr: reason === 'caller pressed 0' ? 'طلب المتصل موظفًا' : reason === 'unresolved after verify' ? 'لم تُحل المشكلة بعد الإجراء والتحقق' : `تحويل: ${reason}`,
-      history: call.turns.filter((t) => t.who !== 'system' && (t.text || t.key)).map((t) => ({ who: t.who === 'caller' ? 'caller' : 'hayyak', text: t.text || `ضغط ${t.key}`, ar: t.ar ?? (t.lang === 'ar' ? t.text : ''), lang: t.lang ?? call.lang })),
+      escalationAr: escAr,
+      history: call.turns.filter((t) => t.who !== 'system' && t.text).map((t) => ({ who: t.who === 'caller' ? 'caller' : 'hayyak', text: t.text, ar: t.ar ?? (t.lang === 'ar' ? t.text : ''), lang: t.lang ?? call.lang })),
       diagnostics: [...call.l2, ...call.l3].filter((r) => r.value).map((r) => ({ ar: `${r.label.ar}: ${r.value!.ar}`, state: r.state })),
     }
     saveHandoff(rec)
+    rememberCall({ msisdn: call.sc.msisdn, at: Date.now(), intent: call.understood, outcome: 'handoff', caseRef: rec.id, steps: tried })
     note(`حُوّل إلى طابور «${queue[0]}» مع الملخص العربي وكلمات المتصل وحالة الخط · ${rec.id}`, `Transferred to the "${queue[1]}" queue with the Arabic summary, the caller's words and the line status · ${rec.id}`)
     openSession(rec.id, call.lang)
-    note('بانتظار موظف… المكالمة لا تُقطع، وسيُترجم الحديث بينكما بالتناوب', 'Waiting for an agent… the call stays open; the conversation will be translated turn by turn')
-    set({ phase: 'human', caseId: rec.id, seenAgent: 0, seenSms: 0, humanLine: 0, expect: [], outcome: { kind: 'handoff', ar: `حُوّل لموظف · طابور ${queue[0]}`, en: `Handed to an agent · ${queue[1]} queue`, verify: { ar: T.noRepeat.ar, en: T.noRepeat.en } } })
+    note(call.lang === 'ar' ? 'بانتظار موظف… المكالمة لا تُقطع. المتصل يتحدث العربية: لا حاجة للترجمة' : 'بانتظار موظف… المكالمة لا تُقطع، وسيُترجم الحديث بينكما', call.lang === 'ar' ? 'Waiting for an agent… the call stays open. The caller speaks Arabic: no translation needed' : 'Waiting for an agent… the call stays open; the conversation will be translated')
+    set({ phase: 'human', caseId: rec.id, seenAgent: 0, seenSms: 0, humanLine: 0, outcome: { kind: 'handoff', ar: `حُوّل لموظف · طابور ${queue[0]}`, en: `Handed to an agent · ${queue[1]} queue`, verify: { ar: T.noRepeat.ar, en: T.noRepeat.en } } })
   }
 
   // ---------- live human call (level 2): turn-based translation through the shared case ----------
@@ -676,7 +797,7 @@ export default function CallSim() {
     if (s.state === 'ended' && call.phase === 'human') {
       liveMic.current?.stop(); liveMic.current = null; liveCap.current = ''
       silence()
-      set({ phase: 'ended', expect: [] })
+      set({ phase: 'ended' })
     }
     render()
   }))
@@ -715,48 +836,13 @@ export default function CallSim() {
     c.current.tried.push(`تحوّلت اللغة تلقائيًا من ${LANG_NAME[from].ar} إلى ${LANG_NAME[heard].ar}`)
   }
 
-  function switchLang() {
-    const call = c.current
-    const order: CallLang[] = [...new Set<CallLang>([call.sc.lang, 'ar', 'en'])]
-    const next = order[(order.indexOf(call.lang) + 1) % order.length]
-    try { localStorage.setItem(LANG_KEY(call.sc.msisdn), next) } catch { /* ignore */ }
-    set({ lang: next })
-    row('l1', { id: 'lang', label: { ar: 'اللغة (اختيار المتصل، محفوظ)', en: 'Language (caller choice, saved)' }, value: { ar: `${LANG_NAME[next].ar} · ${next}`, en: `${LANG_NAME[next].en} · ${next}` }, state: 'ok', src: { ar: 'اختيار المتصل', en: 'caller choice' } })
-    const last = call.lastPrompt
-    say([{ key: 'lang_switched' }], false)
-    if (last.length) say(last)
-  }
-
-  function press(k: string) {
-    const call = c.current
-    if (call.phase === 'idle' || call.phase === 'ended' || call.phase === 'ringing' || call.phase === 'human') return
-    if (k === '0') { push({ who: 'caller', text: '', key: '0' }); return handoff('caller pressed 0') }
-    if (k === '9' && ['listen', 'confirm', 'consent', 'keypad'].includes(call.phase)) { push({ who: 'caller', text: '', key: '9' }); return switchLang() }
-    if (call.phase === 'confirm' && k === '1' && call.understood) { push({ who: 'caller', text: '', key: '1' }); void resolve(call.understood); return }
-    if (call.phase === 'confirm' && k === '2') { push({ who: 'caller', text: '', key: '2' }); say([{ key: 'reprompt' }]); set({ phase: 'listen', understood: null, expect: ['9', '0'] }); return }
-    if (call.phase === 'consent' && (k === '1' || k === '2')) { void consent(k === '1'); return }
-    if (call.phase === 'keypad' && ['1', '2', '3'].includes(k)) {
-      push({ who: 'caller', text: '', key: k })
-      c.current.tried.push(`اختار من لوحة الأرقام: ${k}`)
-      void resolve(k === '1' ? 'balance' : k === '2' ? 'internet' : 'sim')
-    }
-  }
-
-  // Physical keyboard works too: 0–9
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { const el = e.target instanceof HTMLElement ? e.target : null
-      if (/^[0-9]$/.test(e.key) && !e.metaKey && !e.ctrlKey && !el?.closest('input,textarea,select')) press(e.key) }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  })
-
   function hangUp() {
     liveMic.current?.stop(); liveMic.current = null; liveCap.current = ''
     silence()
     const cid = c.current.caseId
     const s = cid ? loadSession(cid) : null
     if (s && s.state !== 'ended') { const n = addTurn(s, { from: 'system', text: 'أنهى المتصل المكالمة', lang: 'ar' }); live2.current = n; live2.current = endSession(n, 'caller_hung_up') }
-    set({ phase: 'ended', expect: [], outcome: c.current.outcome ?? { kind: 'resolved', ar: 'أنهى المتصل المكالمة', en: 'Caller hung up' } }) }
+    set({ phase: 'ended', outcome: c.current.outcome ?? { kind: 'resolved', ar: 'أنهى المتصل المكالمة', en: 'Caller hung up' } }) }
 
   // ---------- view ----------
   const sc = cur.sc
@@ -812,16 +898,9 @@ export default function CallSim() {
                 {cur.phase === 'idle' ? '—' : cur.phase === 'ringing' ? tx(T.incoming, ui) : cur.phase === 'ended' ? (cur.outcome?.kind === 'handoff' ? tx(T.toAgent, ui) : '✓') : <Clock since={cur.started} />}
               </div>
             </div>
-            <div className="cs-keypad" role="group" aria-label="Keypad" dir="ltr">
-              {KEYS.map((k) => {
-                const live = active && (k === '0' || k === '9' || cur.expect.includes(k))
-                return (
-                  <button key={k} type="button" className={`cs-key${cur.expect.includes(k) && k !== '9' && k !== '0' ? ' is-hint' : ''}${k === '0' ? ' is-zero' : ''}`} disabled={!live} onClick={() => press(k)}>
-                    <span>{k}</span>
-                    <small>{k === '1' ? tx({ ar: 'تأكيد', en: 'yes' }, ui) : k === '9' ? tx({ ar: 'لغة', en: 'lang' }, ui) : k === '0' ? tx({ ar: 'موظف', en: 'agent' }, ui) : k === '2' ? tx({ ar: 'لا', en: 'no' }, ui) : ' '}</small>
-                  </button>
-                )
-              })}
+            <div className={`cs-talk${listening.current || liveMic.current ? ' is-on' : ''}`} aria-hidden>
+              <Waves className="cs-waves" />
+              <span>{cur.phase === 'idle' || cur.phase === 'ended' ? '' : tx(listening.current || liveMic.current ? { ar: 'يستمع…', en: 'Listening…' } : { ar: 'تكلّم، لا أرقام', en: 'Just talk, no keys' }, ui)}</span>
             </div>
             <div className="cs-phone-actions">
               {cur.phase === 'idle' && <button type="button" className="cs-btn cs-btn-go" onClick={() => void start()}>{tx(T.start, ui)}</button>}
@@ -841,8 +920,6 @@ export default function CallSim() {
             {cur.turns.length === 0 && <p className="cs-empty">{tx(T.idleHint, ui)}</p>}
             {cur.turns.map((t) => t.who === 'system' ? (
               <div key={t.id} className="cs-turn is-system">{ui === 'ar' ? t.ar : t.en}</div>
-            ) : t.key ? (
-              <div key={t.id} className="cs-turn is-key"><span>{tx(T.pressed, ui)}</span> <kbd>{t.key}</kbd></div>
             ) : (
               <div key={t.id} className={`cs-turn is-${t.who}`}>
                 <div className="cs-who">{t.who === 'hayyak' ? tx(T.hayyak, ui) : t.who === 'agent' ? tx({ ar: 'الموظف', en: 'Agent' }, ui) : tx(T.caller, ui)}{t.lang && <em> · {LANG_NAME[t.lang][ui]}</em>}{t.src && <i>{tx(t.src, ui)}</i>}</div>
@@ -872,13 +949,22 @@ export default function CallSim() {
               </button>
             )}
             {liveMic.current && <p className="cs-live-cap" dir={callerDir(cur.lang)} lang={cur.lang}>{liveCap.current || tx({ ar: 'أستمع…', en: 'Listening…' }, ui)}</p>}
-            {sttSupported() && !liveMic.current && ['listen', 'confirm', 'consent', 'keypad', 'human'].includes(cur.phase) && (cur.phase !== 'human' || live2.current?.state === 'connected') && (
+            {sttSupported() && !liveMic.current && ['listen', 'confirm', 'consent', 'offer', 'repeat', 'human'].includes(cur.phase) && (cur.phase !== 'human' || live2.current?.state === 'connected') && (
               <button type="button" className={`cs-btn cs-btn-speak cs-btn-mic${listening.current ? ' is-on' : ''}`} onClick={() => void micTurn()}>
                 {listening.current ? tx({ ar: '⏹ أستمع… اضغط للإيقاف', en: '⏹ Listening… tap to stop' }, ui) : `🎤 ${tx({ ar: 'تكلّم بالمايك', en: 'Speak into the mic' }, ui)} · ${LANG_NAME[cur.lang].native}`}
               </button>
             )}
-            {['confirm', 'consent', 'keypad'].includes(cur.phase) && (
-              <p className="cs-hint">{tx(T.press, ui)} {cur.expect.filter((k) => k !== '9').map((k) => <kbd key={k}>{k}</kbd>)}</p>
+            {['confirm', 'consent', 'offer', 'repeat'].includes(cur.phase) && (
+              <div className="cs-answers" role="group" aria-label={tx(T.sayIt, ui)}>
+                <span className="cs-answers-label">{tx(T.sayIt, ui)} ({tx(T.scripted, ui)}):</span>
+                <button type="button" className="cs-btn cs-btn-say" onClick={() => void callerSays(YES[cur.lang], 'script')}><span lang={cur.lang} dir={callerDir(cur.lang)}>«{YES[cur.lang]}»</span></button>
+                <button type="button" className="cs-btn cs-btn-say" onClick={() => void callerSays(NO[cur.lang], 'script')}><span lang={cur.lang} dir={callerDir(cur.lang)}>«{NO[cur.lang]}»</span></button>
+              </div>
+            )}
+            {['listen', 'confirm', 'consent'].includes(cur.phase) && (
+              <button type="button" className="cs-btn cs-btn-say cs-btn-ask" onClick={() => void callerSays(ASK_AGENT[cur.lang], 'script')}>
+                🙋 {tx(T.sayIt, ui)}: <span lang={cur.lang} dir={callerDir(cur.lang)}>«{ASK_AGENT[cur.lang]}»</span>
+              </button>
             )}
             <p className="cs-unreviewed">{tx(T.unreviewed, ui)}</p>
           </div>

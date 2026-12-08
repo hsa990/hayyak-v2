@@ -21,7 +21,7 @@ const T = {
   title: { ar: 'مساحة الموظف · مكالمة محوّلة من حيّاك', en: 'Agent workspace · call transferred by HAYYAK' },
   label: { ar: 'صوت وترجمة داخل المتصفح بالتناوب · ليس اتصالًا هاتفيًا (SIP) · بيانات محاكاة', en: 'Browser voice and turn-based translation · not SIP telephony · simulated data' },
   none: { ar: 'لا تحويلات بعد', en: 'No transfers yet' },
-  noneHint: { ar: 'شغّل مكالمة في محاكاة المكالمة واضغط 0، أو مكالمة «غير واضح مرتين».', en: 'Run a call in the call simulation and press 0, or the "Unclear twice" call.' },
+  noneHint: { ar: 'شغّل مكالمة في محاكاة المكالمة: «الهندية» أو «الإندونيسية» تصل لموظف، أو قل «أبي أكلم موظف».', en: 'Run a call in the call simulation: the Hindi or Indonesian call reaches an agent, or say "I want to talk to a person".' },
   toCall: { ar: 'افتح محاكاة المكالمة', en: 'Open the call simulation' },
   queue: { ar: 'طابور التحويلات', en: 'Transfer queue' },
   incoming: { ar: 'تحويل وارد من حيّاك', en: 'Incoming transfer from HAYYAK' },
