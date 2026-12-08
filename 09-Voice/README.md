@@ -39,6 +39,27 @@ python 09-Voice/eleven_server.py      # http://127.0.0.1:5186, standard library 
 - `GET /health` shows the credits this run has spent. The log prints each line and its cost.
 - Lines longer than 400 characters are refused, to stop one long text from using up the balance.
 
+## Live voices on another device (the judges' screen)
+
+The Netlify site plays the recordings on any device. For live ElevenLabs and OmniVoice there too, the demo laptop
+runs the servers and opens a free Cloudflare tunnel to them:
+
+```powershell
+winget install Cloudflare.cloudflared                                     # once
+powershell -ExecutionPolicy Bypass -File 09-Voice\start_live_voice.ps1   # each demo
+```
+
+It starts live ElevenLabs, OmniVoice (if set up), `voice_gateway.py` (one door to both, port 5190) and the tunnel,
+then prints an address like `https://hayyak-syntra.netlify.app/?voice=https://xyz.trycloudflare.com#/call` and copies
+it to the clipboard. Open that on the judges' device once: the link is saved there, and the Voice box says "(via link)".
+The link can also be pasted into the Voice box by hand. Clear the box to go back to this computer's servers.
+
+- The tunnel link changes every time the script starts, so open the new address after a restart.
+- Credit cap: 5,000 ElevenLabs credits per run (about 75 live replies), then new lines fall back to OmniVoice or the
+  browser. Change it with `-Budget 10000`.
+- The laptop needs internet and must stay on. Keep the script window open; Ctrl+C stops everything.
+- Logs: `09-Voice/cache/*.log`.
+
 ## OmniVoice server (optional)
 
 ```bash
