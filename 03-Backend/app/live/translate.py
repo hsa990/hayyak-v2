@@ -11,7 +11,7 @@ import time
 log = logging.getLogger("hayyak.live")
 
 MODEL = os.getenv("HAYYAK_TRANSLATE_MODEL", "claude-opus-5-5")
-NAMES = {"ar": "Arabic", "en": "English", "ur": "Urdu", "id": "Indonesian"}
+NAMES = {"ar": "Arabic", "en": "English", "ur": "Urdu", "id": "Indonesian", "hi": "Hindi"}
 SYSTEM = (
     "You translate one turn of a live telecom customer-service phone call between a customer and a "
     "Saudi customer-service agent. Translate the user's text from {src} to {dst}. Keep the meaning, tone and "
