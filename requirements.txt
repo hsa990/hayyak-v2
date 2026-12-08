@@ -1,2 +1,8 @@
-# Railway installs from the repo root. The real list is Obai's backend file: edit that one, not this.
--r 03-Backend/requirements.txt
+# Railway's builder installs this file before it copies the rest of the repo, so a "-r 03-Backend/requirements.txt"
+# include fails there. Keep this list the same as 03-Backend/requirements.txt (Obai's; pytest left out).
+fastapi==0.165.2
+uvicorn[standard]==0.55.0
+pydantic==2.14.4
+httpx==0.29.0
+python-dotenv==1.2.4
+anthropic==2.17.0
