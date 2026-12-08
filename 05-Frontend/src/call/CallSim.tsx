@@ -23,7 +23,7 @@ import { cases } from './casesApi'
 import AppShell, { Chip } from '../ivr/AppShell'
 import { Icon } from '../ivr/Shell'
 import { I } from '../ivr/icons'
-import { PROVIDERS } from '../ivr/providers'
+import { DEMO_ONLY, PROVIDERS } from '../ivr/providers'
 import './cx.css'
 
 type Phase = 'idle' | 'ringing' | 'lookup' | 'listen' | 'thinking' | 'confirm' | 'consent' | 'acting' | 'keypad' | 'human' | 'ended'
@@ -807,7 +807,7 @@ export default function CallSim() {
             {SCENARIOS.map((s) => <option key={s.id} value={s.id}>{tx(s.title, ui)} · {LANG_NAME[s.lang][ui]}</option>)}
           </select>
           <select className="ap-select cx-prov-sel" aria-label={tx({ ar: 'المشغّل (محاكى)', en: 'Operator (simulated)' }, ui)} value={provider.id} onChange={(e) => pickProv(e.target.value)}>
-            {PROVIDERS.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            {PROVIDERS.map((p) => <option key={p.id} value={p.id}>{p.name} · {tx({ ar: 'للعرض', en: 'demo' }, ui)}</option>)}
           </select>
           <Chip tone={cur.phase === 'idle' ? 'off' : cur.phase === 'ended' ? (cur.outcome?.kind === 'handoff' ? 'info' : 'ok') : 'live'}>{tx(PHASE[cur.phase], ui)}</Chip>
         </>
@@ -829,7 +829,7 @@ export default function CallSim() {
               {provider.logo
                 ? <span className="cx-prov"><img src={provider.logo} alt={provider.name} /></span>
                 : <span className="cx-prov cx-prov--name">{provider.name}</span>}
-              <span className="cx-sim">{tx({ ar: 'مشغّل محاكى', en: 'Simulated operator' }, ui)}</span>
+              <span className="cx-sim">{tx(DEMO_ONLY, ui)}</span>
             </div>
             <div className={`cx-avatar${cur.phase === 'ringing' ? ' is-ringing' : ''}${active ? ' is-live' : ''}`}>
               <Icon d={I.user} />
@@ -1044,7 +1044,7 @@ export default function CallSim() {
             <dl className="cx-dl">
               <div className="cx-dl-h">{tx({ ar: 'العميل', en: 'Customer' }, ui)}</div>
               <Kv k={tx({ ar: 'المتصل', en: 'Caller' }, ui)} v={<><span dir="ltr">{maskMsisdn(sc.msisdn)}</span> · {tx({ ar: 'خيالي', en: 'fictional' }, ui)}</>} />
-              <Kv k={tx({ ar: 'المشغّل', en: 'Provider' }, ui)} v={<>{provider.name} <small>({tx({ ar: 'محاكى', en: 'simulated' }, ui)})</small></>} />
+              <Kv k={tx({ ar: 'المشغّل', en: 'Provider' }, ui)} v={<>{provider.name} <small>({tx({ ar: 'محاكى، للعرض فقط', en: 'simulated, demo only' }, ui)})</small></>} />
               <div className="cx-dl-h">{tx({ ar: 'اللغة', en: 'Language' }, ui)}</div>
               <Kv k={tx({ ar: 'المفضّلة (ملف الشريحة)', en: 'Preferred (SIM profile)' }, ui)} v={LANG_NAME[sc.lang][ui]} />
               <Kv k={tx({ ar: 'المكتشفة من كلامه', en: 'Detected from speech' }, ui)} v={detectedLang ? LANG_NAME[detectedLang][ui] : '—'} tone={detectedLang && detectedLang !== sc.lang ? 'warn' : undefined} />
