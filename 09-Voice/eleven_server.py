@@ -1,4 +1,4 @@
-"""Live ElevenLabs voice for the HAYYAK call screen: speaks the lines that have no recording (judges' own words, agent replies).
+"""Live ElevenLabs voice for the HAYYAK call screen: speaks the lines that have no recording (the caller's own words, agent replies).
 
 Run:  set ELEVENLABS_API_KEY=sk_...   then   python 09-Voice/eleven_server.py   (standard library only)
 Listens on http://127.0.0.1:5186 (this computer only). The key comes from ELEVENLABS_API_KEY or 09-Voice/elevenlabs_key.txt
