@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from 'react'
 import { PROMPTS, SCENARIOS } from '../call/callScript'
 import Shell, { ICON, Icon, tx, useLang, type L } from './Shell'
 import { PROVIDERS } from './providers'
+import { VideoSlot } from './Watch'
+import './home.css'
 
 const SC = SCENARIOS.find((s) => s.id === 'no_data')!
 const SAYS = SC.says[0]
@@ -157,11 +159,30 @@ const JOURNEY: { n: string; href: string; t: L; d: L; cap: 'built' | 'sim'; capL
   { n: '04', href: '#/results', t: { ar: 'حل مُتحقق منه', en: 'Verified resolution' }, d: { ar: 'لا يُغلق شيء قبل إعادة قراءة الخط من المشغّل. التحويل والتذكرة ليسا حلًّا.', en: 'Nothing closes until the line is re-read from the operator. A transfer or a ticket is not a resolution.' }, cap: 'built', capL: { ar: 'مبني', en: 'Built' } },
 ]
 
+const CAPS: { k: string; icon: string; t: L; d: L; pts: L[] }[] = [
+  { k: 'understand', icon: ICON.globe, t: { ar: 'يفهم', en: 'Understand' },
+    d: { ar: 'يكتشف لغة المتصل ومشكلته، ويقرأ سياق خطه من المشغّل قبل أن يسأل.', en: 'Detects the caller’s language and issue, and reads their line context from the operator before asking.' },
+    pts: [{ ar: 'لغة مكتشفة ثم مؤكَّدة', en: 'Language detected, then confirmed' }, { ar: 'الحالة والرصيد والأعطال المعروفة', en: 'Status, credit and known outages' }] },
+  { k: 'act', icon: ICON.shield, t: { ar: 'ينفّذ', en: 'Act' },
+    d: { ar: 'يستخدم أدوات مصرّحًا بها فقط، بعد «نعم» صريحة، ثم يتحقق من النتيجة عند المشغّل.', en: 'Uses authorised tools only, after an explicit yes, then verifies the result with the operator.' },
+    pts: [{ ar: 'لا إجراء دون موافقة', en: 'No action without consent' }, { ar: 'لا «تم» دون تحقق', en: 'No “done” without verification' }] },
+  { k: 'continue', icon: ICON.layers, t: { ar: 'يُكمل', en: 'Continue' },
+    d: { ar: 'حين يلزم إنسان، يستلم الموظف الحالة كاملة بترجمة حية، وتستمر التذكرة بنفس رقم الحالة.', en: 'When a person is needed, the agent gets the whole case with live translation, and the ticket keeps the same case reference.' },
+    pts: [{ ar: 'المتصل لا يعيد شيئًا', en: 'The caller repeats nothing' }, { ar: 'تذكرة ومتابعة بلغة العميل', en: 'Ticket and follow-up in the caller’s language' }] },
+]
+
 export default function Home() {
   const ui = useLang()
+  // #/?s=how scrolls to that section (the public nav's in-page links)
+  useEffect(() => {
+    const go = () => { const m = /[?&]s=([a-z]+)/.exec(window.location.hash); if (m) window.setTimeout(() => document.getElementById(m[1])?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) }
+    go()
+    window.addEventListener('hashchange', go)
+    return () => window.removeEventListener('hashchange', go)
+  }, [])
   return (
     <Shell active="overview" title={{ ar: 'استبدل التجربة لا البنية', en: 'Replace the experience. Not the infrastructure.' }}>
-      <section className="iv-hero">
+      <section className="iv-hero hm-hero" id="top">
         <div className="ivr-wrap ivr-wrap--wide hero-grid">
           <div>
             <p className="hero-kicker">{tx({ ar: 'طبقة خدمة عملاء صوتية فوق الرد الآلي الحالي', en: 'An AI voice layer over the operator\'s existing IVR' }, ui)}</p>
@@ -175,8 +196,9 @@ export default function Home() {
               }, ui)}
             </p>
             <div className="hero-ctas">
-              <a className="ivr-btn ivr-btn--primary" href="#/call"><Icon d={ICON.phone} />{tx({ ar: 'جرّب مكالمة', en: 'Experience a call' }, ui)}</a>
-              <a className="ivr-btn ivr-btn--ghost" href="#/integrate">{tx({ ar: 'كيف يتكامل مع المشغّل', en: 'Integration overview' }, ui)}</a>
+              <a className="ivr-btn hm-btn-gold" href="#/trial"><Icon d={ICON.phone} />{tx({ ar: 'ابدأ التجربة', en: 'Start trial' }, ui)}</a>
+              <a className="ivr-btn hm-btn-line" href="#/watch"><Icon d={ICON.play} />{tx({ ar: 'شاهد العرض', en: 'Watch demo' }, ui)}</a>
+              <a className="hm-textlink" href="#/call">{tx({ ar: 'افتح مساحة التشغيل', en: 'Open the operator workspace' }, ui)}</a>
             </div>
             <ul className="hero-meta">
               <li><Icon d={ICON.globe} />{tx({ ar: 'العربية · English · اردو · Bahasa Indonesia', en: 'Arabic · English · Urdu · Indonesian' }, ui)}</li>
@@ -188,7 +210,21 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="sec sec--white" aria-labelledby="h-vs">
+      <section className="hm-strip" aria-labelledby="h-prov">
+        <div className="ivr-wrap ivr-wrap--wide">
+          <h2 id="h-prov" className="hm-strip-h">{tx({ ar: 'مصمم لمنظومة الاتصالات السعودية.', en: 'Designed for the Saudi telecommunications ecosystem.' }, ui)}</h2>
+          <div className="prov" role="list">
+            {PROVIDERS.map((p) => (
+              <div className="prov-cell" role="listitem" key={p.id}>
+                {p.logo ? <img src={p.logo} alt={p.name} loading="lazy" /> : <span className="prov-name" style={{ color: p.color }} lang="en">{p.name}</span>}
+              </div>
+            ))}
+          </div>
+          <p className="prov-note">{tx({ ar: 'الأسماء والشعارات لأصحابها، ولا تعني شراكة أو تكاملًا قائمًا. كل تكامل في هذا النموذج محاكاة.', en: 'Names and logos belong to their owners and imply no partnership or live integration. Every integration in this prototype is simulated.' }, ui)}</p>
+        </div>
+      </section>
+
+      <section className="sec sec--white" aria-labelledby="h-vs" id="product">
         <div className="ivr-wrap ivr-wrap--wide">
           <div className="sec-head">
             <p className="sec-eyebrow">{tx({ ar: 'المشكلة', en: 'The problem' }, ui)}</p>
@@ -214,7 +250,26 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="sec" aria-labelledby="h-jr">
+      <section className="sec hm-caps" aria-labelledby="h-caps">
+        <div className="ivr-wrap ivr-wrap--wide">
+          <div className="sec-head">
+            <p className="sec-eyebrow">{tx({ ar: 'ما يفعله حيّاك', en: 'What HAYYAK does' }, ui)}</p>
+            <h2 id="h-caps">{tx({ ar: 'يفهم. ينفّذ. يُكمل.', en: 'Understand. Act. Continue.' }, ui)}</h2>
+          </div>
+          <div className="hm-cap-grid">
+            {CAPS.map((c) => (
+              <article key={c.k} className="hm-cap">
+                <span className="hm-cap-i" aria-hidden><Icon d={c.icon} /></span>
+                <h3>{tx(c.t, ui)}</h3>
+                <p>{tx(c.d, ui)}</p>
+                <ul>{c.pts.map((p, n) => <li key={n}><Icon d={ICON.check} />{tx(p, ui)}</li>)}</ul>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="sec" aria-labelledby="h-jr" id="how">
         <div className="ivr-wrap ivr-wrap--wide">
           <div className="sec-head">
             <p className="sec-eyebrow">{tx({ ar: 'رحلة حل واحدة', en: 'One resolution journey' }, ui)}</p>
@@ -236,23 +291,6 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="sec sec--white" aria-labelledby="h-prov">
-        <div className="ivr-wrap ivr-wrap--wide">
-          <div className="sec-head">
-            <p className="sec-eyebrow">{tx({ ar: 'السوق', en: 'Market' }, ui)}</p>
-            <h2 id="h-prov">{tx({ ar: 'مصمم لمنظومة الاتصالات السعودية', en: 'Designed for the Saudi telecommunications ecosystem' }, ui)}</h2>
-            <p className="sec-lede">{tx({ ar: 'طبقة واحدة تعمل فوق أنظمة كل مشغّل الحالية، بمحوّل لكل مشغّل.', en: 'One layer on top of each operator\'s existing systems, with one adapter per operator.' }, ui)}</p>
-          </div>
-          <div className="prov" role="list">
-            {PROVIDERS.map((p) => (
-              <div className="prov-cell" role="listitem" key={p.id}>
-                {p.logo ? <img src={p.logo} alt={p.name} loading="lazy" /> : <span className="prov-name" style={{ color: p.color }} lang="en">{p.name}</span>}
-              </div>
-            ))}
-          </div>
-          <p className="prov-note">{tx({ ar: 'الأسماء والشعارات لأصحابها، ولا تعني شراكة أو تكاملًا قائمًا. كل تكامل في هذا النموذج محاكاة.', en: 'Names and logos belong to their owners and imply no partnership or live integration. Every integration in this prototype is simulated.' }, ui)}</p>
-        </div>
-      </section>
 
       <section className="sec" aria-label={tx({ ar: 'التكامل والأثر', en: 'Integration and impact' }, ui)}>
         <div className="ivr-wrap ivr-wrap--wide duo">
@@ -277,6 +315,26 @@ export default function Home() {
             </div>
             <p className="src">{tx({ ar: 'Gartner 2019 · أرقام عالمية لكل القطاعات، ليست سعودية ولا خاصة بالاتصالات.', en: 'Gartner 2019 · global, cross-industry figures; not Saudi or telecom-specific.' }, ui)}</p>
             <a className="ivr-link" href="#/impact">{tx({ ar: 'احسب الأثر بافتراضاتك ←', en: 'Model the impact with your assumptions →' }, ui)}</a>
+          </div>
+        </div>
+      </section>
+      <section className="sec sec--white hm-video" aria-labelledby="h-video" id="watch">
+        <div className="ivr-wrap ivr-wrap--wide">
+          <div className="sec-head hm-center">
+            <p className="sec-eyebrow">{tx({ ar: 'العرض', en: 'Demo' }, ui)}</p>
+            <h2 id="h-video">{tx({ ar: 'شاهد حيّاك أثناء العمل.', en: 'See HAYYAK in action.' }, ui)}</h2>
+          </div>
+          <div className="hm-video-frame"><VideoSlot /></div>
+        </div>
+      </section>
+
+      <section className="hm-final" aria-labelledby="h-final">
+        <div className="ivr-wrap ivr-wrap--wide hm-final-in">
+          <h2 id="h-final">{tx({ ar: 'كل اللغات. محادثة واحدة.', en: 'Every language. One conversation.' }, ui)}</h2>
+          <p>{tx({ ar: 'جرّب المكالمة بنفسك في دقيقتين، من جوالك أو من هنا.', en: 'Try the call yourself in about two minutes, from your phone or right here.' }, ui)}</p>
+          <div className="hero-ctas hm-center-row">
+            <a className="ivr-btn hm-btn-gold" href="#/trial">{tx({ ar: 'ابدأ التجربة', en: 'Start trial' }, ui)}</a>
+            <a className="ivr-btn hm-btn-line" href="#/watch">{tx({ ar: 'شاهد العرض', en: 'Watch demo' }, ui)}</a>
           </div>
         </div>
       </section>
