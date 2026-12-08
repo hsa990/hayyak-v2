@@ -233,6 +233,8 @@ def _call_scribe(audio: bytes, ctype: str, lang: str) -> dict:
     try:
         return json.loads(urllib.request.urlopen(req, timeout=60).read())
     except urllib.error.HTTPError as ex:
+        if ex.code in (400, 422):   # not audio Scribe can read (noise, a cut file): the caller can just say it again
+            raise HTTPException(422, "could not read the recording, please say it again") from ex
         raise HTTPException(502, f"ElevenLabs STT {ex.code}") from ex
     except Exception as ex:
         raise HTTPException(502, f"ElevenLabs STT unreachable: {type(ex).__name__}") from ex
@@ -254,4 +256,5 @@ async def stt(request: Request, lang: str = ""):
         _stt_by_session[sid] = _stt_by_session.get(sid, 0) + 1
     out = await run_in_threadpool(_call_scribe, audio, request.headers.get("content-type", "audio/webm"), TO_SCRIBE.get(lang, ""))
     code = str(out.get("language_code") or "")
-    return {"text": (out.get("text") or "").strip(), "lang": SCRIBE_LANG.get(code, code[:2])}
+    # With a hint, Scribe writes the sentence in that language: "lang" is then the hint, not a detection.
+    return {"text": (out.get("text") or "").strip(), "lang": SCRIBE_LANG.get(code, code[:2]), "detected": lang not in TO_SCRIBE}

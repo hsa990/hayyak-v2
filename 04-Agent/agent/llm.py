@@ -174,17 +174,40 @@ def converse_general(message, history, language_hint=None):
     return {"intent": intent, "language": language_hint or "en"}
 
 
+# Call languages with no template: the model writing a long Bengali reply took ~12 s on the demo laptop, past the
+# call screen's 6 s limit. For these the backend's quick web translator goes first (about 1-2 s), the model after.
+FAST_LANGS = {"bn"}
+_translated = {}   # (text, lang) -> reply: the templates repeat, so a repeat is instant
+
+
+def _fast_translate(text_en, lang):
+    try:
+        from app.live import translate as web   # 03-Backend/app/live/translate.py (free, no key)
+        return web._free(text_en, "en", lang)[0]
+    except Exception:  # noqa: BLE001 - offline or blocked: the model below still tries
+        return None
+
+
 def translate(text_en, lang):
     """Translate a ready English template into `lang` (only for the languages that have no template)."""
     if not _available() or lang == "en" or lang not in LANG_EN or lang in NO_TRANSLATE:
         return None
     from . import guard
-    try:
-        out = _ollama_chat(TRANSLATE_SYSTEM.format(language=LANG_EN[lang]), text_en, TRANSLATE_TIMEOUT, json_mode=False)
-    except (OSError, ValueError, urllib.error.URLError) as e:
-        _fail(e)
-        return None
-    return guard.safe_output(out) or None
+    if (text_en, lang) in _translated:
+        return _translated[(text_en, lang)]
+    out = _fast_translate(text_en, lang) if lang in FAST_LANGS else None
+    if not out:
+        try:
+            out = _ollama_chat(TRANSLATE_SYSTEM.format(language=LANG_EN[lang]), text_en, TRANSLATE_TIMEOUT, json_mode=False)
+        except (OSError, ValueError, urllib.error.URLError) as e:
+            _fail(e)
+            return None
+    safe = guard.safe_output(out) or None
+    if safe:
+        if len(_translated) > 500:
+            _translated.clear()
+        _translated[(text_en, lang)] = safe
+    return safe
 
 
 def warm_up_in_background():

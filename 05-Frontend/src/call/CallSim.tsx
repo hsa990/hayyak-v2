@@ -95,7 +95,7 @@ interface Call {
 
 const T = {
   title: { ar: 'محاكاة مكالمة', en: 'Call simulation' },
-  label: { ar: 'محاكاة مكالمة · صوت المتصفح وليس اتصالًا هاتفيًا (SIP) · بيانات محاكاة', en: 'Call simulation · browser voice, not phone telephony (SIP) · simulated data' },
+  label: { ar: 'محاكاة مكالمة داخل الموقع · ليست اتصالًا هاتفيًا (SIP) · بيانات محاكاة', en: 'Call simulation in the website · not phone telephony (SIP) · simulated data' },
   pick: { ar: 'اختر متصلًا (شخصيات خيالية)', en: 'Pick a caller (fictional personas)' },
   start: { ar: 'ابدأ المكالمة', en: 'Start the call' },
   restart: { ar: 'مكالمة جديدة', en: 'New call' },
@@ -787,6 +787,7 @@ export default function CallSim() {
       diagnostics: [...call.l2, ...call.l3].filter((r) => r.value).map((r) => ({ ar: `${r.label.ar}: ${r.value!.ar}`, state: r.state })),
     }
     saveHandoff(rec)
+    void cases.outcome(rec.id, 'transferred') // counted when HAYYAK transfers, even if no agent picks up (same case = counted once)
     rememberCall({ msisdn: call.sc.msisdn, at: Date.now(), intent: call.understood, outcome: 'handoff', caseRef: rec.id, steps: tried })
     note(`حُوّل إلى طابور «${queue[0]}» مع الملخص العربي وكلمات المتصل وحالة الخط · ${rec.id}`, `Transferred to the "${queue[1]}" queue with the Arabic summary, the caller's words and the line status · ${rec.id}`)
     openSession(rec.id, call.lang)
@@ -1023,7 +1024,7 @@ export default function CallSim() {
             {liveMic.current && (
               <p className="cx-live-cap" dir={callerDir(cur.lang)} lang={cur.lang}>{liveCap.current || tx({ ar: 'أستمع…', en: 'Listening…' }, ui)}</p>
             )}
-            <p className="cx-call-note">{tx({ ar: 'صوت المتصفح، وليس اتصالًا هاتفيًا (SIP)', en: 'Browser voice, not phone telephony (SIP)' }, ui)}</p>
+            <p className="cx-call-note">{tx({ ar: 'مكالمة داخل الموقع، وليست اتصالًا هاتفيًا (SIP)', en: 'A call in the website, not phone telephony (SIP)' }, ui)}</p>
           </section>
 
           {/* ---------- workflow + conversation ---------- */}
