@@ -3,7 +3,8 @@
 // /cases/metrics when the server is reachable and are shown as counts, never as rates.
 import { useEffect, useMemo, useState } from 'react'
 import { cases, type Metrics } from '../call/casesApi'
-import Shell, { tx, useLang, type L } from './Shell'
+import { tx, useLang, type L } from './Shell'
+import AppShell from './AppShell'
 
 const USD_SAR = 3.75 // SAR peg
 type Key = 'calls' | 'eligible' | 'resolve' | 'agentCost' | 'fee' | 'proc' | 'infra' | 'setup'
@@ -69,7 +70,7 @@ export default function Impact() {
   ] as const
 
   return (
-    <Shell active="impact" title={{ ar: 'الأثر والعائد', en: 'Impact & ROI' }}>
+    <AppShell active="impact" title={{ ar: 'الأثر والعائد', en: 'Impact & ROI' }} legacy>
       <div className="ws ivr-wrap ivr-wrap--wide">
         <div className="ws-head">
           <div>
@@ -156,6 +157,6 @@ export default function Impact() {
           </div>
         </div>
       </div>
-    </Shell>
+    </AppShell>
   )
 }

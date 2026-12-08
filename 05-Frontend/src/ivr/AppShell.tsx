@@ -29,13 +29,15 @@ export function useDocLang(title: L) {
   return lang
 }
 
-export default function AppShell({ active, title, sub, actions, workspace, children }: {
+export default function AppShell({ active, title, sub, actions, workspace, legacy, children }: {
   active: AppNav
   title: L
   sub?: L
   actions?: ReactNode
   /** Full-height workspace (call, agent): the page itself never scrolls, its panels do */
   workspace?: boolean
+  /** Page content written for the old top-nav frame (ivr.css): keep its tokens and type scale */
+  legacy?: boolean
   children: ReactNode
 }) {
   const lang = useDocLang(title)
@@ -47,7 +49,7 @@ export default function AppShell({ active, title, sub, actions, workspace, child
     return () => window.removeEventListener('hashchange', close)
   }, [])
   return (
-    <div className={`ap${workspace ? ' ap--ws' : ''}${open ? ' is-open' : ''}`} dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>
+    <div className={`ap${workspace ? ' ap--ws' : ''}${legacy ? ' ap--legacy' : ''}${open ? ' is-open' : ''}`} dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>
       <a className="ap-skip" href="#ap-main" onClick={(e) => { e.preventDefault(); document.getElementById('ap-main')?.focus() }}>
         {lang === 'ar' ? 'تخطَّ إلى المحتوى' : 'Skip to content'}
       </a>
@@ -94,7 +96,7 @@ export default function AppShell({ active, title, sub, actions, workspace, child
           </div>
           {actions && <div className="ap-actions">{actions}</div>}
         </header>
-        <main id="ap-main" className="ap-main" tabIndex={-1}>{children}</main>
+        <main id="ap-main" className="ap-main" tabIndex={-1}>{legacy ? <div className="ivr ivr--in-app">{children}</div> : children}</main>
       </div>
     </div>
   )

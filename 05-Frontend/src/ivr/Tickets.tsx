@@ -4,7 +4,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { LANG_NAME, type CallLang } from '../call/callScript'
 import { DEPARTMENTS, NEXT_STATUS, PRIORITY_AR, STATUS_AR, cases, type Priority, type Ticket, type TicketStatus } from '../call/casesApi'
-import Shell, { tx, useLang, type L } from './Shell'
+import { tx, useLang, type L } from './Shell'
+import AppShell from './AppShell'
 
 const STATUS_EN: Record<TicketStatus, string> = {
   open: 'Open', assigned: 'Assigned', in_progress: 'In progress', awaiting_customer: 'Awaiting customer',
@@ -182,7 +183,7 @@ export default function Tickets() {
   const langs = Array.from(new Set(all.map((t) => t.language)))
 
   return (
-    <Shell active="tickets" title={{ ar: 'التذاكر', en: 'Tickets' }}>
+    <AppShell active="tickets" title={{ ar: 'التذاكر', en: 'Tickets' }} legacy>
       <div className="ws ivr-wrap ivr-wrap--wide">
         <div className="ws-head">
           <div>
@@ -275,6 +276,6 @@ export default function Tickets() {
         <p className="t-sub" style={{ marginTop: 12 }}>{tx({ ar: 'بيانات وهمية لمكالمات العرض فقط. لا يوجد ربط حقيقي بأنظمة تذاكر أي مشغّل.', en: 'Fictional data from demo calls only. No live connection to any operator\'s ticketing system.' }, ui)}</p>
       </div>
       {current && <Drawer t={current} onClose={() => setSel(null)} onChange={(nt) => setRows((r) => (r ?? []).map((x) => (x.id === nt.id ? nt : x)))} />}
-    </Shell>
+    </AppShell>
   )
 }
