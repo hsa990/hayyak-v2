@@ -113,12 +113,21 @@ const SUBMIT: Step = {
 
 const HANDOFF_GO: Step = { ...HANDOFF, go: { href: '#/agent', label: { ar: 'افتح استوديو الموظف', en: 'Open Human Agent Studio' } } }
 
-export const TRIALS: Record<TrialId, { scenario: string; lang: L; title: L; hint: L; steps: Step[] }> = {
+/** One language a trial can be played in: the call scenario that speaks it */
+export interface TrialVariant { scenario: string; lang: L }
+
+export const TRIALS: Record<TrialId, { scenario: string; lang: L; title: L; hint: L; steps: Step[]; variants?: TrialVariant[] }> = {
   A: {
     scenario: 'zero_balance', lang: { ar: 'الأردية', en: 'Urdu' },
     title: { ar: 'حلّ ذاتي بموافقة', en: 'AI resolution with consent' },
     hint: { ar: 'رصيد صفر: شحن بعد «نعم» صريحة، ثم تحقق من المشغّل.', en: 'Zero balance: top-up after an explicit yes, then verified with the operator.' },
     steps: [START, SPEAK, CONFIRM, CONSENT, VERIFY],
+    // The same top-up call with an Urdu, Arabic or English caller: the visitor picks before starting
+    variants: [
+      { scenario: 'zero_balance', lang: { ar: 'الأردية', en: 'Urdu' } },
+      { scenario: 'zero_balance_ar', lang: { ar: 'العربية', en: 'Arabic' } },
+      { scenario: 'zero_balance_en', lang: { ar: 'الإنجليزية', en: 'English' } },
+    ],
   },
   B: {
     scenario: 'no_data', lang: { ar: 'الإندونيسية', en: 'Indonesian' },
@@ -137,6 +146,8 @@ export const TRIALS: Record<TrialId, { scenario: string; lang: L; title: L; hint
 export interface TrialState {
   id: TrialId
   mode: TrialMode
+  /** The call scenario picked for a trial with several languages (else the trial's own) */
+  scenario?: string
   step: number
   startedAt: number
   log: { at: number; text: L }[]
@@ -148,6 +159,11 @@ export interface TrialState {
 }
 
 const KEY = 'hayyak.trial'
+/** The call scenario and caller language this trial run uses */
+export function trialScenario(t: Pick<TrialState, 'id' | 'scenario'>): TrialVariant {
+  const d = TRIALS[t.id]
+  return d.variants?.find((v) => v.scenario === t.scenario) ?? { scenario: d.scenario, lang: d.lang }
+}
 export function readTrial(): TrialState | null {
   try { const v = localStorage.getItem(KEY); return v ? JSON.parse(v) as TrialState : null } catch { return null }
 }

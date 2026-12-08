@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Shell, { Icon, ICON, useLang, type L } from '../ivr/Shell'
 import { DEMO_ONLY, PROVIDERS } from '../ivr/providers'
 import { newDemoSession } from '../shared/api'
-import { TRIALS, readTrial, saveTrial, type TrialId, type TrialMode } from './steps'
+import { TRIALS, readTrial, saveTrial, trialScenario, type TrialId, type TrialMode } from './steps'
 import './trial.css'
 
 const TITLE: L = { ar: 'التجربة الموجّهة', en: 'Guided trial' }
@@ -16,6 +16,10 @@ export default function Trial({ done }: { done?: boolean }) {
 function Entry() {
   const ui = useLang()
   const [id, setId] = useState<TrialId>('A')
+  // Trial A can be played in Urdu, Arabic or English: the picked call scenario
+  const [variant, setVariant] = useState<string | undefined>(undefined)
+  const variants = TRIALS[id].variants
+  const scenario = variants?.find((v) => v.scenario === variant)?.scenario ?? TRIALS[id].scenario
   const [mode, setMode] = useState<TrialMode>('guided')
   const [prov, setProv] = useState(() => { try { return localStorage.getItem('hayyak.provider') || 'stc' } catch { return 'stc' } })
   const [busy, setBusy] = useState(false)
@@ -25,8 +29,8 @@ function Entry() {
     // A fresh server session when the deployment is public, so two visitors never share cases or tickets
     await newDemoSession().catch(() => { /* local or offline: the shared demo state is used */ })
     try { localStorage.setItem('hayyak.provider', prov) } catch { /* private mode */ }
-    saveTrial({ id, mode, step: 0, startedAt: Date.now(), log: [] })
-    window.location.hash = `/call?scenario=${TRIALS[id].scenario}`
+    saveTrial({ id, mode, scenario, step: 0, startedAt: Date.now(), log: [] })
+    window.location.hash = `/call?scenario=${scenario}`
   }
 
   return (
@@ -43,18 +47,27 @@ function Entry() {
         {(Object.keys(TRIALS) as TrialId[]).map((k) => {
           const d = TRIALS[k]
           return (
-            <button key={k} type="button" className="tp-sc" aria-pressed={id === k} onClick={() => setId(k)}>
+            <button key={k} type="button" className="tp-sc" aria-pressed={id === k} onClick={() => { setId(k); setVariant(undefined) }}>
               <span className="tp-letter">{k}</span>
               <h3>{d.title[ui]}</h3>
               <p>{d.hint[ui]}</p>
               <span className="tp-meta">
-                <span>{ui === 'ar' ? 'لغة المتصل: ' : 'Caller speaks '}{d.lang[ui]}</span>
+                <span>{ui === 'ar' ? 'لغة المتصل: ' : 'Caller speaks '}{d.variants ? d.variants.map((v) => v.lang[ui]).join(' · ') : d.lang[ui]}</span>
                 <span>{d.steps.length} {ui === 'ar' ? 'خطوات' : 'steps'}</span>
               </span>
             </button>
           )
         })}
       </div>
+
+      {variants && (
+        <div className="tp-langs" role="radiogroup" aria-label={ui === 'ar' ? 'لغة المتصل' : 'Caller language'}>
+          <span>{ui === 'ar' ? `لغة المتصل في السيناريو ${id}:` : `Caller language for scenario ${id}:`}</span>
+          {variants.map((v) => (
+            <button key={v.scenario} type="button" role="radio" className="tp-lang" aria-checked={scenario === v.scenario} onClick={() => setVariant(v.scenario)}>{v.lang[ui]}</button>
+          ))}
+        </div>
+      )}
 
       <div className="tp-opts">
         <div className="tp-box">
@@ -125,7 +138,7 @@ function Summary() {
         <section className="tp-box" aria-label={ui === 'ar' ? 'الحقائق' : 'Facts'}>
           <dl className="tp-facts">
             <div><dt>{ui === 'ar' ? 'المدة' : 'Duration'}</dt><dd>{Math.floor(secs / 60)}:{String(secs % 60).padStart(2, '0')}</dd></div>
-            <div><dt>{ui === 'ar' ? 'لغة المتصل' : 'Caller language'}</dt><dd>{d.lang[ui]}</dd></div>
+            <div><dt>{ui === 'ar' ? 'لغة المتصل' : 'Caller language'}</dt><dd>{trialScenario(t).lang[ui]}</dd></div>
             {t.caseRef && <div><dt>{ui === 'ar' ? 'رقم الحالة' : 'Case reference'}</dt><dd dir="ltr">{t.caseRef}</dd></div>}
             {t.ticketId && <div><dt>{ui === 'ar' ? 'التذكرة' : 'Ticket'}</dt><dd dir="ltr">{t.ticketId}</dd></div>}
             <div><dt>{ui === 'ar' ? 'المشغّل' : 'Operator'}</dt><dd>{ui === 'ar' ? 'محاكى' : 'Simulated'}</dd></div>

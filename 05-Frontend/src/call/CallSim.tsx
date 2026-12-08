@@ -312,7 +312,8 @@ export default function CallSim() {
     if (wantsAgent(text)) return agentRequest(text, via)
     if (phase === 'listen') return callerSpeaks(via === 'mic' ? text : undefined)
     const src = via === 'mic' ? SRC.mic : { ar: T.scripted.ar, en: T.scripted.en }
-    const lang = detectCallLang(text) ?? call.lang
+    // A tapped answer is in the call's language: short words like "Ya" would be misread as English
+    const lang = (via === 'mic' ? detectCallLang(text) : null) ?? call.lang
     const yn = yesNo(text)
     // A full sentence instead of yes / no while confirming: treat it as the caller describing the problem again
     if (!yn && (phase === 'confirm' || phase === 'repeat' || phase === 'offer') && text.trim().split(/\s+/).length > 3) {
@@ -345,7 +346,7 @@ export default function CallSim() {
    */
   function agentRequest(text: string, via: 'mic' | 'script') {
     const call = c.current
-    push({ who: 'caller', text, lang: detectCallLang(text) ?? call.lang, src: via === 'mic' ? SRC.mic : { ar: T.scripted.ar, en: T.scripted.en } })
+    push({ who: 'caller', text, lang: (via === 'mic' ? detectCallLang(text) : null) ?? call.lang, src: via === 'mic' ? SRC.mic : { ar: T.scripted.ar, en: T.scripted.en } })
     const canTry = !call.agentAsked && !call.repeatOf && call.phase !== 'consent' && call.phase !== 'offer'
     if (!canTry) return handoff('caller asked for an agent')
     set({ agentAsked: true, phase: 'offer' })
@@ -479,8 +480,8 @@ export default function CallSim() {
         line.status === 'not_activated' || sc.outage || line.balance_sar <= 0 ? 'warn' : 'ok', 900],
       ['settings', { ar: 'إعدادات الإنترنت (APN)', en: 'Internet settings (APN)' }, { ar: 'سليمة', en: 'Correct' }, 'ok', 1500],
       ['payments', { ar: 'محاولات شحن فاشلة', en: 'Failed top-ups' },
-        sc.id === 'zero_balance' ? { ar: '1 أمس (البطاقة رُفضت)', en: '1 yesterday (card declined)' } : { ar: 'لا يوجد', en: 'None' },
-        sc.id === 'zero_balance' ? 'warn' : 'ok', 2200],
+        sc.id.startsWith('zero_balance') ? { ar: '1 أمس (البطاقة رُفضت)', en: '1 yesterday (card declined)' } : { ar: 'لا يوجد', en: 'None' },
+        sc.id.startsWith('zero_balance') ? 'warn' : 'ok', 2200],
     ]
     for (const [rid, label] of items) row('l3', { id: rid, label, state: 'wait', src: SRC.bg })
     const t0 = performance.now()
