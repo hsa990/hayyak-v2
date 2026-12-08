@@ -1,7 +1,8 @@
 // #/integrate  How HAYYAK sits on top of an operator's existing systems. Each block says honestly what exists:
 // built in this prototype, simulated (our operator simulator), or proposed for production.
 import { useState } from 'react'
-import Shell, { tx, useLang, type L } from './Shell'
+import { tx, useLang, type L } from './Shell'
+import AppShell from './AppShell'
 
 type Cap = 'built' | 'sim' | 'proposed'
 type Node = { id: string; name: L; cap: Cap; capL: L; core?: boolean; role: L; method: L; now: L; prod: L; sec: L }
@@ -132,7 +133,7 @@ export default function Integrate() {
   const [sel, setSel] = useState('orch')
   const n = ALL.find((x) => x.id === sel)!
   return (
-    <Shell active="integrate" title={{ ar: 'التكامل', en: 'Integrations' }}>
+    <AppShell active="integrate" title={{ ar: 'التكامل', en: 'Integrations' }} legacy>
       <div className="ws ivr-wrap ivr-wrap--wide">
         <div className="ws-head">
           <div>
@@ -190,6 +191,6 @@ export default function Integrate() {
           {SCALE.map((s, i) => <span key={i} style={{ color: 'var(--text-2)' }}>{tx(s, ui)}</span>)}
         </div>
       </div>
-    </Shell>
+    </AppShell>
   )
 }

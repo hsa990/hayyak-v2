@@ -148,3 +148,9 @@
 @media (prefers-reduced-motion: reduce) {
   .ap *, .ap *::before, .ap *::after { animation: none !important; transition: none !important; }
 }
+
+/* Pages written for the public frame (tickets, integration, impact) inside the workspace shell */
+.ap .ivr--in-app { min-height: 0; background: transparent; margin: -20px -24px -28px; }
+.ap .ivr--in-app .iv-hero, .ap .ivr--in-app .sec:first-child { padding-top: 28px; }
+@media (max-width: 760px) { .ap .ivr--in-app { margin: -14px -12px -22px; } }
+@media (min-width: 761px) { .ap--legacy .ap-top { display: none; } .ap--legacy .ivr--in-app { margin-top: -20px; } }
