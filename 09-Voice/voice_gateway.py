@@ -1,4 +1,4 @@
-"""One door to both voice servers, so another device (the judges' screen on the Netlify site) can reach them
+"""One door to both voice servers, so another device (a visitor's phone on the Netlify site) can reach them
 through a single Cloudflare tunnel link.
 
 Run:  python 09-Voice/voice_gateway.py     (standard library only; start_live_voice.ps1 does it for you)

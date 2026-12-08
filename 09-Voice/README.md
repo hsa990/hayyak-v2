@@ -8,7 +8,7 @@ Owner: **Obai** (voice, per `00-Idea/DECISIONS.md`). The call screen speaks thro
 | Voice | What it is | Needs |
 |---|---|---|
 | **ElevenLabs v3 (recorded)**, the default | Every fixed call prompt, recorded once with ElevenLabs v3 and saved in `05-Frontend/public/voice/v3/`. All six call languages: Arabic, English, Urdu, Hindi, Indonesian, Bengali. Also the number prompts with the demo's real values (outage at 6 PM, the 20 SAR top-up). | Nothing: no key, no credits, no internet |
-| **ElevenLabs v3 (live)** | The same voice for any line that has no recording: what the judges say in their own words, the agent's free replies, other balance figures | `eleven_server.py` running with the key. Costs credits for each new line |
+| **ElevenLabs v3 (live)** | The same voice for any line that has no recording: what the caller says in their own words, the agent's free replies, other balance figures | `eleven_server.py` running with the key. Costs credits for each new line |
 | **OmniVoice (local)** | A voice model on the demo laptop, with a setting per Arabic dialect (Najdi, Hijazi, Gulf, Standard, Egyptian, Levantine). Speaks all six languages | `omni_server.py` running, an NVIDIA GPU (about 2.3 GB) |
 | **Browser** | The browser's own voices (best in Edge) | Nothing |
 
@@ -25,7 +25,21 @@ cd 05-Frontend && npm install && npm run dev      # http://localhost:5173/#/call
 
 The recorded voice works straight away. For the live voice or OmniVoice, start their servers first (below).
 
-## Live ElevenLabs server (for the judges)
+## Live voice on any device (team backend)
+
+The public site needs nothing on this laptop for live ElevenLabs: the team backend on Railway speaks the lines that have
+no recording (`03-Backend/app/voice_tts.py`, reached through the site's `/api`). Anyone who opens the site gets it.
+
+- Turn it on by adding `ELEVENLABS_API_KEY` to the Railway service's variables. Without it the endpoint is off and the
+  page uses the browser voice for those lines.
+- Guards: 300 characters a line, 1,500 credits per visitor session (`VOICE_SESSION_BUDGET`), 20,000 credits per server
+  start (`ELEVEN_BUDGET`). Only visitors with a demo session from the site can call it. Repeats come from a cache.
+- For a hard ceiling across restarts, give Railway its own ElevenLabs key with a credit limit set in the ElevenLabs
+  dashboard.
+- The caller's scripted sentence can be spoken too, in a woman's voice (`speakCaller` in `voice.ts`).
+- OmniVoice can't run there (it needs an NVIDIA GPU). For OmniVoice on another device, use the voice link below.
+
+## Live ElevenLabs server (this laptop)
 
 The key stays on the demo laptop, inside this server. The browser never sees it.
 
@@ -39,7 +53,7 @@ python 09-Voice/eleven_server.py      # http://127.0.0.1:5186, standard library 
 - `GET /health` shows the credits this run has spent. The log prints each line and its cost.
 - Lines longer than 400 characters are refused, to stop one long text from using up the balance.
 
-## Live voices on another device (the judges' screen)
+## Live voices on another device
 
 The Netlify site plays the recordings on any device. For live ElevenLabs and OmniVoice there too, the demo laptop
 runs the servers and opens a free Cloudflare tunnel to them:
@@ -51,7 +65,7 @@ powershell -ExecutionPolicy Bypass -File 09-Voice\start_live_voice.ps1   # each 
 
 It starts live ElevenLabs, OmniVoice (if set up), `voice_gateway.py` (one door to both, port 5190) and the tunnel,
 then prints an address like `https://hayyak-syntra.netlify.app/?voice=https://xyz.trycloudflare.com#/call` and copies
-it to the clipboard. Open that on the judges' device once: the link is saved there, and the Voice box says "(via link)".
+it to the clipboard. Open that on the other device once: the link is saved there, and the Voice box says "(via link)".
 The link can also be pasted into the Voice box by hand. Clear the box to go back to this computer's servers.
 
 - The tunnel link changes every time the script starts, so open the new address after a restart.
@@ -83,8 +97,8 @@ python 09-Voice/record_v3_prompts.py --budget 2000                  # the fixed 
 python 09-Voice/record_v3_prompts.py --with-numbers --budget 1000   # the number prompts with the demo's values
 ```
 
-What the recordings cost: the four first languages about 6,900 credits, then English, Bengali and the number
-prompts about 2,700 more. 168 clips in all.
+What the recordings cost: about 6,900 credits for the first four languages, about 2,700 for English, Bengali and the
+number prompts.
 
 ## Licences (say this in the pitch if asked)
 

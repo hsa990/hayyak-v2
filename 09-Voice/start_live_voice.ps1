@@ -1,6 +1,6 @@
-# Live voices for another device (the judges' screen on the Netlify site), in one go:
+# Live voices for another device (any screen on the Netlify site), in one go:
 #   live ElevenLabs (5186) + OmniVoice (5182, if set up) + the voice gateway (5190) + a Cloudflare tunnel.
-# Then it prints the address to open on the judges' device and copies it to the clipboard.
+# Then it prints the address to open on the other device and copies it to the clipboard.
 #
 #   powershell -ExecutionPolicy Bypass -File 09-Voice\start_live_voice.ps1
 #   options: -Budget 5000 (most ElevenLabs credits this run)  -Site https://hayyak-syntra.netlify.app
@@ -72,7 +72,7 @@ $open = "$Site/?voice=$link#/call"
 Set-Clipboard $open
 Write-Host ''
 Write-Host 'Voice link:         ' $link -ForegroundColor Green
-Write-Host 'Open on the judges'' device (copied to the clipboard):' -ForegroundColor Green
+Write-Host 'Open on the other device (copied to the clipboard):' -ForegroundColor Green
 Write-Host "   $open"
 Write-Host 'The Voice box there should say "(via link)". Keep this window open. Ctrl+C stops everything.'
 try { while ($true) { Start-Sleep 5 } }
