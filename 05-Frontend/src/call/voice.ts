@@ -26,10 +26,22 @@ export function pickVoice(lang: CallLang): SpeechSynthesisVoice | null {
     if (/google/i.test(v.name)) s += 10
     return s
   }
+  // Offline, a cloud voice (Google's in Chrome) starts and then says nothing: use voices on the device only
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false
   let best: SpeechSynthesisVoice | null = null
   let top = 0
-  for (const v of voices) { const s = score(v); if (s > top) { top = s; best = v } }
+  for (const v of voices) { if (offline && !v.localService) continue; const s = score(v); if (s > top) { top = s; best = v } }
   return best
+}
+
+/** Whether this browser can speak the language at all (Chrome and Safari have no Urdu voice; Edge does) */
+export const hasVoice = (lang: CallLang) => !!synth && !!pickVoice(lang)
+
+/** Re-render when the browser finishes loading its voices (they arrive late in Chrome) */
+export function onVoices(fn: () => void): () => void {
+  if (!synth) return () => {}
+  synth.addEventListener?.('voiceschanged', fn)
+  return () => synth.removeEventListener?.('voiceschanged', fn)
 }
 
 /** Speak one prompt. Resolves when it ends (or at once if there is no voice for the language). */
