@@ -53,6 +53,12 @@ async function ensureSession(): Promise<string | null> {
 }
 /** Start a brand-new isolated demo ("Start over" on the public site) */
 export async function newDemoSession(): Promise<void> { saveSession(null); await ensureSession() }
+/** The demo-session header for screens that call the server with their own fetch (tickets, translation, shared room).
+ *  Opens a session first if this browser has none yet, so a page opened directly still reaches the public server. */
+export async function sessionHeaders(): Promise<Record<string, string>> {
+  const s = storedSession() ?? (await ensureSession().catch(() => null))
+  return s ? { 'X-Hayyak-Session': s } : {}
+}
 /** A judge's own isolated session (the team's presenter key is not one) */
 export const hasDemoSession = () => !!storedSession()?.startsWith('s_')
 

@@ -204,7 +204,7 @@ export default function Home() {
               <a className="hm-textlink" href="#/call">{tx({ ar: 'افتح مساحة التشغيل', en: 'Open the operator workspace' }, ui)}</a>
             </div>
             <ul className="hero-meta">
-              <li><Icon d={ICON.globe} />{tx({ ar: 'العربية · English · اردو · Bahasa Indonesia', en: 'Arabic · English · Urdu · Indonesian' }, ui)}</li>
+              <li><Icon d={ICON.globe} />{tx({ ar: 'العربية · English · اردو · Indonesia · हिन्दी · বাংলা', en: 'Arabic · English · Urdu · Indonesian · Hindi · Bengali' }, ui)}</li>
               <li><Icon d={ICON.shield} />{tx({ ar: 'لا إجراء دون موافقة صريحة', en: 'No action without explicit consent' }, ui)}</li>
               <li><Icon d={ICON.check} />{tx({ ar: 'كل حل يُتحقق منه', en: 'Every resolution verified' }, ui)}</li>
             </ul>

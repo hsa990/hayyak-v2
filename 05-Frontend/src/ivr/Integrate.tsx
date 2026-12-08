@@ -29,10 +29,10 @@ const TELEPHONY: Node[] = [
 ]
 
 const CORE: Node[] = [
-  { id: 'voice', core: true, name: { ar: 'بوابة الصوت', en: 'Voice gateway' }, cap: 'built', capL: { ar: 'مبني · صوت المتصفح', en: 'Built · browser voice' },
+  { id: 'voice', core: true, name: { ar: 'بوابة الصوت', en: 'Voice gateway' }, cap: 'built', capL: { ar: 'مبني · صوت ElevenLabs', en: 'Built · ElevenLabs voice' },
     role: { ar: 'تحويل الكلام إلى نص والرد صوتيًا بلغة المتصل.', en: 'Speech to text, and spoken replies in the caller\'s language.' },
     method: { ar: 'محرك كلام قابل للاستبدال خلف واجهة واحدة.', en: 'A replaceable speech engine behind one interface.' },
-    now: { ar: 'Web Speech في المتصفح، مع إدخال مكتوب وبدائل جاهزة دون إنترنت.', en: 'Web Speech in the browser, with typed input and prepared fallbacks offline.' },
+    now: { ar: 'جمل مسجّلة وصوت ElevenLabs الحي عبر الخادم (OmniVoice احتياطًا)، والتعرّف على الكلام في المتصفح أو على الخادم، مع إدخال مكتوب.', en: 'Recorded lines and live ElevenLabs voice through the server (OmniVoice as fallback), speech recognition in the browser or on the server, plus typed input.' },
     prod: { ar: 'محرك كلام بجودة الهاتف (8kHz) ولهجات المنطقة، واختبار كل لغة بجمل حقيقية.', en: 'Telephony-grade (8 kHz) speech engine, regional accents, every language tested with real sentences.' },
     sec: { ar: 'لا بصمة صوتية ولا تحقق هوية بالصوت.', en: 'No voiceprints, no voice identity verification.' } },
   { id: 'lang', core: true, name: { ar: 'اكتشاف اللغة واللغة المفضلة', en: 'Language detection & preferred language' }, cap: 'built', capL: CAP_L.built,

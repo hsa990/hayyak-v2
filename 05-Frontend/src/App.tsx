@@ -92,7 +92,8 @@ function readRoute(): Route {
   if (head === 'qr') return { app: 'qr' }
   if (head === 'ops') return { app: 'ops', section: (sub || 'overview') as OpsSection }
   if (head === 'demo') return { app: 'demo', tab: DEMO_TABS.includes(sub as DemoTab) ? (sub as DemoTab) : 'split' }
-  return { app: 'site', page: SITE_PAGES.includes(head as SitePage) ? (head as SitePage) : 'home' }
+  if (SITE_PAGES.includes(head as SitePage)) return { app: 'site', page: head as SitePage } // v1 visitor pages, kept
+  return { app: 'home' } // any other address: the v2 homepage, not the old visitor site
 }
 
 const TABS: { id: DemoTab; label: string }[] = [
