@@ -5,7 +5,7 @@
 
 export type CallLang = 'ur' | 'id' | 'hi' | 'bn' | 'en' | 'ar'
 export type Intent = 'internet' | 'balance' | 'sim'
-export type ScenarioId = 'no_data' | 'no_data_hi' | 'no_data_bn' | 'no_data_ar' | 'no_data_en' | 'outage_switch' | 'outage' | 'zero_balance' | 'sim' | 'unclear'
+export type ScenarioId = 'no_data' | 'no_data_hi' | 'no_data_bn' | 'no_data_ar' | 'no_data_en' | 'outage_switch' | 'outage' | 'zero_balance' | 'zero_balance_ar' | 'zero_balance_en' | 'sim' | 'unclear'
 
 export const LANG_NAME: Record<CallLang, { ar: string; en: string; native: string }> = {
   ur: { ar: 'الأردية', en: 'Urdu', native: 'اردو' },
@@ -220,6 +220,44 @@ export const SCENARIOS: Scenario[] = [
     outage: null,
     outageCheckMs: 120,
     fallbackLine: { status: 'low_balance', balance_sar: 0, data_mb_left: 0, plan: 'Umrah 14 days' },
+  },
+  {
+    // The same top-up with consent, for an Arabic-speaking caller (guided trial A in Arabic)
+    id: 'zero_balance_ar',
+    msisdn: '0590000034',
+    lang: 'ar',
+    title: { ar: 'عربي: رصيد صفر ← شحن بموافقة', en: 'Arabic: zero balance → top-up with consent' },
+    hint: { ar: 'شحن بموافقة صريحة، ثم تحقق من المشغّل', en: 'Top-up on an explicit yes, then verified with the operator' },
+    setup: 'balance_zero',
+    says: [{ text: 'رصيدي خلص وما أقدر أتصل، وش أسوي؟', ar: '', en: "My balance ran out and I can't make calls, what do I do?" }],
+    expect: 'balance',
+    cache: {
+      plan: { ar: 'باقة زائر 10 أيام', en: 'Visitor 10-day plan' },
+      recent: { ar: 'رسالة "رصيد منخفض" أمس', en: '"Low balance" SMS yesterday' },
+      known: { ar: 'الرصيد نفد قبل دقائق (حدث من المشغّل)', en: 'Balance ran out minutes ago (operator event)' },
+    },
+    outage: null,
+    outageCheckMs: 120,
+    fallbackLine: { status: 'low_balance', balance_sar: 0, data_mb_left: 0, plan: 'Umrah 10 days' },
+  },
+  {
+    // The same top-up with consent, for an English-speaking caller (guided trial A in English)
+    id: 'zero_balance_en',
+    msisdn: '0590000024',
+    lang: 'en',
+    title: { ar: 'إنجليزي: رصيد صفر ← شحن بموافقة', en: 'English: zero balance → top-up with consent' },
+    hint: { ar: 'شحن بموافقة صريحة، ثم تحقق من المشغّل', en: 'Top-up on an explicit yes, then verified with the operator' },
+    setup: 'balance_zero',
+    says: [{ text: "My balance has run out and I can't make any calls.", ar: 'رصيدي انتهى ولا أستطيع إجراء أي مكالمة.', en: "My balance has run out and I can't make any calls." }],
+    expect: 'balance',
+    cache: {
+      plan: { ar: 'باقة زائر 10 أيام', en: 'Visitor 10-day plan' },
+      recent: { ar: 'رسالة "رصيد منخفض" أمس', en: '"Low balance" SMS yesterday' },
+      known: { ar: 'الرصيد نفد قبل دقائق (حدث من المشغّل)', en: 'Balance ran out minutes ago (operator event)' },
+    },
+    outage: null,
+    outageCheckMs: 120,
+    fallbackLine: { status: 'low_balance', balance_sar: 0, data_mb_left: 0, plan: 'Umrah 10 days' },
   },
   {
     id: 'sim',

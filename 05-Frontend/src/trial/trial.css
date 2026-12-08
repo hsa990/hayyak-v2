@@ -76,6 +76,10 @@
 .tp-sc p { margin: 0; color: #55665f; font-size: 14px; }
 .tp-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
 .tp-meta span { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: #f2f4f1; color: #43544e; }
+.tp-langs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; font-size: 14px; color: #43544e; }
+.tp-lang { font: inherit; font-size: 14px; font-weight: 600; padding: 7px 16px; border-radius: 999px; border: 1.5px solid #d6dbd5; background: #fff; color: #103f32; cursor: pointer; }
+.tp-lang:hover { border-color: #b9c6bf; }
+.tp-lang[aria-checked='true'] { background: #103f32; border-color: #103f32; color: #fff; }
 .tp-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
 .tp-box { background: #fff; border: 1px solid #e3e5df; border-radius: 14px; padding: 16px 18px; }
 .tp-box h4 { margin: 0 0 10px; font-size: 14px; }
