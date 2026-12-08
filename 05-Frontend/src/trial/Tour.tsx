@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useOpsLang } from '../ops/opsLang'
 import { Icon } from '../ivr/Shell'
 import { I } from '../ivr/icons'
-import { TRIALS, readTrial, saveTrial, type Snap, type Step, type TrialState } from './steps'
+import { TRIALS, readTrial, saveTrial, type Snap, type Step, type TrialState, trialScenario } from './steps'
 import './trial.css'
 
 type Box = { top: number; left: number; width: number; height: number }
@@ -47,7 +47,7 @@ export default function Tour({ route }: { route: string }) {
     }
     const onCall = (e: Event) => {
       const d = (e as CustomEvent).detail as Snap['call']
-      if (!d || d.scenario !== def.scenario) return // another scenario picked by hand: not this trial
+      if (!d || d.scenario !== trialScenario(t).scenario) return // another scenario picked by hand: not this trial
       snap.current = { ...snap.current, call: d }
       const cur = readTrial()
       if (d.caseId && cur && cur.caseRef !== d.caseId) saveTrial({ ...cur, caseRef: d.caseId })
@@ -104,7 +104,7 @@ export default function Tour({ route }: { route: string }) {
   }
   const total = def.steps.length
   const exit = () => saveTrial(null)
-  const restart = () => { saveTrial({ ...t, step: 0, log: [], caseRef: undefined, ticketId: undefined, startedAt: Date.now() }); window.location.hash = `/call?scenario=${def.scenario}`; window.location.reload() }
+  const restart = () => { saveTrial({ ...t, step: 0, log: [], caseRef: undefined, ticketId: undefined, startedAt: Date.now() }); window.location.hash = `/call?scenario=${trialScenario(t).scenario}`; window.location.reload() }
   const mode = (m: TrialState['mode']) => saveTrial({ ...t, mode: m })
 
   const bar = (
