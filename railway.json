@@ -1,0 +1,14 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "RAILPACK",
+    "watchPatterns": ["03-Backend/**", "04-Agent/**", "06-Demo/data/**", "requirements.txt", "railway.json", ".python-version"]
+  },
+  "deploy": {
+    "startCommand": "cd 03-Backend && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers",
+    "healthcheckPath": "/health",
+    "healthcheckTimeout": 60,
+    "restartPolicyType": "ON_FAILURE",
+    "restartPolicyMaxRetries": 10
+  }
+}

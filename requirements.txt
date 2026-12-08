@@ -1,0 +1,2 @@
+# Railway installs from the repo root. The real list is Obai's backend file: edit that one, not this.
+-r 03-Backend/requirements.txt
