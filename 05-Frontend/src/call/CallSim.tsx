@@ -16,7 +16,8 @@ import {
 } from './callScript'
 import { addTurn, endSession, loadSession, onSession, openSession, type LiveSession } from './live'
 import { CALLER_HUMAN_LINES, SOURCE_LABEL, translate } from './translate'
-import { lastListenError, listen, speak, stopListening, stopSpeaking, sttSupported, ttsSupported, yesNo } from './voice'
+import { hasVoice, lastListenError, listen, onVoices, speak, stopListening, stopSpeaking, sttSupported, ttsSupported, yesNo } from './voice'
+import { sounds } from './tones'
 import { maskMsisdn, saveHandoff, type HandoffRecord } from './handoff'
 import { cases } from './casesApi'
 import AppShell, { Chip } from '../ivr/AppShell'
@@ -190,6 +191,9 @@ export default function CallSim() {
   const [showAr, setShowAr] = useState(true)
   const [showKeys, setShowKeys] = useState(false)
   const [speaking, setSpeaking] = useState(false)
+  const ringStop = useRef<null | (() => void)>(null)
+  const [, voicesLoaded] = useReducer((n: number) => n + 1, 0)
+  useEffect(() => onVoices(voicesLoaded), [])
   useEffect(() => { const t = setInterval(() => setSpeaking(typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking), 300); return () => clearInterval(t) }, [])
   // The guided trial (#/trial) follows the call through this event: real phases and workflow steps only
   useEffect(() => { window.dispatchEvent(new CustomEvent('hayyak:call', { detail: { scenario: cur.sc.id, phase: cur.phase, flow: cur.flow, outcome: cur.outcome?.kind ?? null, verified: cur.flow.verify?.state === 'done', caseId: cur.caseId, agentLive: live2.current?.state === 'connected', lang: cur.lang } })) })
@@ -241,6 +245,7 @@ export default function CallSim() {
   }
 
   function silence() {
+    ringStop.current?.(); ringStop.current = null
     stopSpeaking()
     listening.current?.(); listening.current = null
     stopListening()
@@ -296,12 +301,16 @@ export default function CallSim() {
     c.current = call
     const id = call.id
     set({ phase: 'ringing', started: Date.now() })
+    ringStop.current?.()
+    ringStop.current = voiceOn.current ? sounds.ring() : null
     if (sc.setup === 'balance_zero') {
       // Scenario setup, the same as the presenter's "balance hits zero" event in the operator simulator
       try { await api.demoEvent(sc.msisdn, 'balance_zero') } catch { /* offline: the fallback line already has 0 */ }
     }
     await sleep(1500)
+    ringStop.current?.(); ringStop.current = null
     if (!live(id)) return
+    if (voiceOn.current) sounds.connect()
     set({ phase: 'lookup' })
     step('retrieve', 'active', 'قراءة سياق المتصل من المشغّل', 'Reading caller context from the operator')
     const t0 = performance.now()
@@ -597,6 +606,7 @@ export default function CallSim() {
     else if (!f.verify) step('verify', 'skip', 'لا إجراء للتحقق منه', 'Nothing to verify')
     await sleep(900)
     if (!live(id)) return
+    if (voiceOn.current && verify && o.kind === 'resolved') sounds.success()
     say([{ key: 'bye' }], false)
     set({ phase: 'ended', outcome: { ...o, verify }, expect: [] })
   }
@@ -665,7 +675,7 @@ export default function CallSim() {
     if (!call.caseId || s.caseId !== call.caseId) return
     const prev = live2.current
     live2.current = s
-    if (s.state === 'connected' && prev?.state !== 'connected') note('الموظف استلم المكالمة', 'An agent accepted the call')
+    if (s.state === 'connected' && prev?.state !== 'connected') { if (voiceOn.current) sounds.agent(); note('الموظف استلم المكالمة', 'An agent accepted the call') }
     const agentTurns = s.turns.filter((t) => t.from === 'agent')
     for (const t of agentTurns.slice(call.seenAgent)) {
       if (t.tr && t.tr.source !== 'failed') {
@@ -686,6 +696,7 @@ export default function CallSim() {
     call.seenSms = smsTurns.length
     if (s.state === 'ended' && call.phase === 'human') {
       silence()
+      if (voiceOn.current) sounds.hangup()
       set({ phase: 'ended', expect: [] })
     }
     render()
@@ -739,6 +750,7 @@ export default function CallSim() {
   function press(k: string) {
     const call = c.current
     if (call.phase === 'idle' || call.phase === 'ended' || call.phase === 'ringing' || call.phase === 'human') return
+    if (voiceOn.current && !skipKey.current) sounds.key(k)
     if (k === '0') { push({ who: 'caller', text: '', key: '0' }); return handoff('caller pressed 0') }
     if (k === '9' && ['listen', 'confirm', 'consent', 'keypad'].includes(call.phase)) { push({ who: 'caller', text: '', key: '9' }); return switchLang() }
     if (call.phase === 'confirm' && k === '1' && call.understood) { push({ who: 'caller', text: '', key: '1' }); void resolve(call.understood); return }
@@ -761,6 +773,7 @@ export default function CallSim() {
 
   function hangUp() {
     silence()
+    if (voiceOn.current) sounds.hangup()
     const cid = c.current.caseId
     const s = cid ? loadSession(cid) : null
     if (s && s.state !== 'ended') { const n = addTurn(s, { from: 'system', text: 'أنهى المتصل المكالمة', lang: 'ar' }); live2.current = n; live2.current = endSession(n, 'caller_hung_up') }
@@ -848,6 +861,14 @@ export default function CallSim() {
                 <button type="button" className="cx-go" data-tour="start" onClick={() => void start()}>
                   <Icon d={I.phone} /> {tx(T.start, ui)}
                 </button>
+                {voiceOn.current && !hasVoice(cur.lang) && (
+                  <p className="cx-novoice" role="note">
+                    {tx({
+                      ar: `هذا المتصفح لا يملك صوتًا باللغة ${LANG_NAME[cur.lang].ar}: ستسمع نغمات المكالمة وتقرأ كلام حيّاك مكتوبًا. لتسمعه منطوقًا باللغة ${LANG_NAME[cur.lang].ar} افتح الصفحة في Microsoft Edge.`,
+                      en: `This browser has no ${LANG_NAME[cur.lang].en} voice: you will hear the call tones and read HAYYAK's words as subtitles. For spoken ${LANG_NAME[cur.lang].en}, open this page in Microsoft Edge.`,
+                    }, ui)}
+                  </p>
+                )}
                 {cur.lang !== sc.lang && (
                   <p className="cx-saved">
                     {tx({ ar: 'لغة محفوظة من مكالمة سابقة', en: 'Saved from an earlier call' }, ui)}: <b>{LANG_NAME[cur.lang][ui]}</b>{' '}
