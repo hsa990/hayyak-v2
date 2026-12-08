@@ -4,13 +4,12 @@
 // the agent answers in Arabic (mic, typing or a quick reply) → translated to the caller's language and spoken there.
 // Browser-only: the "call" is a link between two browser windows (live.ts), not SIP telephony. Data is simulated.
 import { useEffect, useReducer, useRef, useState } from 'react'
-import { API_URL, api } from '../shared/api'
+import { API_URL, api, sessionHeaders } from '../shared/api'
 import type { OperatorLine } from '../shared/types'
 import { Waves } from '../site/Art'
 import { useOpsLang, type OpsLang } from '../ops/opsLang'
 import { LANG_NAME, RTL_LANGS, type CallLang } from './callScript'
 import { readHandoff, readHandoffs, type HandoffRecord } from './handoff'
-import { sessionId, warmSession } from './session'
 import { addTurn, endSession, loadSession, onSession, openSession, setCaption, setState, type LiveSession, type LiveTurn } from './live'
 import { DEPARTMENTS, NEXT_STATUS, PRIORITY_AR, STATUS_AR, cases, type Priority, type Ticket, type TicketInput } from './casesApi'
 import { AGENT_QUICK, SOURCE_LABEL, browserPairState, browserTranslatorPresent, translate, warmUp } from './translate'
@@ -21,9 +20,12 @@ import { I } from '../ivr/icons'
 import { DEMO_ONLY, PROVIDERS } from '../ivr/providers'
 import './as.css'
 
+/** Arabic hour count with the right noun form: ساعة واحدة · ساعتين · 4 ساعات · 24 ساعة */
+const hoursAr = (n: number) => (n === 1 ? 'ساعة واحدة' : n === 2 ? 'ساعتين' : n >= 3 && n <= 10 ? `${n} ساعات` : `${n} ساعة`)
+
 const T = {
   title: { ar: 'مساحة الموظف · مكالمة محوّلة من حيّاك', en: 'Agent workspace · call transferred by HAYYAK' },
-  label: { ar: 'صوت وترجمة داخل المتصفح بالتناوب · ليس اتصالًا هاتفيًا (SIP) · بيانات محاكاة', en: 'Browser voice and turn-based translation · not SIP telephony · simulated data' },
+  label: { ar: 'صوت وترجمة بالتناوب داخل الموقع · ليس اتصالًا هاتفيًا (SIP) · بيانات محاكاة', en: 'Voice and turn-based translation in the website · not SIP telephony · simulated data' },
   none: { ar: 'لا تحويلات بعد', en: 'No transfers yet' },
   noneHint: { ar: 'شغّل مكالمة في محاكاة المكالمة: «الهندية» أو «الإندونيسية» تصل لموظف، أو قل «أبي أكلم موظف».', en: 'Run a call in the call simulation: the Hindi or Indonesian call reaches an agent, or say "I want to talk to a person".' },
   toCall: { ar: 'افتح محاكاة المكالمة', en: 'Open the call simulation' },
@@ -132,7 +134,7 @@ export default function AgentDesk() {
   const [hearAr, setHearAr] = useState(true)
   const [pair, setPair] = useState<string>('')
   const [srv, setSrv] = useState<{ engine: string | null; model: string | null } | null>(null)
-  useEffect(() => { void warmSession().then(() => { const s = sessionId(); return fetch(`${API_URL}/live/translate/status`, s ? { headers: { 'X-Hayyak-Session': s } } : undefined) }).then((r) => r.json()).then(setSrv).catch(() => setSrv(null)) }, [])
+  useEffect(() => { void sessionHeaders().then((headers) => fetch(`${API_URL}/live/translate/status`, { headers })).then((r) => (r.ok ? r.json() : null)).then(setSrv).catch(() => setSrv(null)) }, [])
   const [notes, setNotes] = useState<{ ar: string; en: string; tone?: 'ok' | 'warn' }[]>([])
   const listening = useRef<null | (() => void)>(null)
   const spoken = useRef(new Set<string>())
@@ -167,7 +169,8 @@ export default function AgentDesk() {
   // New transfers (this tab or another) and live call updates
   useEffect(() => {
     const reload = () => { const r = readHandoff(); setRec(r); setQueue(readHandoffs()); setLive(r ? loadSession(r.id) : null); setLineNow({}); setNotes([]) }
-    const onStorage = (e: StorageEvent) => { if (e.key === 'hayyak.handoff.latest') reload() }
+    // Both keys: the queue list can arrive after the latest record (another tab or the shared room), and the queue must follow it
+    const onStorage = (e: StorageEvent) => { if (e.key === 'hayyak.handoff.latest') reload(); else if (e.key === 'hayyak.handoff.list') setQueue(readHandoffs()) }
     window.addEventListener('hayyak:handoff', reload)
     window.addEventListener('storage', onStorage)
     const off = onSession((s) => setLive((cur) => (cur && s.caseId !== cur.caseId ? cur : s)))
@@ -370,7 +373,7 @@ export default function AgentDesk() {
   const nowSt = lineNow.line ? STATUS[lineNow.line.status] : undefined
   const tips = copilotTips(rec, lineNow.line)
   const trEngine = rec.language === 'ar' ? { ar: 'لا حاجة (العميل يتحدث العربية)', en: 'not needed (caller speaks Arabic)' }
-    : srv?.engine ? { ar: `جمل جاهزة ← Claude عبر الخادم${browserTranslatorPresent() ? ' ← مترجم المتصفح احتياطًا' : ''}`, en: `prepared lines → Claude via server${browserTranslatorPresent() ? ' → browser backup' : ''}` }
+    : srv?.engine ? { ar: `جمل جاهزة ← ترجمة آلية عبر الخادم${browserTranslatorPresent() ? ' ← مترجم المتصفح احتياطًا' : ''}`, en: `prepared lines → machine translation via server${browserTranslatorPresent() ? ' → browser backup' : ''}` }
       : browserTranslatorPresent() ? { ar: `جمل جاهزة + مترجم المتصفح${pair && pair !== 'unknown' ? ` (${pair})` : ''}`, en: `prepared + browser translator${pair && pair !== 'unknown' ? ` (${pair})` : ''}` }
       : { ar: 'جمل جاهزة فقط (لا محرك ترجمة متاح)', en: 'prepared lines only (no engine available)' }
   const trTone = rec.language === 'ar' ? 'off' : srv?.engine ? 'ok' : browserTranslatorPresent() ? 'info' : 'warn'
@@ -508,7 +511,7 @@ export default function AgentDesk() {
                 <button type="button" className="ap-btn ap-btn--primary" disabled={busy || !draft.trim()} onClick={() => void sendAgent(draft, 'typed')}><Icon d={I.send} /> {busy ? '…' : tx(T.send, ui)}</button>
               </div>
               <small id="aw-live-hint" className="as-fine">{tx({ ar: 'الرد الصوتي الفوري: كل جملة عربية تُترجم وتُرسل للعميل تلقائيًا عند انتهائها.', en: 'Live voice reply: each Arabic sentence is translated and sent to the caller when it ends.' }, ui)}</small>
-              <p className="as-fine">{tx({ ar: 'تكتب أو تتكلم بالعربية؛ يصل للعميل مترجمًا إلى لغته، ويُعرض المصدر تحت كل رد. صوت المتصفح، وليس اتصالًا هاتفيًا (SIP).', en: 'Type or speak Arabic; the caller receives it in their language, with the source shown under each reply. Browser voice, not SIP telephony.' }, ui)}</p>
+              <p className="as-fine">{tx({ ar: 'تكتب أو تتكلم بالعربية؛ يصل للعميل مترجمًا إلى لغته، ويُعرض المصدر تحت كل رد. المكالمة داخل الموقع، وليست اتصالًا هاتفيًا (SIP).', en: 'Type or speak Arabic; the caller receives it in their language, with the source shown under each reply. The call runs in the website, not SIP telephony.' }, ui)}</p>
             </div>
           ) : state === 'waiting' ? (
             <p className="as-fine as-pad">{tx({ ar: 'استلم المكالمة لبدء المحادثة. القصة كاملة أمامك قبل أن تقول «مرحبًا».', en: 'Accept the call to start. The whole story is on screen before you say hello.' }, ui)}</p>
@@ -551,7 +554,7 @@ export default function AgentDesk() {
                     <label>{tx({ ar: 'الخطوات التالية', en: 'Next steps' }, ui)}
                       <textarea dir="rtl" lang="ar" rows={2} value={edits.next_steps_ar} onChange={(e) => setEdits({ ...edits, next_steps_ar: e.target.value })} />
                     </label>
-                    <p className="as-muted">{tx({ ar: `يُرفق تلقائيًا: المرجع ${rec.id}، لغة العميل (${LANG_NAME[proposal.language].ar})، المحادثة، الفحوص (${proposal.diagnostics.length})، ما جُرّب (${proposal.actions_tried.length})، فحص الخط. متابعة خلال ${proposal.follow_up.first_update_within_hours} ساعة بلغة العميل (محاكاة).`, en: `Attached automatically: case ${rec.id}, caller language (${LANG_NAME[proposal.language].en}), conversation, diagnostics (${proposal.diagnostics.length}), actions tried (${proposal.actions_tried.length}), line check. First update within ${proposal.follow_up.first_update_within_hours} h in the caller's language (simulated).` }, ui)}</p>
+                    <p className="as-muted">{tx({ ar: `يُرفق تلقائيًا: المرجع ${rec.id}، لغة العميل (${LANG_NAME[proposal.language].ar})، المحادثة، الفحوص (${proposal.diagnostics.length})، ما جُرّب (${proposal.actions_tried.length})، فحص الخط. متابعة خلال ${hoursAr(proposal.follow_up.first_update_within_hours)} بلغة العميل (محاكاة).`, en: `Attached automatically: case ${rec.id}, caller language (${LANG_NAME[proposal.language].en}), conversation, diagnostics (${proposal.diagnostics.length}), actions tried (${proposal.actions_tried.length}), line check. First update within ${proposal.follow_up.first_update_within_hours} h in the caller's language (simulated).` }, ui)}</p>
                     <div className="as-actions">
                       <button type="button" className="ap-btn ap-btn--primary" disabled={tkBusy} onClick={() => void submitTicket()}>{tkBusy ? '…' : tx({ ar: 'إرسال التذكرة', en: 'Submit ticket' }, ui)}</button>
                       <button type="button" className="ap-btn" disabled={tkBusy} onClick={() => { setProposal(null); setEdits(null) }}>{tx({ ar: 'إلغاء', en: 'Cancel' }, ui)}</button>
@@ -560,7 +563,7 @@ export default function AgentDesk() {
                 )}
                 {ticket && !proposal && (
                   <div className="as-tk">
-                    <p className="as-tk-head"><b className="num" dir="ltr">{ticket.id}</b><span>{ui === 'ar' ? `${ticket.department_ar} · أولوية ${PRIORITY_AR[ticket.priority]} · خلال ${ticket.sla_hours} ساعة` : `${ticket.department} · ${ticket.priority} · ${ticket.sla_hours} h`}</span></p>
+                    <p className="as-tk-head"><b className="num" dir="ltr">{ticket.id}</b><span>{ui === 'ar' ? `${ticket.department_ar} · أولوية ${PRIORITY_AR[ticket.priority]} · خلال ${hoursAr(ticket.sla_hours)}` : `${ticket.department} · ${ticket.priority} · ${ticket.sla_hours} h`}</span></p>
                     <p className="as-muted">{tx({ ar: 'تذكرة مؤكّدة من الخادم. التذكرة ليست حلًّا.', en: 'Confirmed by the server. A ticket is not a resolution.' }, ui)}</p>
                     {ticket.resolution?.verified && <p className="as-ok">{tx({ ar: `تحقق المشغّل: الخط ${STATUS[ticket.resolution.line.status]?.ar ?? ticket.resolution.line.status}`, en: `Operator verified: line ${ticket.resolution.line.status}` }, ui)}</p>}
                     <div className="as-actions">

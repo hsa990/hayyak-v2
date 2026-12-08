@@ -3,7 +3,7 @@
 // Translator API (Chrome 138+, no key, no server) → fail honestly. Every result says where it came from.
 // Urdu, Indonesian and Bengali bank lines are NOT yet reviewed by native speakers (06-Demo/LANGUAGE_QA.md).
 import type { CallLang } from './callScript'
-import { API_URL } from '../shared/api'
+import { API_URL, newDemoSession, sessionHeaders } from '../shared/api'
 
 export type TrSource = 'same' | 'bank' | 'claude' | 'browser' | 'failed'
 export interface Translation { text: string; lang: CallLang; source: TrSource; ms: number; error?: string }
@@ -88,13 +88,14 @@ function fromBank(text: string, from: CallLang, to: CallLang): string | null {
   return null
 }
 
-// ---------- HAYYAK server: /live/translate (Claude; key stays on the server) ----------
+// ---------- HAYYAK server: /live/translate (03-Backend/app/live; any key stays on the server) ----------
 async function viaServer(text: string, from: CallLang, to: CallLang): Promise<string> {
   const ctl = new AbortController()
   const timer = setTimeout(() => ctl.abort(), 9000)
   try {
-    const sid = (() => { try { return localStorage.getItem('hayyak.demoSession') } catch { return null } })()
-    const r = await fetch(`${API_URL}/live/translate`, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', ...(sid ? { 'X-Hayyak-Session': sid } : {}) }, body: JSON.stringify({ text, source: from, target: to }) })
+    const go = async () => fetch(`${API_URL}/live/translate`, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', ...(await sessionHeaders()) }, body: JSON.stringify({ text, source: from, target: to }) })
+    let r = await go()
+    if (r.status === 401) { await newDemoSession().catch(() => {}); r = await go() }
     if (!r.ok) { let d = r.statusText; try { d = (await r.json()).detail ?? d } catch { /* not JSON */ } throw new Error(String(d)) }
     return String((await r.json()).text)
   } catch (e) {
@@ -162,7 +163,7 @@ export async function translate(text: string, from: CallLang, to: CallLang): Pro
 export const SOURCE_LABEL: Record<TrSource, { ar: string; en: string }> = {
   same: { ar: 'نفس اللغة', en: 'same language' },
   bank: { ar: 'ترجمة جاهزة (جملة عرض)', en: 'prepared translation (demo line)' },
-  claude: { ar: 'ترجمة آلية · Claude عبر خادم حيّاك', en: 'machine translation · Claude via the HAYYAK server' },
+  claude: { ar: 'ترجمة آلية عبر خادم حيّاك', en: 'machine translation via the HAYYAK server' },
   browser: { ar: 'مترجم المتصفح على الجهاز', en: 'on-device browser translator' },
   failed: { ar: 'فشلت الترجمة', en: 'translation failed' },
 }

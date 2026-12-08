@@ -37,7 +37,8 @@ KW = {
     # so "میرا بیلنس ختم ہو گیا ہے" stays "balance".
     "done": ["sudah", "udah", "selesai", "done", "finished", "ہو گیا", "ہوگیا"],
     "human": ["موظف", "انسان", "بشري", "كلم احد", "نمائندہ", "agent", "human", "petugas", "orang", "temsilci", "insan",
-              "प्रतिनिधि", "इंसान"],
+              "प्रतिनिधि", "इंसान", "real person", "a person", "representative", "customer service", "someone real",
+              "خدمة العملاء", "کسی بندے", "کسٹمر سروس", "किसी से बात", "মানুষ", "প্রতিনিধি", "কাস্টমার সার্ভিস"],
     "thanks": ["شكرا", "شكراً", "مشكور", "يعطيك العافية", "شکریہ", "جزاک اللہ", "terima kasih", "makasih", "thank", "thanks",
                "teşekkür", "sağol", "धन्यवाद", "शुक्रिया", "merci", "danke", "gracias", "спасибо", "谢谢", "মধন্যবাদ", "ধন্যবাদ", "na gode", "مرسی"],
     "greeting": ["السلام", "مرحبا", "هلا", "اهلا", "assalam", "salam", "halo", "hello", "hi ", "merhaba", "selam",
@@ -47,7 +48,7 @@ KW = {
                 "रिचार्ज", "खत्म", "ব্যালেন্স", "রিচার্জ", "crédit", "guthaben", "saldo", "баланс", "余额", "充值", "kudi", "شارژ"],
     "no_internet": ["انترنت", "إنترنت", "الإنترنت", "النت", "نت ", "بيانات", "انٹرنیٹ", "نیٹ", "ڈیٹا", "internet", "data",
                     "kuota", "sinyal", "wifi", "veri", "इंटरनेट", "नेट", "डेटा", "ইন্টারনেট", "интернет", "上网", "网络",
-                    "intanet", "اینترنت"],
+                    "intanet", "اینترنت", "won't load", "wont load", "not loading", "doesn't load", "doesnt load", "no signal"],
     "plan": ["باقة", "باقه", "باقات", "عرض", "پیکج", "پیکیج", "paket", "package", "plan", "bundle", "tarife", "पैकेज",
              "प्लान", "forfait", "tarif", "paquete", "тариф", "套餐", "بسته"],
     "sim_not_working": ["الشريحة", "شريحة", "الشريحه", "الخط", "ما تشتغل", "ما يشتغل", "لا تعمل", "سم", "سِم", "لائن",
