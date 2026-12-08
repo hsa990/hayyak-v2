@@ -96,7 +96,7 @@ const T = {
   likely: { ar: 'عرف السبب قبل أن يتكلم المتصل', en: 'Knew why before the caller spoke' },
   greetAt: { ar: 'الترحيب بعد', en: 'Greeting after' },
   limit: { ar: `حد كل فحص ${CHECK_LIMIT_MS} م.ث`, en: `${CHECK_LIMIT_MS} ms limit per check` },
-  unreviewed: { ar: 'نصوص الأردية والإندونيسية لم يراجعها متحدثون أصليون بعد', en: 'Urdu and Indonesian text not yet reviewed by native speakers' },
+  unreviewed: { ar: 'نصوص الأردية والإندونيسية والبنغالية لم يراجعها متحدثون أصليون بعد', en: 'Urdu, Indonesian and Bengali text not yet reviewed by native speakers' },
   idleHint: { ar: 'اختر متصلًا ثم اضغط «ابدأ المكالمة». لا أرقام: المتصل يتكلم فقط، والموافقة «نعم» أو «لا» بصوته، وطلب الموظف بكلامه.', en: 'Pick a caller, then press "Start the call". No keys: the caller only talks; consent is a spoken yes or no, and asking for a person is said in their own words.' },
   care: { ar: 'خدمة العملاء', en: 'Customer care' },
   incoming: { ar: 'جارٍ الاتصال…', en: 'Calling…' },
@@ -124,9 +124,9 @@ const SRC = {
 }
 
 // Spoken answers for the scripted buttons (the same words the mic understands through yesNo / wantsAgent)
-const YES: Record<CallLang, string> = { ar: 'نعم', en: 'Yes', ur: 'جی ہاں', id: 'Ya', hi: 'हाँ' }
-const NO: Record<CallLang, string> = { ar: 'لا', en: 'No', ur: 'نہیں', id: 'Tidak', hi: 'नहीं' }
-const ASK_AGENT: Record<CallLang, string> = { ar: 'أبي أكلم موظف', en: 'I want to talk to a person', ur: 'میں کسی نمائندے سے بات کرنا چاہتا ہوں', id: 'Saya mau bicara dengan petugas', hi: 'मुझे किसी एजेंट से बात करनी है' }
+const YES: Record<CallLang, string> = { ar: 'نعم', en: 'Yes', ur: 'جی ہاں', id: 'Ya', hi: 'हाँ', bn: 'হ্যাঁ' }
+const NO: Record<CallLang, string> = { ar: 'لا', en: 'No', ur: 'نہیں', id: 'Tidak', hi: 'नहीं', bn: 'না' }
+const ASK_AGENT: Record<CallLang, string> = { ar: 'أبي أكلم موظف', en: 'I want to talk to a person', ur: 'میں کسی نمائندے سے بات کرنا چاہتا ہوں', id: 'Saya mau bicara dengan petugas', hi: 'मुझे किसी एजेंट से बात करनी है', bn: 'আমি একজন প্রতিনিধির সাথে কথা বলতে চাই' }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const LANG_KEY = (m: string) => `hayyak.call.lang.${m}`
 const VOICE_KEY = 'hayyak.call.voice'
@@ -822,9 +822,9 @@ export default function CallSim() {
    */
   function autoSwitch(agentLang: string | undefined, text: string) {
     const call = c.current
-    // The agent's detector (04-Agent) has no Hindi yet: Devanagari script is unambiguous, so it wins locally
+    // The agent's detector (04-Agent) has no Hindi or Bengali yet: their scripts are unambiguous, so they win locally
     const local = detectCallLang(text)
-    const viaAgent = local !== 'hi' && isCallLang(agentLang)
+    const viaAgent = local !== 'hi' && local !== 'bn' && isCallLang(agentLang)
     const heard = viaAgent ? agentLang : local
     if (!heard || heard === call.lang) return
     const from = call.lang

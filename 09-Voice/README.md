@@ -3,19 +3,19 @@
 Owner: **Obai** (voice, per `00-Idea/DECISIONS.md`). The call screen speaks through one file,
 `05-Frontend/src/call/voice.ts`. This folder holds the voice servers and the recorder.
 
-## The three voices
+## The voices
 
 | Voice | What it is | Needs |
 |---|---|---|
-| **ElevenLabs v3 (recorded)**, the default | The fixed call prompts, recorded once with ElevenLabs v3 and saved in `05-Frontend/public/voice/v3/`. Arabic, Urdu, Hindi, Indonesian. | Nothing: no key, no credits, no internet |
-| **OmniVoice (local)** | A voice model on the demo laptop, with a setting per Arabic dialect (Najdi, Hijazi, Gulf, Standard, Egyptian, Levantine) | `omni_server.py` running, an NVIDIA GPU (about 2.3 GB) |
+| **ElevenLabs v3 (recorded)**, the default | Every fixed call prompt, recorded once with ElevenLabs v3 and saved in `05-Frontend/public/voice/v3/`. All six call languages: Arabic, English, Urdu, Hindi, Indonesian, Bengali. Also the number prompts with the demo's real values (outage at 6 PM, the 20 SAR top-up). | Nothing: no key, no credits, no internet |
+| **ElevenLabs v3 (live)** | The same voice for any line that has no recording: what the judges say in their own words, the agent's free replies, other balance figures | `eleven_server.py` running with the key. Costs credits for each new line |
+| **OmniVoice (local)** | A voice model on the demo laptop, with a setting per Arabic dialect (Najdi, Hijazi, Gulf, Standard, Egyptian, Levantine). Speaks all six languages | `omni_server.py` running, an NVIDIA GPU (about 2.3 GB) |
 | **Browser** | The browser's own voices (best in Edge) | Nothing |
 
 Pick one in the small **Voice** box at the bottom left of `#/call` and `#/agent`.
 
-With **v3** chosen, a line that has no recording goes to OmniVoice if its server is running, otherwise to the browser
-voice. That covers English, the four prompts with a number in them (balance, top-up amount, outage time) and the
-agent's free replies. Nothing goes silent: if a server is off, the browser voice speaks.
+With **v3** chosen, each line goes down this list until one works: the recording, then live ElevenLabs, then
+OmniVoice, then the browser voice. If a server is off, the next one speaks, so a line never goes silent.
 
 ## Test it
 
@@ -23,7 +23,21 @@ agent's free replies. Nothing goes silent: if a server is off, the browser voice
 cd 05-Frontend && npm install && npm run dev      # http://localhost:5173/#/call
 ```
 
-The recorded v3 voice works straight away. For OmniVoice, start its server first (below).
+The recorded voice works straight away. For the live voice or OmniVoice, start their servers first (below).
+
+## Live ElevenLabs server (for the judges)
+
+The key stays on the demo laptop, inside this server. The browser never sees it.
+
+```bash
+set ELEVENLABS_API_KEY=sk_...        # or put the key in 09-Voice/elevenlabs_key.txt (git ignores it)
+python 09-Voice/eleven_server.py      # http://127.0.0.1:5186, standard library only
+```
+
+- A line is paid for only the first time. The server keeps every clip in `09-Voice/cache/`, so a repeat costs nothing.
+- v3 charges about 0.8 credits per character (Bengali about 0.5). A typical reply of 80 characters is about 65 credits.
+- `GET /health` shows the credits this run has spent. The log prints each line and its cost.
+- Lines longer than 400 characters are refused, to stop one long text from using up the balance.
 
 ## OmniVoice server (optional)
 
@@ -44,19 +58,20 @@ only pays for what changed.
 
 ```bash
 set ELEVENLABS_API_KEY=sk_...        # or: --key-file path/to/key.txt (never commit it)
-python 09-Voice/record_v3_prompts.py --langs ar ur hi id --budget 2000
+python 09-Voice/record_v3_prompts.py --budget 2000                  # the fixed prompts, all six languages
+python 09-Voice/record_v3_prompts.py --with-numbers --budget 1000   # the number prompts with the demo's values
 ```
 
-The first recording of all four languages cost about 6,900 credits on the free plan (10,000 a month).
-English was left out to fit; it is about 1,750 more.
+What the recordings cost: the four first languages about 6,900 credits, then English, Bengali and the number
+prompts about 2,700 more. 168 clips in all.
 
 ## Licences (say this in the pitch if asked)
 
-- **ElevenLabs free plan:** non-commercial, and ElevenLabs must be credited (the Voice box shows "Voice: ElevenLabs").
-  Selling HAYYAK with ElevenLabs needs a paid plan.
+- **ElevenLabs:** the clips were recorded on a paid plan, which allows commercial use.
 - **OmniVoice:** the code is Apache 2.0, but the model weights are CC-BY-NC (non-commercial).
 - **ZONOS3-Mini** (tested, not wired in): Apache 2.0, fine for commercial use. Runs locally on Windows too.
 - Voice runs in the browser and on the demo laptop. It is not phone-network (SIP) telephony.
+- The Urdu, Indonesian and Bengali prompt text has not been checked by native speakers yet.
 
 ## Test results
 
@@ -72,5 +87,8 @@ words, not accent.
 | Urdu | 1% | 4% | 4% | 1% | no Urdu |
 | Indonesian | 4% | 4% | 4% | 4% | 19% |
 
-Speed per sentence: OmniVoice about 1 s, ZONOS3 about 2 s, ElevenLabs v3 about 2 s, ElevenLabs Flash 0.7 s to first sound.
-The recorded v3 clips play at once.
+Bengali was checked with Whisper (forced to Bengali): both the v3 clips and OmniVoice came back as the
+right sentence.
+
+Speed per sentence: OmniVoice about 1 s, ZONOS3 about 2 s, ElevenLabs v3 about 2 to 3 s live, ElevenLabs Flash 0.7 s
+to first sound. The recorded clips play at once.

@@ -124,12 +124,27 @@
    "text": "تم تغيير اللغة، وسنتذكر اختيارك في المرة القادمة.",
    "sha": "e290f234b5",
    "file": "ar/lang_switched.mp3"
+  },
+  "outage_answer__f43f8d": {
+   "text": "يوجد عطل في الشبكة قرب موقعك. يتوقع المشغّل إصلاحه بحلول السادسة مساءً. إعداداتك سليمة ولا يلزمك دفع أي شيء. سنرسل لك رسالة عند عودة الخدمة.",
+   "sha": "c25ad3643c",
+   "file": "ar/outage_answer__f43f8d.mp3"
+  },
+  "balance_offer__dd9d15": {
+   "text": "رصيدك 0 ريال. يمكنني إضافة شحن بقيمة 20 ريال الآن. هل أُكمل؟ قل نعم أو لا.",
+   "sha": "df58156411",
+   "file": "ar/balance_offer__dd9d15.mp3"
+  },
+  "balance_done__ab5e9e": {
+   "text": "تم. أُضيف 20 ريال، ورصيدك الآن 20 ريال.",
+   "sha": "7d23746599",
+   "file": "ar/balance_done__ab5e9e.mp3"
   }
  },
  "_about": {
   "model": "eleven_v3",
   "voice": "George (ElevenLabs standard voice)",
-  "note": "Recorded by 09-Voice/record_v3_prompts.py. Free-plan audio: non-commercial, credit ElevenLabs."
+  "note": "Recorded by 09-Voice/record_v3_prompts.py on a paid ElevenLabs plan."
  },
  "ur": {
   "greet_outage": {
@@ -256,6 +271,21 @@
    "text": "زبان بدل دی گئی۔ اگلی بار کال کرنے پر ہم یہی یاد رکھیں گے۔",
    "sha": "1ddd67f76b",
    "file": "ur/lang_switched.mp3"
+  },
+  "outage_answer__eee584": {
+   "text": "آپ کے قریب نیٹ ورک میں خرابی ہے۔ آپریٹر کے مطابق یہ شام 6 بجے تک ٹھیک ہو جائے گی۔ آپ کی سیٹنگز درست ہیں اور کچھ ادا نہیں کرنا۔ سروس بحال ہونے پر ہم آپ کو میسج کریں گے۔",
+   "sha": "7f5eb16284",
+   "file": "ur/outage_answer__eee584.mp3"
+  },
+  "balance_offer__dd9d15": {
+   "text": "آپ کا بیلنس 0 ریال ہے۔ میں ابھی 20 ریال کا ٹاپ اپ کر سکتا ہوں۔ کیا میں کر دوں؟ ہاں یا نہیں بولیں۔",
+   "sha": "863fd6cc06",
+   "file": "ur/balance_offer__dd9d15.mp3"
+  },
+  "balance_done__ab5e9e": {
+   "text": "ہو گیا۔ 20 ریال شامل کر دیے گئے۔ اب آپ کا بیلنس 20 ریال ہے۔",
+   "sha": "576bd730f2",
+   "file": "ur/balance_done__ab5e9e.mp3"
   }
  },
  "hi": {
@@ -383,6 +413,21 @@
    "text": "भाषा बदल दी गई है। अगली बार कॉल करने पर हम इसे याद रखेंगे।",
    "sha": "f1b308c97b",
    "file": "hi/lang_switched.mp3"
+  },
+  "outage_answer__43f311": {
+   "text": "आपके पास नेटवर्क में खराबी है। ऑपरेटर के अनुसार यह शाम 6 बजे तक ठीक हो जाएगी। आपकी सेटिंग्स सही हैं और कुछ भी भुगतान नहीं करना है। सेवा वापस आने पर हम आपको SMS भेजेंगे।",
+   "sha": "0dd9695b73",
+   "file": "hi/outage_answer__43f311.mp3"
+  },
+  "balance_offer__dd9d15": {
+   "text": "आपका बैलेंस 0 रियाल है। मैं अभी 20 रियाल का टॉप-अप कर सकता हूँ। क्या मैं कर दूँ? हाँ या नहीं बोलिए।",
+   "sha": "45a619335f",
+   "file": "hi/balance_offer__dd9d15.mp3"
+  },
+  "balance_done__ab5e9e": {
+   "text": "हो गया। 20 रियाल जोड़ दिए गए। अब आपका बैलेंस 20 रियाल है।",
+   "sha": "9f9ae04125",
+   "file": "hi/balance_done__ab5e9e.mp3"
   }
  },
  "id": {
@@ -510,6 +555,305 @@
    "text": "Bahasa sudah diganti. Kami akan mengingatnya untuk panggilan berikutnya.",
    "sha": "6ba653c6e6",
    "file": "id/lang_switched.mp3"
+  },
+  "outage_answer__839f0c": {
+   "text": "Ada gangguan jaringan di dekat lokasi Anda. Operator memperkirakan selesai sebelum pukul 18.00. Pengaturan Anda sudah benar dan tidak ada biaya. Kami akan mengirim SMS saat layanan kembali normal.",
+   "sha": "9dcc450d7c",
+   "file": "id/outage_answer__839f0c.mp3"
+  },
+  "balance_offer__dd9d15": {
+   "text": "Pulsa Anda 0 riyal. Saya bisa menambahkan isi ulang 20 riyal sekarang. Boleh saya lanjutkan? Silakan jawab ya atau tidak.",
+   "sha": "5161e643d5",
+   "file": "id/balance_offer__dd9d15.mp3"
+  },
+  "balance_done__ab5e9e": {
+   "text": "Selesai. 20 riyal sudah ditambahkan. Pulsa Anda sekarang 20 riyal.",
+   "sha": "fc9df19560",
+   "file": "id/balance_done__ab5e9e.mp3"
+  }
+ },
+ "bn": {
+  "greet_outage": {
+   "text": "আসসালামু আলাইকুম। আপনার কাছাকাছি নেটওয়ার্কে একটি সমস্যা দেখা যাচ্ছে। আপনি কি এই কারণেই ফোন করেছেন? এক বাক্যে বলুন।",
+   "sha": "a6b5d9504c",
+   "file": "bn/greet_outage.mp3"
+  },
+  "greet_balance": {
+   "text": "আসসালামু আলাইকুম। আপনার ব্যালেন্স শেষ হয়ে গেছে। আপনি কি এই কারণেই ফোন করেছেন? এক বাক্যে বলুন।",
+   "sha": "7c04d496f0",
+   "file": "bn/greet_balance.mp3"
+  },
+  "greet_sim": {
+   "text": "আসসালামু আলাইকুম। আপনার সিম এখনও চালু হয়নি। আপনি কি এই কারণেই ফোন করেছেন? এক বাক্যে বলুন।",
+   "sha": "8a6b5c365a",
+   "file": "bn/greet_sim.mp3"
+  },
+  "greet_open": {
+   "text": "আসসালামু আলাইকুম, স্বাগতম। ছোট এক বাক্যে বলুন, কেন ফোন করেছেন।",
+   "sha": "8e0f446cfb",
+   "file": "bn/greet_open.mp3"
+  },
+  "confirm_internet": {
+   "text": "আপনি বলেছেন ইন্টারনেট কাজ করছে না, তাই তো?",
+   "sha": "55f2b10e62",
+   "file": "bn/confirm_internet.mp3"
+  },
+  "confirm_balance": {
+   "text": "আপনি বলেছেন আপনার ব্যালেন্স শেষ হয়ে গেছে, তাই তো?",
+   "sha": "3ef6f3f3db",
+   "file": "bn/confirm_balance.mp3"
+  },
+  "confirm_sim": {
+   "text": "আপনি বলেছেন আপনার সিম কাজ করছে না, তাই তো?",
+   "sha": "4436eabca9",
+   "file": "bn/confirm_sim.mp3"
+  },
+  "internet_settings": {
+   "text": "আপনার লাইন এবং আপনার কাছের নেটওয়ার্ক ঠিক আছে। আমি এসএমএস-এ ইন্টারনেট সেটিংস পাঠিয়েছি। সেগুলো ইনস্টল করে ফোনটি আবার চালু করুন।",
+   "sha": "6a894a6b42",
+   "file": "bn/internet_settings.mp3"
+  },
+  "sim_answer": {
+   "text": "আপনার সিম অপারেটরের কাছে নিবন্ধন শেষ হওয়ার অপেক্ষায় আছে, তাই এখনও সংযোগ পাচ্ছে না। আমি কি আপনাকে ধাপগুলো আর সবচেয়ে কাছের দোকানের ঠিকানা এসএমএস করে দেব? হ্যাঁ বা না বলুন।",
+   "sha": "58b9a60f6b",
+   "file": "bn/sim_answer.mp3"
+  },
+  "sim_done": {
+   "text": "পাঠানো হয়েছে। দয়া করে আপনার মেসেজ দেখুন। নিবন্ধন শেষ হলেই আপনার লাইন কাজ করবে।",
+   "sha": "cd2ff02468",
+   "file": "bn/sim_done.mp3"
+  },
+  "sim_ok": {
+   "text": "আপনার সিম চালু আছে এবং সংযুক্ত। তবুও কোনো সমস্যা থাকলে বলুন যে আপনি একজন প্রতিনিধির সাথে কথা বলতে চান।",
+   "sha": "c1a56be2b9",
+   "file": "bn/sim_ok.mp3"
+  },
+  "rereg_offer": {
+   "text": "আপনার ব্যালেন্স আর লাইন ঠিক আছে, কাছাকাছি কোনো নেটওয়ার্ক সমস্যাও নেই, কিন্তু আপনার ফোনে ডেটা সংযোগ নেই। আমি এখনই নেটওয়ার্কে আপনার লাইন আবার নিবন্ধন করে দিতে পারি। এটা বিনামূল্যে, আর কয়েক সেকেন্ড লাগে। করে দেব? হ্যাঁ বা না বলুন।",
+   "sha": "b718f4122d",
+   "file": "bn/rereg_offer.mp3"
+  },
+  "rereg_check": {
+   "text": "হয়ে গেছে। এখন দেখছি আপনার ডেটা সংযোগ ফিরে এসেছে কি না।",
+   "sha": "49c10b747e",
+   "file": "bn/rereg_check.mp3"
+  },
+  "rereg_fixed": {
+   "text": "আপনার ডেটা সংযোগ আবার কাজ করছে। এখনও সমস্যা হলে ফোনটি আবার চালু করুন।",
+   "sha": "868f6f65f3",
+   "file": "bn/rereg_fixed.mp3"
+  },
+  "rereg_failed": {
+   "text": "আমি আবার দেখেছি, ডেটা সংযোগ এখনও বন্ধ, তাই এর জন্য কারিগরি তদন্ত দরকার।",
+   "sha": "4111e5e6da",
+   "file": "bn/rereg_failed.mp3"
+  },
+  "rereg_declined": {
+   "text": "ঠিক আছে, আমি আপনার লাইনে কিছুই বদলাব না।",
+   "sha": "8b0809ac3c",
+   "file": "bn/rereg_declined.mp3"
+  },
+  "yesno_again": {
+   "text": "দুঃখিত, আপনি কি হ্যাঁ বললেন, নাকি না?",
+   "sha": "23b3cec3e8",
+   "file": "bn/yesno_again.mp3"
+  },
+  "reprompt": {
+   "text": "দুঃখিত, বুঝতে পারিনি। দয়া করে ছোট এক বাক্যে আবার বলুন।",
+   "sha": "2c4fd3cf21",
+   "file": "bn/reprompt.mp3"
+  },
+  "agent_try": {
+   "text": "আপনি চাইলে আমি আপনাকে একজন প্রতিনিধির সাথে যুক্ত করে দেব। তবে খুব সম্ভবত আমি নিজেই এক মিনিটের মধ্যে এটা ঠিক করতে পারব। আগে আমি চেষ্টা করে দেখব?",
+   "sha": "4367fa3af5",
+   "file": "bn/agent_try.mp3"
+  },
+  "repeat_seen": {
+   "text": "আবার স্বাগতম। আপনি আগে ইন্টারনেটের ব্যাপারে ফোন করেছিলেন, আর আমি আপনার লাইন আবার নিবন্ধন করেছিলাম। আপনি কি একই সমস্যার জন্য ফোন করেছেন?",
+   "sha": "ca263e02bf",
+   "file": "bn/repeat_seen.mp3"
+  },
+  "repeat_handoff": {
+   "text": "আমি ঠিক করার পরও সমস্যাটা ফিরে এসেছে, তাই এখন আপনাকে একজন বিশেষজ্ঞের সাথে যুক্ত করছি, আমি যা যা করেছি সব সহ। আপনাকে আবার কিছু বোঝাতে হবে না।",
+   "sha": "fd701ea313",
+   "file": "bn/repeat_handoff.mp3"
+  },
+  "handoff": {
+   "text": "এখন আপনাকে একজন প্রতিনিধির সাথে যুক্ত করছি। আপনার তথ্য তাঁর কাছে আগেই আছে, তাই আপনাকে আবার বলতে হবে না।",
+   "sha": "3f24119a3e",
+   "file": "bn/handoff.mp3"
+  },
+  "declined": {
+   "text": "ঠিক আছে, কোনো টাকা কাটা হয়নি। চাইলে একজন প্রতিনিধির সাথে কথা বলতে চান বলুন।",
+   "sha": "4fce0f109a",
+   "file": "bn/declined.mp3"
+  },
+  "bye": {
+   "text": "ফোন করার জন্য ধন্যবাদ। আল্লাহ হাফেজ।",
+   "sha": "90328df6d5",
+   "file": "bn/bye.mp3"
+  },
+  "lang_switched": {
+   "text": "ভাষা বদলানো হয়েছে। পরের বার ফোন করলে আমরা এটা মনে রাখব।",
+   "sha": "059369efba",
+   "file": "bn/lang_switched.mp3"
+  },
+  "outage_answer__044ca4": {
+   "text": "আপনার কাছাকাছি নেটওয়ার্কে একটি ত্রুটি আছে। অপারেটর আশা করছে সন্ধ্যা ৬টার মধ্যে এটি ঠিক হবে। আপনার সেটিংস ঠিক আছে এবং কোনো টাকা দিতে হবে না। সংযোগ ফিরে এলে আমরা আপনাকে এসএমএস পাঠাব।",
+   "sha": "d2501231f5",
+   "file": "bn/outage_answer__044ca4.mp3"
+  },
+  "balance_offer__dd9d15": {
+   "text": "আপনার ব্যালেন্স 0 রিয়াল। আমি এখনই 20 রিয়াল টপ-আপ করে দিতে পারি। করে দেব? হ্যাঁ বা না বলুন।",
+   "sha": "21dd8a0606",
+   "file": "bn/balance_offer__dd9d15.mp3"
+  },
+  "balance_done__ab5e9e": {
+   "text": "হয়ে গেছে। 20 রিয়াল যোগ করা হয়েছে। এখন আপনার ব্যালেন্স 20 রিয়াল।",
+   "sha": "4f28931db6",
+   "file": "bn/balance_done__ab5e9e.mp3"
+  }
+ },
+ "en": {
+  "greet_outage": {
+   "text": "Hello. We can see a network outage near you. Is that why you're calling? Say it in one sentence.",
+   "sha": "b9973360ba",
+   "file": "en/greet_outage.mp3"
+  },
+  "greet_balance": {
+   "text": "Hello. Your balance has run out. Is that why you're calling? Say it in one sentence.",
+   "sha": "ed85af2196",
+   "file": "en/greet_balance.mp3"
+  },
+  "greet_sim": {
+   "text": "Hello. Your SIM isn't activated yet. Is that why you're calling? Say it in one sentence.",
+   "sha": "3bb9910fed",
+   "file": "en/greet_sim.mp3"
+  },
+  "greet_open": {
+   "text": "Hello, welcome. Tell me in one short sentence why you're calling.",
+   "sha": "b1ab637024",
+   "file": "en/greet_open.mp3"
+  },
+  "confirm_internet": {
+   "text": "You said the internet isn't working, is that right?",
+   "sha": "b929226e1f",
+   "file": "en/confirm_internet.mp3"
+  },
+  "confirm_balance": {
+   "text": "You said your balance has run out, is that right?",
+   "sha": "4f19ce8316",
+   "file": "en/confirm_balance.mp3"
+  },
+  "confirm_sim": {
+   "text": "You said your SIM isn't working, is that right?",
+   "sha": "3d59ea86e5",
+   "file": "en/confirm_sim.mp3"
+  },
+  "internet_settings": {
+   "text": "Your line and the network near you are fine. I've sent the internet settings by SMS. Install them and restart your phone.",
+   "sha": "919c4f7ecb",
+   "file": "en/internet_settings.mp3"
+  },
+  "sim_answer": {
+   "text": "Your SIM is waiting for registration to finish with the operator, so it can't connect yet. Shall I text you the steps and the nearest outlet? Please say yes or no.",
+   "sha": "1394e56d64",
+   "file": "en/sim_answer.mp3"
+  },
+  "sim_done": {
+   "text": "Sent. Please check your messages. Your line will work once the registration is finished.",
+   "sha": "f64fde7ba9",
+   "file": "en/sim_done.mp3"
+  },
+  "sim_ok": {
+   "text": "Your SIM is active and connected. If something is still wrong, just say you'd like an agent.",
+   "sha": "4639893e97",
+   "file": "en/sim_ok.mp3"
+  },
+  "rereg_offer": {
+   "text": "Your balance and line are fine, and there is no outage near you, but your phone has no data connection. I can re-register your line on the network now. It's free and takes a few seconds. Shall I go ahead? Please say yes or no.",
+   "sha": "f1ea2cc75d",
+   "file": "en/rereg_offer.mp3"
+  },
+  "rereg_check": {
+   "text": "Done. Now I'm checking whether your data connection is back.",
+   "sha": "7897fd1d34",
+   "file": "en/rereg_check.mp3"
+  },
+  "rereg_fixed": {
+   "text": "Your data connection is working again. If you still have trouble, restart your phone.",
+   "sha": "b972e799fc",
+   "file": "en/rereg_fixed.mp3"
+  },
+  "rereg_failed": {
+   "text": "I checked again and the data connection is still down, so this needs a technical investigation.",
+   "sha": "46a78a8d64",
+   "file": "en/rereg_failed.mp3"
+  },
+  "rereg_declined": {
+   "text": "Okay, I won't change anything on your line.",
+   "sha": "2225f77197",
+   "file": "en/rereg_declined.mp3"
+  },
+  "yesno_again": {
+   "text": "Sorry, was that a yes or a no?",
+   "sha": "a50024f89a",
+   "file": "en/yesno_again.mp3"
+  },
+  "reprompt": {
+   "text": "Sorry, I didn't catch that. Please say it again in one short sentence.",
+   "sha": "3a4ce4b37d",
+   "file": "en/reprompt.mp3"
+  },
+  "agent_try": {
+   "text": "I'll put you through to an agent if you want. But I can most likely fix this myself in under a minute. Shall I try first?",
+   "sha": "82b386a240",
+   "file": "en/agent_try.mp3"
+  },
+  "repeat_seen": {
+   "text": "Welcome back. You called earlier about your internet, and I re-registered your line. Are you calling about the same problem?",
+   "sha": "74b42c9bae",
+   "file": "en/repeat_seen.mp3"
+  },
+  "repeat_handoff": {
+   "text": "The problem came back after my fix, so I'm putting you through to a specialist now, with everything I did. You won't need to explain again.",
+   "sha": "ad4102c10d",
+   "file": "en/repeat_handoff.mp3"
+  },
+  "handoff": {
+   "text": "I'm connecting you to an agent now. They already have your details, so you won't need to repeat yourself.",
+   "sha": "89423c52ae",
+   "file": "en/handoff.mp3"
+  },
+  "declined": {
+   "text": "Okay, nothing was charged. If you'd like, just ask for an agent.",
+   "sha": "82348fcb28",
+   "file": "en/declined.mp3"
+  },
+  "bye": {
+   "text": "Thank you for calling. Goodbye.",
+   "sha": "2a5babbeed",
+   "file": "en/bye.mp3"
+  },
+  "lang_switched": {
+   "text": "Language changed. We'll remember it next time you call.",
+   "sha": "bfcba019c4",
+   "file": "en/lang_switched.mp3"
+  },
+  "outage_answer__c1b428": {
+   "text": "There is a network fault near you. The operator expects it fixed by 6 PM. Your settings are fine and there's nothing to pay. We'll text you when it's back.",
+   "sha": "3b031a744c",
+   "file": "en/outage_answer__c1b428.mp3"
+  },
+  "balance_offer__dd9d15": {
+   "text": "Your balance is 0 riyals. I can add a 20 riyal top-up now. Shall I go ahead? Please say yes or no.",
+   "sha": "517917fed8",
+   "file": "en/balance_offer__dd9d15.mp3"
+  },
+  "balance_done__ab5e9e": {
+   "text": "Done. 20 riyals added. Your balance is now 20 riyals.",
+   "sha": "ed10953c35",
+   "file": "en/balance_done__ab5e9e.mp3"
   }
  }
 }

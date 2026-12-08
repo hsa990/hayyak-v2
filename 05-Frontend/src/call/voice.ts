@@ -5,14 +5,15 @@
 //
 // Voice engines (Obai, voice owner). Pick one in the small "Voice" box on #/call and #/agent (localStorage 'hayyak.voice.engine'):
 //   v3        = ElevenLabs v3 recordings of the fixed prompts, served from public/voice/v3 (no key, no credits, no internet).
-//               Recorded: ar, ur, hi, id. A line with no recording (English, prompts with a number, agent replies)
-//               goes to OmniVoice if its server is running, else to the browser voice.
+//               Recorded: ar, en, ur, hi, id, bn, plus the demo's number prompts. A line with no recording (the judges'
+//               own conversation, agent replies, other balance figures) goes to live ElevenLabs v3 on
+//               http://127.0.0.1:5186 if that server runs (same voice, costs credits, cached), else OmniVoice, else the browser.
 //   omnivoice = OmniVoice on http://127.0.0.1:5182 (local and offline, one setting per Arabic dialect; weights are non-commercial)
 //   browser   = speechSynthesis below (needs no server)
-// Servers, the recorder and how to run them: 09-Voice/README.md. Free-plan ElevenLabs audio: non-commercial, credit ElevenLabs.
+// Servers, the recorder and how to run them: 09-Voice/README.md. The v3 clips were recorded on a paid ElevenLabs plan.
 import type { CallLang } from './callScript'
 
-export const BCP47: Record<CallLang, string> = { ar: 'ar-SA', en: 'en-US', ur: 'ur-PK', id: 'id-ID', hi: 'hi-IN' }
+export const BCP47: Record<CallLang, string> = { ar: 'ar-SA', en: 'en-US', ur: 'ur-PK', id: 'id-ID', hi: 'hi-IN', bn: 'bn-BD' }
 
 // ---------- text-to-speech ----------
 let voices: SpeechSynthesisVoice[] = []
@@ -46,6 +47,7 @@ export type ArabicDialect = 'ars' | 'acw' | 'afb' | 'arb' | 'arz' | 'apc'
 const ENGINE_KEY = 'hayyak.voice.engine'
 const DIALECT_KEY = 'hayyak.voice.dialect'
 const OMNI = 'http://127.0.0.1:5182'
+const ELEVEN = 'http://127.0.0.1:5186' // live ElevenLabs: the key stays in that server (09-Voice/eleven_server.py)
 const CLIPS = `${import.meta.env.BASE_URL}voice/v3/`
 const stored = <T extends string>(k: string, d: T): T => { try { return (localStorage.getItem(k) as T) || d } catch { return d } }
 let engine: VoiceEngine = stored<VoiceEngine>(ENGINE_KEY, 'v3')
@@ -106,6 +108,25 @@ async function speakClips(files: string[]): Promise<boolean> {
   return true
 }
 
+/** One line from live ElevenLabs v3 (same voice as the recordings). false if the server is off or fails. */
+async function speakEleven(text: string, lang: CallLang): Promise<boolean> {
+  try {
+    const r = await fetch(ELEVEN + '/tts', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, lang, voice: 'male', model: 'v3' }),
+    })
+    if (!r.ok) throw new Error(`ElevenLabs ${r.status}: ${(await r.text()).slice(0, 120)}`)
+    const url = URL.createObjectURL(await r.blob())
+    stopSpeaking()
+    const ok = await playUrl(url)
+    URL.revokeObjectURL(url)
+    return ok
+  } catch (e) {
+    console.warn('[voice] live ElevenLabs unavailable, falling back:', e)
+    return false
+  }
+}
+
 /** One line from the local OmniVoice server. false if the server is off or fails (the caller falls back). */
 async function speakOmni(text: string, lang: CallLang): Promise<boolean> {
   try {
@@ -133,6 +154,7 @@ export async function speak(text: string, lang: CallLang): Promise<boolean> {
     await manifestReady
     const files = clipsFor(text, lang)
     if (files && (await speakClips(files))) return true
+    if (await speakEleven(text, lang)) return true
   }
   if (engine !== 'browser' && (await speakOmni(text, lang))) return true
   return speakBrowser(text, lang)
@@ -267,8 +289,8 @@ let lastError = ''
 export const lastListenError = () => lastError
 
 // ---------- spoken yes / no (confirm and consent steps) ----------
-const YES = /^(yes|yeah|yep|sure|ok|okay|correct|right|ya|iya|betul|benar|ha+n?|جی|جی ہاں|ہاں|ہاں جی|نعم|ايوه|إيوه|أيوه|اي|ايه|اكيد|أكيد|صح|تمام|ٹھیک|हाँ|हां|जी|जी हाँ|हाँ जी|ठीक है|सही)(?=\s|$|[।,])/i
-const NO = /^(no|nope|nah|tidak|nggak|gak|bukan|nahi|nahin|نہیں|جی نہیں|لا|لأ|لاء|مو|ما ابي|नहीं|नही|जी नहीं|ना)(?=\s|$|[।,])/i
+const YES = /^(yes|yeah|yep|sure|ok|okay|correct|right|ya|iya|betul|benar|ha+n?|جی|جی ہاں|ہاں|ہاں جی|نعم|ايوه|إيوه|أيوه|اي|ايه|اكيد|أكيد|صح|تمام|ٹھیک|हाँ|हां|जी|जी हाँ|हाँ जी|ठीक है|सही|হ্যাঁ|হ্যা|হাঁ|জি|জি হ্যাঁ|ঠিক আছে|আচ্ছা|অবশ্যই)(?=\s|$|[।,])/i
+const NO = /^(no|nope|nah|tidak|nggak|gak|bukan|nahi|nahin|نہیں|جی نہیں|لا|لأ|لاء|مو|ما ابي|नहीं|नही|जी नहीं|ना|না|জি না|নাহ)(?=\s|$|[।,])/i
 // ---------- "I want a person" (replaces "press 0") ----------
 const AGENT = new RegExp([
   '\\b(agent|human|a person|real person|representative|customer service)\\b',
@@ -276,11 +298,12 @@ const AGENT = new RegExp([
   'نمائندہ|نمائندے|ایجنٹ|انسان سے|کسی بندے',
   '\\b(petugas|manusia|bicara dengan orang)\\b',
   'एजेंट|इंसान|व्यक्ति|प्रतिनिधि|किसी से बात',
+  'এজেন্ট|প্রতিনিধি|মানুষের সাথে|কারো সাথে কথা',
 ].join('|'), 'i')
 /** The caller asks, in their own words, to speak to a person */
 export const wantsAgent = (text: string) => AGENT.test(text)
 
-/** 'yes' | 'no' | null from a short spoken answer, in any of the four call languages */
+/** 'yes' | 'no' | null from a short spoken answer, in any of the call languages */
 export function yesNo(text: string): 'yes' | 'no' | null {
   const t = text.trim().replace(/[.!؟?,،।]+$/g, '')
   if (NO.test(t)) return 'no'
@@ -293,6 +316,7 @@ export function yesNo(text: string): 'yes' | 'no' | null {
 // Hisham can move it into the call UI later.
 const DIALECTS: [ArabicDialect, string][] = [['ars', 'نجدي'], ['acw', 'حجازي'], ['afb', 'خليجي'], ['arb', 'فصحى'], ['arz', 'مصري'], ['apc', 'شامي']]
 function mountPicker() {
+  document.getElementById('hayyak-voice-picker')?.remove() // hot reload in dev would add a second box
   const box = document.createElement('div')
   box.id = 'hayyak-voice-picker'
   box.dir = 'ltr'
@@ -312,10 +336,12 @@ function mountPicker() {
     sel('dialect').style.display = engine === 'browser' ? 'none' : ''
     if (engine === 'browser') { state.textContent = ''; return }
     let omni = false
+    let live = false
     try { omni = (await fetch(OMNI + '/health')).ok } catch { /* off */ }
-    const rest = omni ? 'OmniVoice' : 'browser voice'
+    if (engine === 'v3') { try { live = (await fetch(ELEVEN + '/health')).ok } catch { /* off */ } }
+    const rest = live ? 'live ElevenLabs' : omni ? 'OmniVoice' : 'browser voice'
     state.textContent = engine === 'v3'
-      ? `recorded: ar ur hi id · other lines: ${rest} · Voice: ElevenLabs`
+      ? `recorded: ar en ur hi id bn · other lines: ${rest}`
       : omni ? '● OmniVoice on' : '● OmniVoice off: browser voice is used'
     state.style.color = engine === 'omnivoice' && !omni ? '#a33' : '#5d6b64'
   }
