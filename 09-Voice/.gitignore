@@ -2,3 +2,4 @@ elevenlabs_key.txt
 *.key
 .venv*/
 cache/
+relay_secret.txt

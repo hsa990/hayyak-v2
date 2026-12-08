@@ -18,7 +18,7 @@ from .host import router as host_router
 from .operator_mock import router as operator_router
 from .value import router as value_router
 from .visitor import router as visitor_router
-from . import voice_tts  # live voice for lines with no recording (Obai)
+from . import live_board, voice_tts  # live voice, and the shared room for a call across devices (Obai)
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
@@ -89,7 +89,7 @@ def _operator_error(_: Request, exc: OperatorError):
 
 store.reset()
 
-for r in (operator_router, host_router, demo_router, value_router, visitor_router, voice_tts):
+for r in (operator_router, host_router, demo_router, value_router, visitor_router, voice_tts, live_board):
     app.include_router(r.router)
 
 
