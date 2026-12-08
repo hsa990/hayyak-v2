@@ -62,7 +62,9 @@ Detail:
 
 Detail:
 - Reference point (global, all industries, Gartner 2019): about $8.01 per live-agent contact vs about $0.10 per self-service contact, but only 9% fully resolve through self-service. Our job is to raise the share that is really resolved, and verify it.
-- **Do not** give a per-call price or a savings figure: we have not measured our own cost yet.
+- **Do not** give a per-call price or a measured savings figure: we have not measured our own cost yet.
+- If they push on return: open `#/impact`. It is a payback **projection**, not a measurement. Every input (call volume, eligible share, resolution rate, fee, our cost, setup) is a labelled assumption the operator edits, and only verified resolutions count as savings. The only sourced number in it is Gartner 2019's $8.01 per live-agent contact (global, cross-industry).
+> إن سُئلتم عن العائد: "هذا نموذج استرداد، لا قياس. كل رقم فيه افتراض معلن يعدّله المشغّل بأرقامه، والمصدر الوحيد Gartner 2019. والتوفير يُحسب من الحل المتحقَّق منه فقط."
 
 **Q: What does it cost you to run?**
 > لم نقِس تكلفة التشغيل في الإنتاج بعد، ولن نخمّن رقمًا. مكوّناتها معروفة (الاتصال، الكلام، النموذج، التكامل)، ونقيسها في التجربة الأولية قبل تحديد السعر.
