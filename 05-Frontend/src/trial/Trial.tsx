@@ -131,7 +131,7 @@ function Summary() {
           </dl>
           <div className="tp-links">
             {t.ticketId && <a className="tp-link tp-link--primary" href="#/tickets">{ui === 'ar' ? 'افتح التذكرة' : 'Open the ticket'}</a>}
-            <a className={`tp-link${t.ticketId ? '' : ' tp-link--primary'}`} href="#/results">{ui === 'ar' ? 'شاهدها في العمليات' : 'See it in Operations'}</a>
+            <a className={`tp-link${t.ticketId ? '' : ' tp-link--primary'}`} href="#/operations">{ui === 'ar' ? 'شاهدها في العمليات' : 'See it in Operations'}</a>
             <button type="button" className="tp-link" onClick={() => again(t.id)}>{ui === 'ar' ? 'جرّب سيناريو آخر' : 'Try another scenario'}</button>
           </div>
         </section>
