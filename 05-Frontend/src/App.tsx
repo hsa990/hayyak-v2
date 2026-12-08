@@ -19,6 +19,9 @@ import IvrHome from './ivr/Home'
 import IvrTickets from './ivr/Tickets'
 import IvrIntegrate from './ivr/Integrate'
 import IvrImpact from './ivr/Impact'
+import Watch, { QrPage } from './ivr/Watch'
+import Trial from './trial/Trial'
+import Tour from './trial/Tour'
 import './App.css'
 
 // The map engine (~1 MB) loads only when someone opens #/geo
@@ -32,6 +35,8 @@ const GeoIntel = lazy(() => import('./geo/GeoIntel'))
 //   #/call        v2: IVR call simulation (voice not built, simulated data)
 //   #/agent       v2: agent desk, the hand-off HAYYAK passes on a transfer
 //   #/results     v2: verified resolutions vs. transfers and tickets (server counts)
+//   #/trial       guided trial (A/B/C) over #/call and #/agent; #/trial/done is its summary
+//   #/watch       demo video (src/config/media.ts) · #/qr the two QR cards · #/operations = #/results
 //   #/geo         HAYYAK Geo Intelligence: the campaign operations map (lazy)
 //   #/ops/...     provider workspace; #/guardian, #/host, #/provider open it in that role
 //   #/demo/...    the judges' split screen and its tabs (kept as it was)
@@ -51,9 +56,12 @@ type Route =
   | { app: 'call' }
   | { app: 'agent' }
   | { app: 'results' }
+  | { app: 'trial'; done: boolean }
+  | { app: 'watch' }
+  | { app: 'qr' }
 
 // The v2 IVR product pages have their own navigation: the v1 "Switch experience" overlay stays off them
-const IVR_APPS: Route['app'][] = ['board', 'call', 'agent', 'results', 'home', 'tickets', 'integrate', 'impact']
+const IVR_APPS: Route['app'][] = ['board', 'call', 'agent', 'results', 'home', 'tickets', 'integrate', 'impact', 'trial', 'watch', 'qr']
 const SITE_PAGES: SitePage[] = ['home', 'prepare', 'here', 'help', 'circle']
 const DEMO_TABS: DemoTab[] = ['split', 'host', 'visitor', 'presenter']
 // Old bookmarks from before the split (#split, #host, #visitor, #demo) still open the demo screens
@@ -75,7 +83,10 @@ function readRoute(): Route {
   if (head === 'board') return { app: 'board' }
   if (head === 'call') return { app: 'call' }
   if (head === 'agent') return { app: 'agent' }
-  if (head === 'results') return { app: 'results' }
+  if (head === 'results' || head === 'operations') return { app: 'results' }
+  if (head === 'trial') return { app: 'trial', done: sub === 'done' }
+  if (head === 'watch') return { app: 'watch' }
+  if (head === 'qr') return { app: 'qr' }
   if (head === 'ops') return { app: 'ops', section: (sub || 'overview') as OpsSection }
   if (head === 'demo') return { app: 'demo', tab: DEMO_TABS.includes(sub as DemoTab) ? (sub as DemoTab) : 'split' }
   return { app: 'site', page: SITE_PAGES.includes(head as SitePage) ? (head as SitePage) : 'home' }
@@ -168,6 +179,9 @@ export default function App() {
       {route.app === 'call' && <CallSim />}
       {route.app === 'agent' && <AgentDesk />}
       {route.app === 'results' && <Results />}
+      {route.app === 'trial' && <Trial done={route.done} />}
+      {route.app === 'watch' && <Watch />}
+      {route.app === 'qr' && <QrPage />}
       {route.app === 'geo' && (
         <Suspense fallback={<div className="geo-loading" role="status">جارٍ تحميل الخريطة…</div>}>
           <GeoIntel />
@@ -175,6 +189,7 @@ export default function App() {
       )}
       </ErrorBoundary>
       {!IVR_APPS.includes(route.app) && <Chrome />}
+      <Tour route={route.app} />
     </>
   )
 }
