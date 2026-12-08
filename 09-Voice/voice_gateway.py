@@ -5,6 +5,7 @@ Run:  python 09-Voice/voice_gateway.py     (standard library only; start_live_vo
 Listens on http://127.0.0.1:5190 and forwards:
     /eleven/...  -> live ElevenLabs server  http://127.0.0.1:5186
     /omni/...    -> OmniVoice server        http://127.0.0.1:5182
+    /ollama/...  -> local model (Ollama)    http://127.0.0.1:11434   (the team backend reaches it through the relay)
 GET /health -> {"ok": true, "eleven": true|false, "omni": true|false}
 
 The page sends the voice link it was given (Voice box, or ?voice=<link> in the address) and voice.ts adds
@@ -16,7 +17,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.stdout.reconfigure(encoding="utf-8")
 PORT = 5190
-ROUTES = {"/eleven": "http://127.0.0.1:5186", "/omni": "http://127.0.0.1:5182"}
+ROUTES = {"/eleven": "http://127.0.0.1:5186", "/omni": "http://127.0.0.1:5182",
+          "/ollama": "http://127.0.0.1:11434"}  # the local model, for the team backend's agent (relay)
 PASS_HEADERS = ("Content-Type", "X-Cached", "X-Used")
 
 
