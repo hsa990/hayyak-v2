@@ -2,6 +2,7 @@
 // Always the real server: tickets are never kept only in the browser. If the server is down, the call says so.
 import { API_URL } from '../shared/api'
 import type { CallLang } from './callScript'
+import { sessionId, warmSession } from './session'
 
 export type TicketStatus = 'open' | 'assigned' | 'in_progress' | 'awaiting_customer' | 'awaiting_technical' | 'resolved' | 'closed' | 'reopened'
 export type Priority = 'high' | 'medium' | 'normal' | 'low'
@@ -77,13 +78,13 @@ export const NEXT_STATUS: Record<TicketStatus, TicketStatus[]> = {
   reopened: ['assigned', 'in_progress', 'awaiting_technical', 'resolved'],
 }
 
-function sid(): string | null { try { return localStorage.getItem('hayyak.demoSession') } catch { return null } }
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const ctl = new AbortController()
   const timer = setTimeout(() => ctl.abort(), 10000)
   try {
-    const s = sid()
+    if (!sessionId()) await warmSession()
+    const s = sessionId()
     const r = await fetch(`${API_URL}${path}`, {
       method, signal: ctl.signal,
       headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(s ? { 'X-Hayyak-Session': s } : {}) },
