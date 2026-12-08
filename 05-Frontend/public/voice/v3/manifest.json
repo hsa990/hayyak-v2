@@ -1,0 +1,615 @@
+{
+ "ar": {
+  "greet_outage": {
+   "text": "أهلًا بك. نرى عطلًا في الشبكة قريبًا منك. هل تتصل بسببه؟ قلها في جملة واحدة.",
+   "sha": "a5d317ab7b",
+   "file": "ar/greet_outage.mp3"
+  },
+  "greet_balance": {
+   "text": "أهلًا بك. رصيدك انتهى. هل تتصل بسبب ذلك؟ قلها في جملة واحدة.",
+   "sha": "c3e423bc34",
+   "file": "ar/greet_balance.mp3"
+  },
+  "greet_sim": {
+   "text": "أهلًا بك. شريحتك لم تُفعَّل بعد. هل تتصل بسبب ذلك؟ قلها في جملة واحدة.",
+   "sha": "4f2c16b727",
+   "file": "ar/greet_sim.mp3"
+  },
+  "greet_open": {
+   "text": "أهلًا بك. أخبرني في جملة قصيرة واحدة عن سبب اتصالك.",
+   "sha": "3e9e3957ba",
+   "file": "ar/greet_open.mp3"
+  },
+  "confirm_internet": {
+   "text": "قلت إن الإنترنت لا يعمل، صحيح؟ اضغط 1 للتأكيد.",
+   "sha": "c2d3b4f040",
+   "file": "ar/confirm_internet.mp3"
+  },
+  "confirm_balance": {
+   "text": "قلت إن رصيدك انتهى، صحيح؟ اضغط 1 للتأكيد.",
+   "sha": "addb768af9",
+   "file": "ar/confirm_balance.mp3"
+  },
+  "confirm_sim": {
+   "text": "قلت إن الشريحة لا تعمل، صحيح؟ اضغط 1 للتأكيد.",
+   "sha": "3add5a0b68",
+   "file": "ar/confirm_sim.mp3"
+  },
+  "internet_settings": {
+   "text": "خطك والشبكة قربك يعملان. أرسلت لك إعدادات الإنترنت برسالة نصية؛ ثبّتها ثم أعد تشغيل جوالك.",
+   "sha": "e69f5d7e87",
+   "file": "ar/internet_settings.mp3"
+  },
+  "sim_answer": {
+   "text": "شريحتك بانتظار إكمال التسجيل لدى المشغّل، لذلك لا تتصل بالشبكة بعد. هل أرسل لك الخطوات وأقرب فرع برسالة نصية؟ اضغط 1 للموافقة.",
+   "sha": "7a7af9b800",
+   "file": "ar/sim_answer.mp3"
+  },
+  "sim_done": {
+   "text": "تم الإرسال. تحقق من رسائلك. سيعمل خطك بعد إكمال التسجيل.",
+   "sha": "fd356c9ef5",
+   "file": "ar/sim_done.mp3"
+  },
+  "sim_ok": {
+   "text": "شريحتك مفعّلة ومتصلة بالشبكة. إن بقيت المشكلة، اضغط 0 للتحدث مع موظف.",
+   "sha": "99d457532d",
+   "file": "ar/sim_ok.mp3"
+  },
+  "rereg_offer": {
+   "text": "رصيدك وخطك سليمان، ولا يوجد عطل قربك، لكن جوالك بلا اتصال بيانات. يمكنني إعادة تسجيل خطك في الشبكة الآن، مجانًا وخلال ثوانٍ. اضغط 1 للموافقة أو 2 للرفض.",
+   "sha": "140f9b23a8",
+   "file": "ar/rereg_offer.mp3"
+  },
+  "rereg_check": {
+   "text": "تم. أتحقق الآن هل عاد اتصال البيانات.",
+   "sha": "e7ea5bec80",
+   "file": "ar/rereg_check.mp3"
+  },
+  "rereg_fixed": {
+   "text": "عاد اتصال البيانات يعمل. إن بقيت مشكلة، أعد تشغيل جوالك.",
+   "sha": "b3e7cfce72",
+   "file": "ar/rereg_fixed.mp3"
+  },
+  "rereg_failed": {
+   "text": "تحققت مرة أخرى، واتصال البيانات ما زال مقطوعًا، لذا يحتاج الأمر إلى فحص فني.",
+   "sha": "77e99cd226",
+   "file": "ar/rereg_failed.mp3"
+  },
+  "rereg_declined": {
+   "text": "حسنًا، لن أغيّر شيئًا على خطك.",
+   "sha": "394b76db54",
+   "file": "ar/rereg_declined.mp3"
+  },
+  "yesno_again": {
+   "text": "عذرًا، هل قصدت نعم أم لا؟",
+   "sha": "1930b5a3cf",
+   "file": "ar/yesno_again.mp3"
+  },
+  "reprompt": {
+   "text": "عذرًا، لم أفهم. من فضلك قلها مرة أخرى في جملة قصيرة واحدة.",
+   "sha": "ae7ebb05fb",
+   "file": "ar/reprompt.mp3"
+  },
+  "agent_try": {
+   "text": "سأحوّلك لموظف إن أردت، لكن غالبًا أستطيع حل المشكلة بنفسي في أقل من دقيقة. هل أجرّب أولًا؟",
+   "sha": "91e0757b6f",
+   "file": "ar/agent_try.mp3"
+  },
+  "repeat_seen": {
+   "text": "أهلًا بعودتك. اتصلت قبل قليل بخصوص الإنترنت، وأعدت تسجيل خطك في الشبكة. هل تتصل بخصوص المشكلة نفسها؟",
+   "sha": "5f3e333e4e",
+   "file": "ar/repeat_seen.mp3"
+  },
+  "repeat_handoff": {
+   "text": "رجعت المشكلة بعد الإصلاح، لذلك سأحوّلك الآن إلى مختص مع كل ما قمت به. لن تحتاج لإعادة الشرح.",
+   "sha": "692a33830d",
+   "file": "ar/repeat_handoff.mp3"
+  },
+  "handoff": {
+   "text": "سأحوّلك الآن إلى موظف. لديه تفاصيلك، فلن تحتاج إلى إعادة ما قلته.",
+   "sha": "de80ba1e71",
+   "file": "ar/handoff.mp3"
+  },
+  "declined": {
+   "text": "حسنًا، لم يُخصم شيء. اضغط 0 إن أردت التحدث مع موظف.",
+   "sha": "b69952ac41",
+   "file": "ar/declined.mp3"
+  },
+  "bye": {
+   "text": "شكرًا لاتصالك. مع السلامة.",
+   "sha": "497faa60f1",
+   "file": "ar/bye.mp3"
+  },
+  "lang_switched": {
+   "text": "تم تغيير اللغة، وسنتذكر اختيارك في المرة القادمة.",
+   "sha": "e290f234b5",
+   "file": "ar/lang_switched.mp3"
+  },
+  "outage_answer__f43f8d": {
+   "text": "يوجد عطل في الشبكة قرب موقعك. يتوقع المشغّل إصلاحه بحلول السادسة مساءً. إعداداتك سليمة ولا يلزمك دفع أي شيء. سنرسل لك رسالة عند عودة الخدمة.",
+   "sha": "c25ad3643c",
+   "file": "ar/outage_answer__f43f8d.mp3"
+  },
+  "balance_offer__dd9d15": {
+   "text": "رصيدك 0 ريال. يمكنني إضافة شحن بقيمة 20 ريال الآن. اضغط 1 للموافقة أو 2 للرفض.",
+   "sha": "d21022a0d0",
+   "file": "ar/balance_offer__dd9d15.mp3"
+  },
+  "balance_done__ab5e9e": {
+   "text": "تم. أُضيف 20 ريال، ورصيدك الآن 20 ريال.",
+   "sha": "7d23746599",
+   "file": "ar/balance_done__ab5e9e.mp3"
+  },
+  "greet_tail": {
+   "text": "اضغط 9 للغة أخرى، أو 0 للتحدث مع موظف.",
+   "sha": "ea3a915c69",
+   "file": "ar/greet_tail.mp3"
+  },
+  "keypad": {
+   "text": "لنستخدم لوحة الأرقام. اضغط 1 للرصيد، 2 للإنترنت، 3 للشريحة، أو 0 للتحدث مع موظف.",
+   "sha": "fcb4872c25",
+   "file": "ar/keypad.mp3"
+  }
+ },
+ "_about": {
+  "model": "eleven_v3",
+  "voice": "George (ElevenLabs standard voice)",
+  "note": "Recorded by 09-Voice/record_v3_prompts.py on a paid ElevenLabs plan."
+ },
+ "ur": {
+  "greet_outage": {
+   "text": "السلام علیکم۔ آپ کے قریب نیٹ ورک میں خرابی ہے۔ کیا آپ اسی لیے کال کر رہے ہیں؟ ایک جملے میں بتائیں۔",
+   "sha": "447292f3ff",
+   "file": "ur/greet_outage.mp3"
+  },
+  "greet_balance": {
+   "text": "السلام علیکم۔ آپ کا بیلنس ختم ہو گیا ہے۔ کیا آپ اسی لیے کال کر رہے ہیں؟ ایک جملے میں بتائیں۔",
+   "sha": "2d49e70ae9",
+   "file": "ur/greet_balance.mp3"
+  },
+  "greet_sim": {
+   "text": "السلام علیکم۔ آپ کی سم ابھی فعال نہیں ہوئی۔ کیا آپ اسی لیے کال کر رہے ہیں؟ ایک جملے میں بتائیں۔",
+   "sha": "2ed5497531",
+   "file": "ur/greet_sim.mp3"
+  },
+  "greet_open": {
+   "text": "السلام علیکم، خوش آمدید۔ ایک مختصر جملے میں بتائیں کہ آپ کیوں کال کر رہے ہیں۔",
+   "sha": "97297fb17f",
+   "file": "ur/greet_open.mp3"
+  },
+  "confirm_internet": {
+   "text": "آپ نے کہا کہ انٹرنیٹ نہیں چل رہا، ٹھیک ہے؟ ہاں کے لیے 1 دبائیں۔",
+   "sha": "f6c5e28d00",
+   "file": "ur/confirm_internet.mp3"
+  },
+  "confirm_balance": {
+   "text": "آپ نے کہا کہ آپ کا بیلنس ختم ہو گیا ہے، ٹھیک ہے؟ ہاں کے لیے 1 دبائیں۔",
+   "sha": "f6883e222d",
+   "file": "ur/confirm_balance.mp3"
+  },
+  "confirm_sim": {
+   "text": "آپ نے کہا کہ آپ کی سم کام نہیں کر رہی، ٹھیک ہے؟ ہاں کے لیے 1 دبائیں۔",
+   "sha": "e6517fa259",
+   "file": "ur/confirm_sim.mp3"
+  },
+  "internet_settings": {
+   "text": "آپ کی لائن اور قریبی نیٹ ورک ٹھیک ہیں۔ میں نے انٹرنیٹ سیٹنگز SMS پر بھیج دی ہیں۔ انہیں انسٹال کر کے فون دوبارہ چلائیں۔",
+   "sha": "1b1dad7a28",
+   "file": "ur/internet_settings.mp3"
+  },
+  "sim_answer": {
+   "text": "آپ کی سم آپریٹر کے پاس رجسٹریشن مکمل ہونے کا انتظار کر رہی ہے، اس لیے ابھی کنیکٹ نہیں ہو رہی۔ کیا میں طریقہ اور قریبی دفتر SMS پر بھیج دوں؟ ہاں کے لیے 1 دبائیں۔",
+   "sha": "7f69f40334",
+   "file": "ur/sim_answer.mp3"
+  },
+  "sim_done": {
+   "text": "بھیج دیا گیا۔ اپنے میسج دیکھیں۔ رجسٹریشن مکمل ہوتے ہی آپ کی لائن چل پڑے گی۔",
+   "sha": "cf5942fa98",
+   "file": "ur/sim_done.mp3"
+  },
+  "sim_ok": {
+   "text": "آپ کی سم فعال ہے اور نیٹ ورک سے جڑی ہے۔ اگر مسئلہ باقی ہے تو نمائندے کے لیے 0 دبائیں۔",
+   "sha": "0cf48b6448",
+   "file": "ur/sim_ok.mp3"
+  },
+  "rereg_offer": {
+   "text": "آپ کا بیلنس اور لائن ٹھیک ہیں اور آپ کے قریب کوئی خرابی نہیں، لیکن آپ کے فون کا ڈیٹا کنکشن بند ہے۔ میں ابھی آپ کی لائن نیٹ ورک پر دوبارہ رجسٹر کر سکتا ہوں۔ یہ مفت ہے اور چند سیکنڈ لگتے ہیں۔ ہاں کے لیے 1 دبائیں، نہیں کے لیے 2۔",
+   "sha": "fca4a5dc3a",
+   "file": "ur/rereg_offer.mp3"
+  },
+  "rereg_check": {
+   "text": "ہو گیا۔ اب میں دیکھ رہا ہوں کہ آپ کا ڈیٹا کنکشن بحال ہوا یا نہیں۔",
+   "sha": "0099a90f33",
+   "file": "ur/rereg_check.mp3"
+  },
+  "rereg_fixed": {
+   "text": "آپ کا ڈیٹا کنکشن دوبارہ چل رہا ہے۔ اگر پھر بھی مسئلہ ہو تو فون دوبارہ چلائیں۔",
+   "sha": "c7813d221e",
+   "file": "ur/rereg_fixed.mp3"
+  },
+  "rereg_failed": {
+   "text": "میں نے دوبارہ چیک کیا، ڈیٹا کنکشن اب بھی بند ہے، اس لیے اس کی تکنیکی جانچ ضروری ہے۔",
+   "sha": "26bc74ec13",
+   "file": "ur/rereg_failed.mp3"
+  },
+  "rereg_declined": {
+   "text": "ٹھیک ہے، میں آپ کی لائن میں کچھ تبدیل نہیں کروں گا۔",
+   "sha": "1650c0f948",
+   "file": "ur/rereg_declined.mp3"
+  },
+  "yesno_again": {
+   "text": "معاف کیجیے، کیا آپ نے ہاں کہا یا نہیں؟",
+   "sha": "7c548c54c4",
+   "file": "ur/yesno_again.mp3"
+  },
+  "reprompt": {
+   "text": "معاف کیجیے، میں سمجھ نہیں سکا۔ براہ کرم ایک مختصر جملے میں دوبارہ بتائیں۔",
+   "sha": "416272f0a0",
+   "file": "ur/reprompt.mp3"
+  },
+  "agent_try": {
+   "text": "اگر آپ چاہیں تو میں آپ کو نمائندے سے ملا دوں گا۔ لیکن غالباً میں یہ مسئلہ خود ایک منٹ سے کم میں حل کر سکتا ہوں۔ کیا پہلے میں کوشش کروں؟",
+   "sha": "153096ae8f",
+   "file": "ur/agent_try.mp3"
+  },
+  "repeat_seen": {
+   "text": "دوبارہ خوش آمدید۔ آپ نے کچھ دیر پہلے انٹرنیٹ کے بارے میں کال کی تھی اور میں نے آپ کی لائن دوبارہ رجسٹر کی تھی۔ کیا آپ اسی مسئلے کے بارے میں کال کر رہے ہیں؟",
+   "sha": "b15f0d3221",
+   "file": "ur/repeat_seen.mp3"
+  },
+  "repeat_handoff": {
+   "text": "میرے حل کے بعد مسئلہ دوبارہ آ گیا ہے، اس لیے میں آپ کو ابھی ایک ماہر سے ملا رہا ہوں، اور جو کچھ میں نے کیا وہ سب ساتھ بھیج رہا ہوں۔ آپ کو دوبارہ بتانا نہیں پڑے گا۔",
+   "sha": "3be5a32828",
+   "file": "ur/repeat_handoff.mp3"
+  },
+  "handoff": {
+   "text": "میں آپ کو ابھی نمائندے سے ملا رہا ہوں۔ ان کے پاس آپ کی تفصیلات موجود ہیں، آپ کو دوبارہ بتانا نہیں پڑے گا۔",
+   "sha": "e72f4c3917",
+   "file": "ur/handoff.mp3"
+  },
+  "declined": {
+   "text": "ٹھیک ہے، کوئی رقم نہیں کٹی۔ نمائندے سے بات کے لیے 0 دبائیں۔",
+   "sha": "c67d5897aa",
+   "file": "ur/declined.mp3"
+  },
+  "bye": {
+   "text": "کال کرنے کا شکریہ۔ خدا حافظ۔",
+   "sha": "4c520c835f",
+   "file": "ur/bye.mp3"
+  },
+  "lang_switched": {
+   "text": "زبان بدل دی گئی۔ اگلی بار کال کرنے پر ہم یہی یاد رکھیں گے۔",
+   "sha": "1ddd67f76b",
+   "file": "ur/lang_switched.mp3"
+  },
+  "outage_answer__eee584": {
+   "text": "آپ کے قریب نیٹ ورک میں خرابی ہے۔ آپریٹر کے مطابق یہ شام 6 بجے تک ٹھیک ہو جائے گی۔ آپ کی سیٹنگز درست ہیں اور کچھ ادا نہیں کرنا۔ سروس بحال ہونے پر ہم آپ کو میسج کریں گے۔",
+   "sha": "7f5eb16284",
+   "file": "ur/outage_answer__eee584.mp3"
+  },
+  "balance_offer__dd9d15": {
+   "text": "آپ کا بیلنس 0 ریال ہے۔ میں ابھی 20 ریال کا ٹاپ اپ کر سکتا ہوں۔ ہاں کے لیے 1 دبائیں، نہیں کے لیے 2۔",
+   "sha": "3c34d3c9a7",
+   "file": "ur/balance_offer__dd9d15.mp3"
+  },
+  "balance_done__ab5e9e": {
+   "text": "ہو گیا۔ 20 ریال شامل کر دیے گئے۔ اب آپ کا بیلنس 20 ریال ہے۔",
+   "sha": "576bd730f2",
+   "file": "ur/balance_done__ab5e9e.mp3"
+  },
+  "greet_tail": {
+   "text": "دوسری زبان کے لیے 9 دبائیں، یا نمائندے سے بات کے لیے 0۔",
+   "sha": "6234cf850a",
+   "file": "ur/greet_tail.mp3"
+  },
+  "keypad": {
+   "text": "چلیں کی پیڈ استعمال کرتے ہیں۔ بیلنس کے لیے 1، انٹرنیٹ کے لیے 2، سم کے لیے 3، یا نمائندے کے لیے 0 دبائیں۔",
+   "sha": "bd5edc6887",
+   "file": "ur/keypad.mp3"
+  }
+ },
+ "id": {
+  "greet_outage": {
+   "text": "Halo, selamat datang. Ada gangguan jaringan di dekat Anda. Apakah Anda menelepon karena itu? Sampaikan dalam satu kalimat.",
+   "sha": "88619ca460",
+   "file": "id/greet_outage.mp3"
+  },
+  "greet_balance": {
+   "text": "Halo, selamat datang. Pulsa Anda sudah habis. Apakah Anda menelepon karena itu? Sampaikan dalam satu kalimat.",
+   "sha": "e634d052dc",
+   "file": "id/greet_balance.mp3"
+  },
+  "greet_sim": {
+   "text": "Halo, selamat datang. Kartu SIM Anda belum aktif. Apakah Anda menelepon karena itu? Sampaikan dalam satu kalimat.",
+   "sha": "29a8ec86c1",
+   "file": "id/greet_sim.mp3"
+  },
+  "greet_open": {
+   "text": "Halo, selamat datang. Sampaikan dalam satu kalimat singkat alasan Anda menelepon.",
+   "sha": "47a257116f",
+   "file": "id/greet_open.mp3"
+  },
+  "confirm_internet": {
+   "text": "Anda bilang internetnya tidak berfungsi, benar? Tekan 1 untuk ya.",
+   "sha": "e4fe318b94",
+   "file": "id/confirm_internet.mp3"
+  },
+  "confirm_balance": {
+   "text": "Anda bilang pulsa Anda habis, benar? Tekan 1 untuk ya.",
+   "sha": "d4e1cf8082",
+   "file": "id/confirm_balance.mp3"
+  },
+  "confirm_sim": {
+   "text": "Anda bilang kartu SIM Anda tidak bisa dipakai, benar? Tekan 1 untuk ya.",
+   "sha": "744a9696d4",
+   "file": "id/confirm_sim.mp3"
+  },
+  "internet_settings": {
+   "text": "Nomor Anda dan jaringan di sekitar Anda normal. Pengaturan internet sudah saya kirim lewat SMS. Pasang lalu nyalakan ulang ponsel Anda.",
+   "sha": "5b99f98792",
+   "file": "id/internet_settings.mp3"
+  },
+  "sim_answer": {
+   "text": "Kartu SIM Anda menunggu pendaftaran selesai di operator, jadi belum bisa terhubung. Mau saya kirimkan langkah-langkahnya dan gerai terdekat lewat SMS? Tekan 1 untuk ya.",
+   "sha": "f9766fb898",
+   "file": "id/sim_answer.mp3"
+  },
+  "sim_done": {
+   "text": "Sudah terkirim. Silakan cek pesan Anda. Nomor Anda akan aktif setelah pendaftaran selesai.",
+   "sha": "30fdbacf4d",
+   "file": "id/sim_done.mp3"
+  },
+  "sim_ok": {
+   "text": "Kartu SIM Anda aktif dan terhubung. Jika masih ada masalah, tekan 0 untuk petugas.",
+   "sha": "7baf47f6c0",
+   "file": "id/sim_ok.mp3"
+  },
+  "rereg_offer": {
+   "text": "Pulsa dan nomor Anda normal, dan tidak ada gangguan di dekat Anda, tetapi ponsel Anda tidak punya koneksi data. Saya bisa mendaftarkan ulang nomor Anda ke jaringan sekarang. Gratis dan hanya beberapa detik. Tekan 1 untuk ya, atau 2 untuk tidak.",
+   "sha": "d924811d55",
+   "file": "id/rereg_offer.mp3"
+  },
+  "rereg_check": {
+   "text": "Selesai. Sekarang saya periksa apakah koneksi data Anda sudah kembali.",
+   "sha": "4e0716fac0",
+   "file": "id/rereg_check.mp3"
+  },
+  "rereg_fixed": {
+   "text": "Koneksi data Anda sudah berfungsi lagi. Jika masih bermasalah, nyalakan ulang ponsel Anda.",
+   "sha": "e1c1d0332b",
+   "file": "id/rereg_fixed.mp3"
+  },
+  "rereg_failed": {
+   "text": "Saya sudah periksa lagi dan koneksi data masih terputus, jadi ini perlu pemeriksaan teknis.",
+   "sha": "13618d74b9",
+   "file": "id/rereg_failed.mp3"
+  },
+  "rereg_declined": {
+   "text": "Baik, saya tidak akan mengubah apa pun pada nomor Anda.",
+   "sha": "e71e817656",
+   "file": "id/rereg_declined.mp3"
+  },
+  "yesno_again": {
+   "text": "Maaf, maksud Anda ya atau tidak?",
+   "sha": "9041be7b0c",
+   "file": "id/yesno_again.mp3"
+  },
+  "reprompt": {
+   "text": "Maaf, saya kurang menangkap. Silakan ulangi dalam satu kalimat singkat.",
+   "sha": "dc0b2c6e82",
+   "file": "id/reprompt.mp3"
+  },
+  "agent_try": {
+   "text": "Saya bisa menyambungkan Anda ke petugas jika Anda mau. Tapi kemungkinan besar saya bisa memperbaikinya sendiri dalam kurang dari satu menit. Boleh saya coba dulu?",
+   "sha": "7eac7bef5e",
+   "file": "id/agent_try.mp3"
+  },
+  "repeat_seen": {
+   "text": "Selamat datang kembali. Tadi Anda menelepon soal internet, dan saya sudah mendaftarkan ulang nomor Anda. Apakah Anda menelepon soal masalah yang sama?",
+   "sha": "06e0186552",
+   "file": "id/repeat_seen.mp3"
+  },
+  "repeat_handoff": {
+   "text": "Masalahnya muncul lagi setelah perbaikan saya, jadi saya sambungkan Anda ke spesialis sekarang, beserta semua yang sudah saya lakukan. Anda tidak perlu menjelaskan lagi.",
+   "sha": "2e98bb43ee",
+   "file": "id/repeat_handoff.mp3"
+  },
+  "handoff": {
+   "text": "Saya sambungkan Anda ke petugas sekarang. Petugas sudah menerima detail Anda, jadi Anda tidak perlu mengulang.",
+   "sha": "5de71b2978",
+   "file": "id/handoff.mp3"
+  },
+  "declined": {
+   "text": "Baik, tidak ada biaya yang dipotong. Tekan 0 jika ingin berbicara dengan petugas.",
+   "sha": "47b52abfb7",
+   "file": "id/declined.mp3"
+  },
+  "bye": {
+   "text": "Terima kasih sudah menelepon. Sampai jumpa.",
+   "sha": "2e792d65c9",
+   "file": "id/bye.mp3"
+  },
+  "lang_switched": {
+   "text": "Bahasa sudah diganti. Kami akan mengingatnya untuk panggilan berikutnya.",
+   "sha": "6ba653c6e6",
+   "file": "id/lang_switched.mp3"
+  },
+  "outage_answer__839f0c": {
+   "text": "Ada gangguan jaringan di dekat lokasi Anda. Operator memperkirakan selesai sebelum pukul 18.00. Pengaturan Anda sudah benar dan tidak ada biaya. Kami akan mengirim SMS saat layanan kembali normal.",
+   "sha": "9dcc450d7c",
+   "file": "id/outage_answer__839f0c.mp3"
+  },
+  "balance_offer__dd9d15": {
+   "text": "Pulsa Anda 0 riyal. Saya bisa menambahkan isi ulang 20 riyal sekarang. Tekan 1 untuk ya, atau 2 untuk tidak.",
+   "sha": "c84787913c",
+   "file": "id/balance_offer__dd9d15.mp3"
+  },
+  "balance_done__ab5e9e": {
+   "text": "Selesai. 20 riyal sudah ditambahkan. Pulsa Anda sekarang 20 riyal.",
+   "sha": "fc9df19560",
+   "file": "id/balance_done__ab5e9e.mp3"
+  },
+  "greet_tail": {
+   "text": "Tekan 9 untuk bahasa lain, atau 0 untuk berbicara dengan petugas.",
+   "sha": "4f5ff6a7f8",
+   "file": "id/greet_tail.mp3"
+  },
+  "keypad": {
+   "text": "Mari gunakan tombol. Tekan 1 untuk pulsa, 2 untuk internet, 3 untuk kartu SIM, atau 0 untuk petugas.",
+   "sha": "0fdc11500b",
+   "file": "id/keypad.mp3"
+  }
+ },
+ "en": {
+  "greet_outage": {
+   "text": "Hello. We can see a network outage near you. Is that why you're calling? Say it in one sentence.",
+   "sha": "b9973360ba",
+   "file": "en/greet_outage.mp3"
+  },
+  "greet_balance": {
+   "text": "Hello. Your balance has run out. Is that why you're calling? Say it in one sentence.",
+   "sha": "ed85af2196",
+   "file": "en/greet_balance.mp3"
+  },
+  "greet_sim": {
+   "text": "Hello. Your SIM isn't activated yet. Is that why you're calling? Say it in one sentence.",
+   "sha": "3bb9910fed",
+   "file": "en/greet_sim.mp3"
+  },
+  "greet_open": {
+   "text": "Hello, welcome. Tell me in one short sentence why you're calling.",
+   "sha": "b1ab637024",
+   "file": "en/greet_open.mp3"
+  },
+  "confirm_internet": {
+   "text": "You said the internet isn't working, right? Press 1 for yes.",
+   "sha": "efd88c67fa",
+   "file": "en/confirm_internet.mp3"
+  },
+  "confirm_balance": {
+   "text": "You said your balance has run out, right? Press 1 for yes.",
+   "sha": "7ec26578ed",
+   "file": "en/confirm_balance.mp3"
+  },
+  "confirm_sim": {
+   "text": "You said your SIM isn't working, right? Press 1 for yes.",
+   "sha": "1a6e03a99e",
+   "file": "en/confirm_sim.mp3"
+  },
+  "internet_settings": {
+   "text": "Your line and the network near you are fine. I've sent the internet settings by SMS. Install them and restart your phone.",
+   "sha": "919c4f7ecb",
+   "file": "en/internet_settings.mp3"
+  },
+  "sim_answer": {
+   "text": "Your SIM is waiting for registration to finish with the operator, so it can't connect yet. Shall I text you the steps and the nearest outlet? Press 1 for yes.",
+   "sha": "1552f0a138",
+   "file": "en/sim_answer.mp3"
+  },
+  "sim_done": {
+   "text": "Sent. Please check your messages. Your line will work once the registration is finished.",
+   "sha": "f64fde7ba9",
+   "file": "en/sim_done.mp3"
+  },
+  "sim_ok": {
+   "text": "Your SIM is active and connected. If something is still wrong, press 0 for an agent.",
+   "sha": "1654e72f31",
+   "file": "en/sim_ok.mp3"
+  },
+  "rereg_offer": {
+   "text": "Your balance and line are fine, and there is no outage near you, but your phone has no data connection. I can re-register your line on the network now. It's free and takes a few seconds. Press 1 for yes, or 2 for no.",
+   "sha": "4dd9c6633a",
+   "file": "en/rereg_offer.mp3"
+  },
+  "rereg_check": {
+   "text": "Done. Now I'm checking whether your data connection is back.",
+   "sha": "7897fd1d34",
+   "file": "en/rereg_check.mp3"
+  },
+  "rereg_fixed": {
+   "text": "Your data connection is working again. If you still have trouble, restart your phone.",
+   "sha": "b972e799fc",
+   "file": "en/rereg_fixed.mp3"
+  },
+  "rereg_failed": {
+   "text": "I checked again and the data connection is still down, so this needs a technical investigation.",
+   "sha": "46a78a8d64",
+   "file": "en/rereg_failed.mp3"
+  },
+  "rereg_declined": {
+   "text": "Okay, I won't change anything on your line.",
+   "sha": "2225f77197",
+   "file": "en/rereg_declined.mp3"
+  },
+  "yesno_again": {
+   "text": "Sorry, was that a yes or a no?",
+   "sha": "a50024f89a",
+   "file": "en/yesno_again.mp3"
+  },
+  "reprompt": {
+   "text": "Sorry, I didn't catch that. Please say it again in one short sentence.",
+   "sha": "3a4ce4b37d",
+   "file": "en/reprompt.mp3"
+  },
+  "agent_try": {
+   "text": "I'll put you through to an agent if you want. But I can most likely fix this myself in under a minute. Shall I try first?",
+   "sha": "82b386a240",
+   "file": "en/agent_try.mp3"
+  },
+  "repeat_seen": {
+   "text": "Welcome back. You called earlier about your internet, and I re-registered your line. Are you calling about the same problem?",
+   "sha": "74b42c9bae",
+   "file": "en/repeat_seen.mp3"
+  },
+  "repeat_handoff": {
+   "text": "The problem came back after my fix, so I'm putting you through to a specialist now, with everything I did. You won't need to explain again.",
+   "sha": "ad4102c10d",
+   "file": "en/repeat_handoff.mp3"
+  },
+  "handoff": {
+   "text": "I'm connecting you to an agent now. They already have your details, so you won't need to repeat yourself.",
+   "sha": "89423c52ae",
+   "file": "en/handoff.mp3"
+  },
+  "declined": {
+   "text": "Okay, nothing was charged. Press 0 if you would like an agent.",
+   "sha": "fe0717c543",
+   "file": "en/declined.mp3"
+  },
+  "bye": {
+   "text": "Thank you for calling. Goodbye.",
+   "sha": "2a5babbeed",
+   "file": "en/bye.mp3"
+  },
+  "lang_switched": {
+   "text": "Language changed. We'll remember it next time you call.",
+   "sha": "bfcba019c4",
+   "file": "en/lang_switched.mp3"
+  },
+  "outage_answer__c1b428": {
+   "text": "There is a network fault near you. The operator expects it fixed by 6 PM. Your settings are fine and there's nothing to pay. We'll text you when it's back.",
+   "sha": "3b031a744c",
+   "file": "en/outage_answer__c1b428.mp3"
+  },
+  "balance_offer__dd9d15": {
+   "text": "Your balance is 0 riyals. I can add a 20 riyal top-up now. Press 1 to say yes, or 2 for no.",
+   "sha": "4ec64b604c",
+   "file": "en/balance_offer__dd9d15.mp3"
+  },
+  "balance_done__ab5e9e": {
+   "text": "Done. 20 riyals added. Your balance is now 20 riyals.",
+   "sha": "ed10953c35",
+   "file": "en/balance_done__ab5e9e.mp3"
+  },
+  "greet_tail": {
+   "text": "Press 9 for another language, or 0 for an agent.",
+   "sha": "3fd3ce44f7",
+   "file": "en/greet_tail.mp3"
+  },
+  "keypad": {
+   "text": "Let's use the keypad. Press 1 for balance, 2 for internet, 3 for your SIM, or 0 for an agent.",
+   "sha": "c1b3ee491d",
+   "file": "en/keypad.mp3"
+  }
+ }
+}

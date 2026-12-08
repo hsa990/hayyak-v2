@@ -1,0 +1,4 @@
+elevenlabs_key.txt
+*.key
+.venv*/
+cache/
