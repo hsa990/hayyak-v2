@@ -143,3 +143,8 @@
 .rs-tile small { color: var(--text-2); }
 .rs-tile.is-ok { background: var(--ok-bg); border-color: #b9dcc8; }
 .rs-table td, .rs-table th { padding: 6px 8px; }.rs-hero h2 { color: var(--ivory); margin: 0; }
+
+/* Live captions: what the caller is saying right now, before translation */
+.aw-cap { border: 1.5px dashed #b3261e; background: var(--paper); }
+.aw-cap p { margin: 2px 0; font-size: 16px; }
+.cs-btn-live.is-on { background: #b3261e; color: #fff; }

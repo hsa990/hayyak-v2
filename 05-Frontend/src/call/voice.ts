@@ -4,7 +4,7 @@
 // the subtitle flow and the keypad keep working without it. Nothing here stores audio.
 import type { CallLang } from './callScript'
 
-export const BCP47: Record<CallLang, string> = { ar: 'ar-SA', en: 'en-US', ur: 'ur-PK', id: 'id-ID' }
+export const BCP47: Record<CallLang, string> = { ar: 'ar-SA', en: 'en-US', ur: 'ur-PK', id: 'id-ID', hi: 'hi-IN' }
 
 // ---------- text-to-speech ----------
 let voices: SpeechSynthesisVoice[] = []
@@ -94,16 +94,75 @@ export function listen(lang: CallLang, maxMs = 9000): { done: Promise<Heard | nu
 
 export function stopListening() { try { current?.abort() } catch { /* ignore */ } current = null }
 
+export interface LiveListen { stop: () => void; pause: () => void; resume: () => void; active: () => boolean }
+/**
+ * Continuous listening with live captions (like a phone's live-translate mode):
+ * onInterim gets the words while the person is still speaking, onFinal gets each finished sentence.
+ * The browser ends a session after a silence, so it restarts on its own until stop().
+ * pause()/resume() keep it from hearing our own text-to-speech.
+ */
+export function listenLive(lang: CallLang, h: { onInterim: (text: string) => void; onFinal: (text: string, at: number) => void; onError?: (err: string) => void }): LiveListen {
+  if (!RecCtor) { h.onError?.('unsupported'); return { stop: () => {}, pause: () => {}, resume: () => {}, active: () => false } }
+  let on = true
+  let paused = false
+  let rec: AnyRec | null = null
+  let fails = 0
+  const start = () => {
+    if (!on || paused) return
+    stopListening()
+    rec = new RecCtor()
+    current = rec
+    rec.lang = BCP47[lang]
+    rec.interimResults = true
+    rec.continuous = true
+    rec.maxAlternatives = 1
+    rec.onresult = (e: AnyRec) => {
+      fails = 0
+      let interim = ''
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i]
+        const text = String(r[0]?.transcript ?? '').trim()
+        if (!text) continue
+        if (r.isFinal) h.onFinal(text, performance.now())
+        else interim += (interim ? ' ' : '') + text
+      }
+      h.onInterim(interim)
+    }
+    rec.onerror = (e: AnyRec) => {
+      lastError = String(e?.error ?? 'error')
+      if (lastError === 'not-allowed' || lastError === 'service-not-allowed') { on = false; h.onError?.(lastError) }
+      else if (lastError !== 'no-speech' && lastError !== 'aborted') { fails++; h.onError?.(lastError) }
+    }
+    rec.onend = () => {
+      if (current === rec) current = null
+      h.onInterim('')
+      // restart after the browser's own silence timeout; back off if it keeps failing (e.g. no internet)
+      if (on && !paused) window.setTimeout(start, fails > 2 ? 3000 : 150)
+    }
+    try { rec.start() } catch { window.setTimeout(start, 500) }
+  }
+  start()
+  return {
+    stop: () => { on = false; try { rec?.abort() } catch { /* ignore */ } h.onInterim('') },
+    pause: () => { paused = true; try { rec?.abort() } catch { /* ignore */ } h.onInterim('') },
+    resume: () => { if (paused) { paused = false; start() } },
+    active: () => on,
+  }
+}
+
+/** Whether this browser has a voice for the language (Edge ships natural hi-IN, ur-PK and id-ID voices) */
+export const hasVoice = (lang: CallLang) => !!pickVoice(lang)
+
 let lastError = ''
 /** The last recognition error ('not-allowed', 'network', 'no-speech', …), for an honest note on screen */
 export const lastListenError = () => lastError
 
 // ---------- spoken yes / no (confirm and consent steps) ----------
-const YES = /^(yes|yeah|yep|sure|ok|okay|correct|right|ya|iya|betul|benar|ha+n?|جی|جی ہاں|ہاں|ہاں جی|نعم|ايوه|إيوه|أيوه|اي|ايه|اكيد|أكيد|صح|تمام|ٹھیک)(?=\s|$)/i
-const NO = /^(no|nope|nah|tidak|nggak|gak|bukan|nahi|nahin|نہیں|جی نہیں|لا|لأ|لاء|مو|ما ابي)(?=\s|$)/i
+const YES = /^(yes|yeah|yep|sure|ok|okay|correct|right|ya|iya|betul|benar|ha+n?|جی|جی ہاں|ہاں|ہاں جی|نعم|ايوه|إيوه|أيوه|اي|ايه|اكيد|أكيد|صح|تمام|ٹھیک|हाँ|हां|जी|जी हाँ|हाँ जी|ठीक है|सही)(?=\s|$|[।,])/i
+const NO = /^(no|nope|nah|tidak|nggak|gak|bukan|nahi|nahin|نہیں|جی نہیں|لا|لأ|لاء|مو|ما ابي|नहीं|नही|जी नहीं|ना)(?=\s|$|[।,])/i
 /** 'yes' | 'no' | null from a short spoken answer, in any of the four call languages */
 export function yesNo(text: string): 'yes' | 'no' | null {
-  const t = text.trim().replace(/[.!؟?,،]+$/g, '')
+  const t = text.trim().replace(/[.!؟?,،।]+$/g, '')
   if (NO.test(t)) return 'no'
   if (YES.test(t)) return 'yes'
   return null

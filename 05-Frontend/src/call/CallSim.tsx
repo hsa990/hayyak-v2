@@ -14,9 +14,9 @@ import {
   CHECK_LIMIT_MS, LANG_NAME, PROMPTS, RTL_LANGS, SCENARIOS, detectCallLang, fill, isCallLang,
   type CallLang, type Intent, type PromptKey, type Scenario, type ScenarioId, type Utterance,
 } from './callScript'
-import { addTurn, endSession, loadSession, onSession, openSession, type LiveSession } from './live'
+import { addTurn, endSession, loadSession, onSession, openSession, setCaption, type LiveSession } from './live'
 import { CALLER_HUMAN_LINES, SOURCE_LABEL, translate } from './translate'
-import { lastListenError, listen, pickVoice, speak, stopListening, stopSpeaking, sttSupported, ttsSupported, yesNo } from './voice'
+import { hasVoice, lastListenError, listen, listenLive, pickVoice, speak, stopListening, stopSpeaking, sttSupported, ttsSupported, yesNo, type LiveListen } from './voice'
 import { maskMsisdn, saveHandoff, type HandoffRecord } from './handoff'
 import { cases } from './casesApi'
 import './call.css'
@@ -609,6 +609,36 @@ export default function CallSim() {
 
   // ---------- live human call (level 2): turn-based translation through the shared case ----------
   const live2 = useRef<LiveSession | null>(null)
+  // Live mode (like a phone's live translate): the caller just talks; each finished sentence is translated and sent
+  const liveMic = useRef<LiveListen | null>(null)
+  const liveCap = useRef('')
+  const pending = useRef(0) // sentences being translated
+  const noVoiceSaid = useRef(new Set<string>())
+  function toggleLiveMic() {
+    const call = c.current
+    if (liveMic.current) { liveMic.current.stop(); liveMic.current = null; liveCap.current = ''; if (call.caseId) setCaption(call.caseId, 'caller', '', call.lang); render(); return }
+    if (!call.caseId) return
+    stopSpeaking()
+    const lang = call.lang
+    liveMic.current = listenLive(lang, {
+      onInterim: (text) => {
+        if (!text && pending.current > 0) return // keep the finished sentence on screen until its translation is sent
+        liveCap.current = text; if (c.current.caseId) setCaption(c.current.caseId, 'caller', text, lang); render()
+      },
+      onFinal: (text, at) => {
+        pending.current++
+        liveCap.current = text; if (c.current.caseId) setCaption(c.current.caseId, 'caller', text, lang, true); render()
+        void callerToAgent(text, 'mic', at).finally(() => { pending.current--; if (!pending.current) { liveCap.current = ''; render() } })
+      },
+      onError: (err) => { if (err === 'not-allowed' || err === 'service-not-allowed' || err === 'unsupported') { liveMic.current = null; note(`المايك غير متاح (${err}): استخدم الأزرار`, `Microphone unavailable (${err}): use the buttons`); render() } },
+    })
+    note('الترجمة الفورية تعمل: تكلّم بشكل طبيعي، وكل جملة تُترجم للموظف عند انتهائها', 'Live translation on: speak normally; each sentence goes to the agent, translated, when it ends')
+    if (voiceOn.current && !hasVoice(lang) && !noVoiceSaid.current.has(lang)) {
+      noVoiceSaid.current.add(lang)
+      note(`لا يوجد صوت ${LANG_NAME[lang].ar} في هذا المتصفح: ردود الموظف ستظهر نصًا. للصوت الطبيعي افتح الصفحة في Microsoft Edge`, `No ${LANG_NAME[lang].en} voice in this browser: the agent's replies will show as text. For a natural voice, open this page in Microsoft Edge`)
+    }
+    render()
+  }
   useEffect(() => onSession((s) => {
     const call = c.current
     if (!call.caseId || s.caseId !== call.caseId) return
@@ -619,7 +649,17 @@ export default function CallSim() {
     for (const t of agentTurns.slice(call.seenAgent)) {
       if (t.tr && t.tr.source !== 'failed') {
         push({ who: 'agent', text: t.tr.text, lang: t.tr.lang, ar: t.text, src: { ar: `مترجم · ${SOURCE_LABEL[t.tr.source].ar}`, en: `translated · ${SOURCE_LABEL[t.tr.source].en}` } })
-        if (voiceOn.current) void speak(t.tr.text, t.tr.lang)
+        if (voiceOn.current) {
+          const lm = liveMic.current
+          lm?.pause() // don't let the caller's mic hear the translated reply
+          void speak(t.tr.text, t.tr.lang).then((ok) => {
+            lm?.resume()
+            if (!ok && !noVoiceSaid.current.has(t.tr!.lang)) {
+              noVoiceSaid.current.add(t.tr!.lang)
+              note(`لا يوجد صوت ${LANG_NAME[t.tr!.lang].ar} في هذا المتصفح: الرد يظهر نصًا فقط. للصوت الطبيعي افتح الصفحة في Microsoft Edge`, `No ${LANG_NAME[t.tr!.lang].en} voice in this browser: the reply is shown as text only. For a natural voice, open this page in Microsoft Edge`)
+            }
+          })
+        }
       } else {
         push({ who: 'agent', text: t.text, lang: 'ar', src: { ar: 'نص الموظف الأصلي (الترجمة فشلت)', en: "agent's original text (translation failed)" } })
         note('تعذّرت ترجمة رد الموظف: يُعرض النص الأصلي، وعُرض على المتصل مترجم بشري', "Agent reply could not be translated: original text shown, a human interpreter offered")
@@ -634,6 +674,7 @@ export default function CallSim() {
     }
     call.seenSms = smsTurns.length
     if (s.state === 'ended' && call.phase === 'human') {
+      liveMic.current?.stop(); liveMic.current = null; liveCap.current = ''
       silence()
       set({ phase: 'ended', expect: [] })
     }
@@ -641,7 +682,7 @@ export default function CallSim() {
   }))
 
   /** The caller talks to the human agent: original words go across with an Arabic translation */
-  async function callerToAgent(text: string, via: 'mic' | 'script') {
+  async function callerToAgent(text: string, via: 'mic' | 'script', endAt?: number) {
     const call = c.current
     if (!call.caseId) return
     const lang = (via === 'mic' ? detectCallLang(text) : null) ?? call.lang
@@ -649,7 +690,7 @@ export default function CallSim() {
     push({ who: 'caller', text, lang, ar: tr.source !== 'failed' && lang !== 'ar' ? tr.text : undefined, src: via === 'mic' ? SRC.mic : undefined })
     if (tr.source === 'failed') note(`تعذّرت الترجمة (${tr.error}): يُرسل النص الأصلي للموظف`, `Translation failed (${tr.error}): original text sent to the agent`)
     const s = loadSession(call.caseId) ?? live2.current
-    if (s) live2.current = addTurn(s, { from: 'caller', text, lang, tr: lang === 'ar' ? undefined : tr, via })
+    if (s) live2.current = addTurn(s, { from: 'caller', text, lang, tr: lang === 'ar' ? undefined : tr, via, latencyMs: endAt ? Math.round(performance.now() - endAt) : undefined })
     if (via === 'script') set({ humanLine: Math.min(call.humanLine + 1, CALLER_HUMAN_LINES.length - 1) })
   }
 
@@ -660,8 +701,10 @@ export default function CallSim() {
    */
   function autoSwitch(agentLang: string | undefined, text: string) {
     const call = c.current
-    const viaAgent = isCallLang(agentLang)
-    const heard = viaAgent ? agentLang : detectCallLang(text)
+    // The agent's detector (04-Agent) has no Hindi yet: Devanagari script is unambiguous, so it wins locally
+    const local = detectCallLang(text)
+    const viaAgent = local !== 'hi' && isCallLang(agentLang)
+    const heard = viaAgent ? agentLang : local
     if (!heard || heard === call.lang) return
     const from = call.lang
     try { localStorage.setItem(LANG_KEY(call.sc.msisdn), heard) } catch { /* ignore */ }
@@ -708,6 +751,7 @@ export default function CallSim() {
   })
 
   function hangUp() {
+    liveMic.current?.stop(); liveMic.current = null; liveCap.current = ''
     silence()
     const cid = c.current.caseId
     const s = cid ? loadSession(cid) : null
@@ -822,7 +866,13 @@ export default function CallSim() {
                   </button>
                 : <p className="cs-hint">{tx({ ar: 'بانتظار موظف… افتح مكتب الموظف في نافذة أخرى', en: 'Waiting for an agent… open the agent desk in another window' }, ui)} <a href="#/agent" target="_blank" rel="noreferrer">#/agent</a></p>
             )}
-            {sttSupported() && ['listen', 'confirm', 'consent', 'keypad', 'human'].includes(cur.phase) && (cur.phase !== 'human' || live2.current?.state === 'connected') && (
+            {sttSupported() && cur.phase === 'human' && live2.current?.state === 'connected' && (
+              <button type="button" className={`cs-btn cs-btn-speak cs-btn-live${liveMic.current ? ' is-on' : ''}`} onClick={toggleLiveMic}>
+                {liveMic.current ? tx({ ar: '⏹ إيقاف الترجمة الفورية', en: '⏹ Stop live translation' }, ui) : `🔴 ${tx({ ar: 'ترجمة فورية مستمرة', en: 'Live translation (hands-free)' }, ui)} · ${LANG_NAME[cur.lang].native}`}
+              </button>
+            )}
+            {liveMic.current && <p className="cs-live-cap" dir={callerDir(cur.lang)} lang={cur.lang}>{liveCap.current || tx({ ar: 'أستمع…', en: 'Listening…' }, ui)}</p>}
+            {sttSupported() && !liveMic.current && ['listen', 'confirm', 'consent', 'keypad', 'human'].includes(cur.phase) && (cur.phase !== 'human' || live2.current?.state === 'connected') && (
               <button type="button" className={`cs-btn cs-btn-speak cs-btn-mic${listening.current ? ' is-on' : ''}`} onClick={() => void micTurn()}>
                 {listening.current ? tx({ ar: '⏹ أستمع… اضغط للإيقاف', en: '⏹ Listening… tap to stop' }, ui) : `🎤 ${tx({ ar: 'تكلّم بالمايك', en: 'Speak into the mic' }, ui)} · ${LANG_NAME[cur.lang].native}`}
               </button>

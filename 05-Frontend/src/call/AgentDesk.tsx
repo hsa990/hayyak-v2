@@ -10,10 +10,10 @@ import { Waves } from '../site/Art'
 import { setOpsLang, useOpsLang, type OpsLang } from '../ops/opsLang'
 import { LANG_NAME, RTL_LANGS, type CallLang } from './callScript'
 import { readHandoff, readHandoffs, type HandoffRecord } from './handoff'
-import { addTurn, endSession, loadSession, onSession, openSession, setState, type LiveSession, type LiveTurn } from './live'
+import { addTurn, endSession, loadSession, onSession, openSession, setCaption, setState, type LiveSession, type LiveTurn } from './live'
 import { DEPARTMENTS, NEXT_STATUS, PRIORITY_AR, STATUS_AR, cases, type Priority, type Ticket, type TicketInput } from './casesApi'
 import { AGENT_QUICK, SOURCE_LABEL, browserPairState, browserTranslatorPresent, translate, warmUp } from './translate'
-import { lastListenError, listen, speak, stopListening, stopSpeaking, sttSupported, ttsSupported } from './voice'
+import { hasVoice, lastListenError, listen, listenLive, speak, stopListening, stopSpeaking, sttSupported, ttsSupported, type LiveListen } from './voice'
 import './call.css'
 import './agent.css'
 
@@ -133,6 +133,8 @@ export default function AgentDesk() {
   const listening = useRef<null | (() => void)>(null)
   const spoken = useRef(new Set<string>())
   const convRef = useRef<HTMLDivElement>(null)
+  const liveMic = useRef<LiveListen | null>(null) // hands-free Arabic replies: each finished sentence is sent
+  const [agentCap, setAgentCap] = useState('')
   const [, tick] = useReducer((x: number) => x + 1, 0)
   // Level 3: the ticket lives on the server (/cases); this is only the agent's view of it
   const [proposal, setProposal] = useState<Ticket | null>(null)
@@ -166,7 +168,7 @@ export default function AgentDesk() {
       spoken.current.add(t.id)
       if (t.from === 'caller' && hearAr && ttsSupported()) {
         const ar = t.lang === 'ar' ? t.text : t.tr && t.tr.source !== 'failed' ? t.tr.text : ''
-        if (ar) void speak(ar, 'ar')
+        if (ar) { const lm = liveMic.current; lm?.pause(); void speak(ar, 'ar').then(() => lm?.resume()) }
       }
     }
     convRef.current?.scrollTo({ top: convRef.current.scrollHeight, behavior: 'smooth' })
@@ -259,7 +261,7 @@ export default function AgentDesk() {
     void browserPairState('ar', rec.language).then(setPair)
   }
 
-  async function sendAgent(text: string, via: LiveTurn['via']) {
+  async function sendAgent(text: string, via: LiveTurn['via'], endAt?: number) {
     const s = live && rec ? loadSession(rec.id) ?? live : null
     if (!s || !rec || !text.trim() || s.state !== 'connected') return
     setBusy(true)
@@ -268,7 +270,7 @@ export default function AgentDesk() {
     if (tr.source === 'failed') {
       setNotes((n) => [...n, { ar: `تعذّرت الترجمة (${tr.error}). أُرسل النص الأصلي، واقترح مترجمًا بشريًا أو ردًا جاهزًا.`, en: `Translation failed (${tr.error}). Original text sent; offer a human interpreter or use a quick reply.`, tone: 'warn' }])
     }
-    setLive(addTurn(s, { from: 'agent', text: text.trim(), lang: 'ar', tr: rec.language === 'ar' ? undefined : tr, via }))
+    setLive(addTurn(s, { from: 'agent', text: text.trim(), lang: 'ar', tr: rec.language === 'ar' ? undefined : tr, via, latencyMs: endAt ? Math.round(performance.now() - endAt) : undefined }))
     setDraft('')
   }
 
@@ -284,6 +286,21 @@ export default function AgentDesk() {
     if (!heard) { setNotes((n) => [...n, { ar: `لم يُلتقط كلام${lastListenError() ? ` (${lastListenError()})` : ''}`, en: `Nothing heard${lastListenError() ? ` (${lastListenError()})` : ''}`, tone: 'warn' }]); return }
     setDraft(heard.text) // the agent checks the transcript, then sends: a human decision
   }
+
+  function toggleLiveMic() {
+    if (liveMic.current) { liveMic.current.stop(); liveMic.current = null; setAgentCap(''); tick(); return }
+    if (!rec) return
+    stopSpeaking()
+    const id = rec.id
+    liveMic.current = listenLive('ar', {
+      onInterim: (text) => { setAgentCap(text); setCaption(id, 'agent', text, 'ar') },
+      onFinal: (text, at) => { setAgentCap(''); void sendAgent(text, 'mic', at) },
+      onError: (err) => { if (err === 'not-allowed' || err === 'service-not-allowed' || err === 'unsupported') { liveMic.current = null; setNotes((n) => [...n, { ar: `المايك غير متاح (${err})`, en: `Microphone unavailable (${err})`, tone: 'warn' }]); tick() } },
+    })
+    tick()
+  }
+  useEffect(() => () => liveMic.current?.stop(), [])
+  useEffect(() => { if (live?.state === 'ended' && liveMic.current) { liveMic.current.stop(); liveMic.current = null; setAgentCap('') } }, [live?.state])
 
   async function runDiag() {
     const line = await refresh()
@@ -396,6 +413,7 @@ export default function AgentDesk() {
           <div className="ad-card-head">
             <h2>{tx(T.conv, ui)} <em>· {L.native} ⇄ العربية</em></h2>
             {ttsSupported() && <label className="aw-toggle"><input type="checkbox" checked={hearAr} onChange={(e) => setHearAr(e.target.checked)} /> {tx(T.hearAr, ui)}</label>}
+            {ttsSupported() && hearAr && !hasVoice('ar') && <small className="ad-muted">{tx({ ar: 'لا صوت عربي في هذا المتصفح: افتح في Edge', en: 'No Arabic voice in this browser: open in Edge' }, ui)}</small>}
           </div>
           <p className="aw-trstatus">{tx(T.trStatus, ui)}: {tx(trEngine, ui)}</p>
           <div className="aw-turns" ref={convRef}>
@@ -424,9 +442,16 @@ export default function AgentDesk() {
                     {t.tr && <p className="aw-orig" dir={dirOf(t.tr.lang)} lang={t.tr.lang}><i>→ {LANG_NAME[t.tr.lang][ui]}:</i> {t.tr.source === 'failed' ? tx({ ar: 'فشلت الترجمة؛ أُرسل الأصل', en: 'translation failed; original sent' }, ui) : t.tr.text}</p>}
                   </>
                 )}
-                {t.tr && <small className={`aw-src is-${t.tr.source}`}>{tx(SOURCE_LABEL[t.tr.source], ui)} · <span dir="ltr">{t.tr.ms} ms</span></small>}
+                {t.tr && <small className={`aw-src is-${t.tr.source}`}>{tx(SOURCE_LABEL[t.tr.source], ui)} · <span dir="ltr">{t.tr.ms} ms</span>{t.latencyMs != null && <> · ⏱ {tx({ ar: 'من نهاية الجملة', en: 'from end of sentence' }, ui)} <span dir="ltr">{(t.latencyMs / 1000).toFixed(1)} s</span></>}</small>}
               </div>
             ))}
+            {live?.caption && live.state === 'connected' && (
+              <div className={`aw-turn aw-cap is-${live.caption.from}`} aria-live="polite">
+                <span className="aw-who">🔴 {live.caption.from === 'caller' ? tx({ ar: `العميل يتكلم الآن · ${LANG_NAME[live.caption.lang].ar}`, en: `Caller speaking now · ${LANG_NAME[live.caption.lang].en}` }, ui) : tx({ ar: 'أنت تتكلم الآن', en: 'You are speaking' }, ui)}</span>
+                <p dir={dirOf(live.caption.lang)} lang={live.caption.lang}>{live.caption.text}</p>
+                {live.caption.from === 'caller' && live.caption.lang !== 'ar' && <small className="ad-muted">{live.caption.final ? tx({ ar: '⏳ انتهت الجملة · جارٍ ترجمتها للعربية…', en: '⏳ Sentence ended · translating to Arabic…' }, ui) : tx({ ar: 'الترجمة العربية تظهر عند نهاية الجملة', en: 'The Arabic translation appears when the sentence ends' }, ui)}</small>}
+              </div>
+            )}
             {notes.map((n, i) => <div key={`n${i}`} className={`cs-turn is-system${n.tone === 'warn' ? ' is-warn' : ''}`}>{tx(n, ui)}</div>)}
           </div>
 
@@ -436,10 +461,12 @@ export default function AgentDesk() {
                 {AGENT_QUICK.map((q) => <button key={q.label} type="button" disabled={busy} onClick={() => void sendAgent(q.ar, 'quick')}>⚡ {q.label}</button>)}
               </div>
               <div className="aw-row">
-                {sttSupported() && <button type="button" className={`cs-btn cs-btn-speak${listening.current ? ' is-on' : ''}`} onClick={() => void mic()}>{listening.current ? `⏹ ${tx(T.listening, ui)}` : `🎤 ${tx(T.mic, ui)}`}</button>}
-                <input dir="rtl" lang="ar" value={draft} placeholder={tx(T.type, ui)} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void sendAgent(draft, 'typed') }} />
+                {sttSupported() && <button type="button" className={`cs-btn cs-btn-speak cs-btn-live${liveMic.current ? ' is-on' : ''}`} onClick={toggleLiveMic} aria-describedby="aw-live-hint">{liveMic.current ? tx({ ar: '⏹ إيقاف الرد الفوري', en: '⏹ Stop live reply' }, ui) : `🔴 ${tx({ ar: 'رد صوتي فوري', en: 'Live voice reply' }, ui)}`}</button>}
+                {sttSupported() && !liveMic.current && <button type="button" className={`cs-btn cs-btn-speak${listening.current ? ' is-on' : ''}`} onClick={() => void mic()}>{listening.current ? `⏹ ${tx(T.listening, ui)}` : `🎤 ${tx(T.mic, ui)}`}</button>}
+                <input dir="rtl" lang="ar" value={liveMic.current ? agentCap : draft} readOnly={!!liveMic.current} placeholder={liveMic.current ? tx({ ar: 'أستمع… تكلّم بالعربية', en: 'Listening… speak Arabic' }, ui) : tx(T.type, ui)} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void sendAgent(draft, 'typed') }} />
                 <button type="button" className="cs-btn cs-btn-go" disabled={busy || !draft.trim()} onClick={() => void sendAgent(draft, 'typed')}>{busy ? '…' : tx(T.send, ui)}</button>
               </div>
+              <small id="aw-live-hint" className="ad-muted">{tx({ ar: 'الرد الصوتي الفوري: كل جملة عربية تُترجم وتُرسل للعميل تلقائيًا عند انتهائها.', en: 'Live voice reply: each Arabic sentence is translated and sent to the caller when it ends.' }, ui)}</small>
             </div>
           )}
           {state === 'waiting' && <p className="ad-muted">{tx({ ar: 'اضغط «استلام المكالمة» لبدء المحادثة. القصة كاملة أمامك قبل أن تقول «مرحبًا».', en: 'Press "Accept the call" to start. The whole story is on screen before you say hello.' }, ui)}</p>}

@@ -165,3 +165,7 @@ kbd { display: inline-block; min-width: 24px; text-align: center; background: va
 .cs-btn-mic.is-on { outline: 2px solid currentColor; animation: cs-mic 1.2s ease-in-out infinite; }
 @keyframes cs-mic { 50% { opacity: .65; } }
 
+
+/* Live translation (hands-free) on the caller screen */
+.cs-btn-live.is-on { background: #b3261e; color: #fff; }
+.cs-live-cap { margin: 6px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--ivory); border: 1px dashed var(--line); font-size: 15px; min-height: 1.6em; }

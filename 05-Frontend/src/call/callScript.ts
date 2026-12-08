@@ -3,13 +3,14 @@
 // Prompts are pre-recorded per language in the product design, so they live here as fixed text.
 // Urdu and Indonesian text has not been reviewed by native speakers yet (06-Demo/LANGUAGE_QA.md: all ⏳).
 
-export type CallLang = 'ur' | 'id' | 'en' | 'ar'
+export type CallLang = 'ur' | 'id' | 'hi' | 'en' | 'ar'
 export type Intent = 'internet' | 'balance' | 'sim'
-export type ScenarioId = 'no_data' | 'outage_switch' | 'outage' | 'zero_balance' | 'sim' | 'unclear'
+export type ScenarioId = 'no_data' | 'no_data_hi' | 'outage_switch' | 'outage' | 'zero_balance' | 'sim' | 'unclear'
 
 export const LANG_NAME: Record<CallLang, { ar: string; en: string; native: string }> = {
   ur: { ar: 'الأردية', en: 'Urdu', native: 'اردو' },
   id: { ar: 'الإندونيسية', en: 'Indonesian', native: 'Bahasa Indonesia' },
+  hi: { ar: 'الهندية', en: 'Hindi', native: 'हिन्दी' },
   en: { ar: 'الإنجليزية', en: 'English', native: 'English' },
   ar: { ar: 'العربية', en: 'Arabic', native: 'العربية' },
 }
@@ -27,13 +28,14 @@ const ID_WORDS = new Set('saya tidak bisa kartu pulsa habis mati sejak pagi suda
 export function detectCallLang(text: string): CallLang | null {
   const t = text.trim()
   if (!t) return null
+  if (/[ऀ-ॿ]/.test(t)) return 'hi' // Devanagari
   if (/[؀-ۿ]/.test(t)) return URDU_ONLY.test(t) ? 'ur' : 'ar'
   const words = t.toLowerCase().match(/[a-z']+/g) ?? []
   if (!words.length) return null
   const id = words.filter((w) => ID_WORDS.has(w)).length
   return id >= 2 ? 'id' : 'en'
 }
-export const isCallLang = (l: unknown): l is CallLang => l === 'ar' || l === 'en' || l === 'ur' || l === 'id'
+export const isCallLang = (l: unknown): l is CallLang => l === 'ar' || l === 'en' || l === 'ur' || l === 'id' || l === 'hi'
 
 export interface Scenario {
   id: ScenarioId
@@ -82,6 +84,24 @@ export const SCENARIOS: Scenario[] = [
     fallbackLine: { status: 'active', balance_sar: 30, data_mb_left: 5400, plan: 'Umrah 21 days' },
   },
   {
+    // Same three-level call, in Hindi: shows live captions + Arabic translation on the agent screen
+    id: 'no_data_hi',
+    msisdn: '0590000012',
+    lang: 'hi',
+    title: { ar: 'هندي: الإنترنت لا يعمل ← موظف بترجمة حية', en: 'Hindi: no internet → agent with live translation' },
+    hint: { ar: 'نفس المسار بالهندية: ترجمة فورية بين الموظف والعميل', en: 'Same path in Hindi: live translation between agent and caller' },
+    says: [{ text: 'सुबह से मेरा इंटरनेट नहीं चल रहा, जबकि बैलेंस अभी बाकी है।', ar: 'الإنترنت عندي لا يعمل منذ الصباح، مع أن الرصيد ما زال موجودًا.', en: "My internet hasn't worked since this morning, even though I still have credit." }],
+    expect: 'internet',
+    cache: {
+      plan: { ar: 'باقة زائر 21 يومًا', en: 'Visitor 21-day plan' },
+      recent: { ar: 'لا اتصالات خلال 30 يومًا', en: 'No contacts in 30 days' },
+      known: { ar: 'لا عطل معروف على البرج الذي يخدمه', en: 'No known fault on the serving tower' },
+    },
+    outage: null,
+    outageCheckMs: 130,
+    fallbackLine: { status: 'active', balance_sar: 40, data_mb_left: 7200, plan: 'Umrah 21 days' },
+  },
+  {
     // The headline demo: the profile says Urdu, the caller answers in English, HAYYAK switches on its own
     id: 'outage_switch',
     msisdn: '0590000011',
@@ -97,7 +117,7 @@ export const SCENARIOS: Scenario[] = [
     },
     outage: {
       area: { ar: 'العزيزية، مكة (محاكاة)', en: 'Al-Aziziyah, Makkah (simulated)' },
-      eta: { id: 'pukul 18.00', ur: 'شام 6 بجے', en: '6 PM', ar: 'السادسة مساءً' },
+      eta: { id: 'pukul 18.00', ur: 'شام 6 بجے', hi: 'शाम 6 बजे', en: '6 PM', ar: 'السادسة مساءً' },
       etaAr: 'السادسة مساءً',
       ms: 140,
     },
@@ -119,7 +139,7 @@ export const SCENARIOS: Scenario[] = [
     },
     outage: {
       area: { ar: 'العزيزية، مكة (محاكاة)', en: 'Al-Aziziyah, Makkah (simulated)' },
-      eta: { id: 'pukul 18.00', ur: 'شام 6 بجے', en: '6 PM', ar: 'السادسة مساءً' },
+      eta: { id: 'pukul 18.00', ur: 'شام 6 بجے', hi: 'शाम 6 बजे', en: '6 PM', ar: 'السادسة مساءً' },
       etaAr: 'السادسة مساءً',
       ms: 140,
     },
@@ -201,162 +221,189 @@ export const PROMPTS: Record<PromptKey, P> = {
     ar: 'أهلًا بك. نرى عطلًا في الشبكة قريبًا منك. هل تتصل بسببه؟ قلها في جملة واحدة.',
     ur: 'السلام علیکم۔ آپ کے قریب نیٹ ورک میں خرابی ہے۔ کیا آپ اسی لیے کال کر رہے ہیں؟ ایک جملے میں بتائیں۔',
     id: 'Halo, selamat datang. Ada gangguan jaringan di dekat Anda. Apakah Anda menelepon karena itu? Sampaikan dalam satu kalimat.',
+    hi: 'नमस्ते। आपके पास नेटवर्क में खराबी दिख रही है। क्या आप इसी वजह से कॉल कर रहे हैं? एक वाक्य में बताइए।',
   },
   greet_balance: {
     en: "Hello. Your balance has run out. Is that why you're calling? Say it in one sentence.",
     ar: 'أهلًا بك. رصيدك انتهى. هل تتصل بسبب ذلك؟ قلها في جملة واحدة.',
     ur: 'السلام علیکم۔ آپ کا بیلنس ختم ہو گیا ہے۔ کیا آپ اسی لیے کال کر رہے ہیں؟ ایک جملے میں بتائیں۔',
     id: 'Halo, selamat datang. Pulsa Anda sudah habis. Apakah Anda menelepon karena itu? Sampaikan dalam satu kalimat.',
+    hi: 'नमस्ते। आपका बैलेंस खत्म हो गया है। क्या आप इसी वजह से कॉल कर रहे हैं? एक वाक्य में बताइए।',
   },
   greet_sim: {
     en: "Hello. Your SIM isn't activated yet. Is that why you're calling? Say it in one sentence.",
     ar: 'أهلًا بك. شريحتك لم تُفعَّل بعد. هل تتصل بسبب ذلك؟ قلها في جملة واحدة.',
     ur: 'السلام علیکم۔ آپ کی سم ابھی فعال نہیں ہوئی۔ کیا آپ اسی لیے کال کر رہے ہیں؟ ایک جملے میں بتائیں۔',
     id: 'Halo, selamat datang. Kartu SIM Anda belum aktif. Apakah Anda menelepon karena itu? Sampaikan dalam satu kalimat.',
+    hi: 'नमस्ते। आपकी सिम अभी चालू नहीं हुई है। क्या आप इसी वजह से कॉल कर रहे हैं? एक वाक्य में बताइए।',
   },
   greet_open: {
     en: "Hello, welcome. Tell me in one short sentence why you're calling.",
     ar: 'أهلًا بك. أخبرني في جملة قصيرة واحدة عن سبب اتصالك.',
     ur: 'السلام علیکم، خوش آمدید۔ ایک مختصر جملے میں بتائیں کہ آپ کیوں کال کر رہے ہیں۔',
     id: 'Halo, selamat datang. Sampaikan dalam satu kalimat singkat alasan Anda menelepon.',
+    hi: 'नमस्ते, स्वागत है। एक छोटे वाक्य में बताइए कि आप क्यों कॉल कर रहे हैं।',
   },
   greet_tail: {
     en: 'Press 9 for another language, or 0 for an agent.',
     ar: 'اضغط 9 للغة أخرى، أو 0 للتحدث مع موظف.',
     ur: 'دوسری زبان کے لیے 9 دبائیں، یا نمائندے سے بات کے لیے 0۔',
     id: 'Tekan 9 untuk bahasa lain, atau 0 untuk berbicara dengan petugas.',
+    hi: 'दूसरी भाषा के लिए 9 दबाएँ, या एजेंट से बात करने के लिए 0।',
   },
   confirm_internet: {
     en: "You said the internet isn't working, right? Press 1 for yes.",
     ar: 'قلت إن الإنترنت لا يعمل، صحيح؟ اضغط 1 للتأكيد.',
     ur: 'آپ نے کہا کہ انٹرنیٹ نہیں چل رہا، ٹھیک ہے؟ ہاں کے لیے 1 دبائیں۔',
     id: 'Anda bilang internetnya tidak berfungsi, benar? Tekan 1 untuk ya.',
+    hi: 'आपने कहा कि इंटरनेट नहीं चल रहा, सही? हाँ के लिए 1 दबाएँ।',
   },
   confirm_balance: {
     en: 'You said your balance has run out, right? Press 1 for yes.',
     ar: 'قلت إن رصيدك انتهى، صحيح؟ اضغط 1 للتأكيد.',
     ur: 'آپ نے کہا کہ آپ کا بیلنس ختم ہو گیا ہے، ٹھیک ہے؟ ہاں کے لیے 1 دبائیں۔',
     id: 'Anda bilang pulsa Anda habis, benar? Tekan 1 untuk ya.',
+    hi: 'आपने कहा कि आपका बैलेंस खत्म हो गया है, सही? हाँ के लिए 1 दबाएँ।',
   },
   confirm_sim: {
     en: "You said your SIM isn't working, right? Press 1 for yes.",
     ar: 'قلت إن الشريحة لا تعمل، صحيح؟ اضغط 1 للتأكيد.',
     ur: 'آپ نے کہا کہ آپ کی سم کام نہیں کر رہی، ٹھیک ہے؟ ہاں کے لیے 1 دبائیں۔',
     id: 'Anda bilang kartu SIM Anda tidak bisa dipakai, benar? Tekan 1 untuk ya.',
+    hi: 'आपने कहा कि आपकी सिम काम नहीं कर रही, सही? हाँ के लिए 1 दबाएँ।',
   },
   outage_answer: {
     en: "There is a network fault near you. The operator expects it fixed by {eta}. Your settings are fine and there's nothing to pay. We'll text you when it's back.",
     ar: 'يوجد عطل في الشبكة قرب موقعك. يتوقع المشغّل إصلاحه بحلول {eta}. إعداداتك سليمة ولا يلزمك دفع أي شيء. سنرسل لك رسالة عند عودة الخدمة.',
     ur: 'آپ کے قریب نیٹ ورک میں خرابی ہے۔ آپریٹر کے مطابق یہ {eta} تک ٹھیک ہو جائے گی۔ آپ کی سیٹنگز درست ہیں اور کچھ ادا نہیں کرنا۔ سروس بحال ہونے پر ہم آپ کو میسج کریں گے۔',
     id: 'Ada gangguan jaringan di dekat lokasi Anda. Operator memperkirakan selesai sebelum {eta}. Pengaturan Anda sudah benar dan tidak ada biaya. Kami akan mengirim SMS saat layanan kembali normal.',
+    hi: 'आपके पास नेटवर्क में खराबी है। ऑपरेटर के अनुसार यह {eta} तक ठीक हो जाएगी। आपकी सेटिंग्स सही हैं और कुछ भी भुगतान नहीं करना है। सेवा वापस आने पर हम आपको SMS भेजेंगे।',
   },
   internet_settings: {
     en: "Your line and the network near you are fine. I've sent the internet settings by SMS. Install them and restart your phone.",
     ar: 'خطك والشبكة قربك يعملان. أرسلت لك إعدادات الإنترنت برسالة نصية؛ ثبّتها ثم أعد تشغيل جوالك.',
     ur: 'آپ کی لائن اور قریبی نیٹ ورک ٹھیک ہیں۔ میں نے انٹرنیٹ سیٹنگز SMS پر بھیج دی ہیں۔ انہیں انسٹال کر کے فون دوبارہ چلائیں۔',
     id: 'Nomor Anda dan jaringan di sekitar Anda normal. Pengaturan internet sudah saya kirim lewat SMS. Pasang lalu nyalakan ulang ponsel Anda.',
+    hi: 'आपकी लाइन और आपके पास का नेटवर्क ठीक हैं। मैंने इंटरनेट सेटिंग्स SMS से भेज दी हैं। उन्हें इंस्टॉल करके फ़ोन दोबारा चालू करें।',
   },
   balance_offer: {
     en: 'Your balance is {bal} riyals. I can add a {amt} riyal top-up now. Press 1 to say yes, or 2 for no.',
     ar: 'رصيدك {bal} ريال. يمكنني إضافة شحن بقيمة {amt} ريال الآن. اضغط 1 للموافقة أو 2 للرفض.',
     ur: 'آپ کا بیلنس {bal} ریال ہے۔ میں ابھی {amt} ریال کا ٹاپ اپ کر سکتا ہوں۔ ہاں کے لیے 1 دبائیں، نہیں کے لیے 2۔',
     id: 'Pulsa Anda {bal} riyal. Saya bisa menambahkan isi ulang {amt} riyal sekarang. Tekan 1 untuk ya, atau 2 untuk tidak.',
+    hi: 'आपका बैलेंस {bal} रियाल है। मैं अभी {amt} रियाल का टॉप-अप कर सकता हूँ। हाँ के लिए 1 दबाएँ, नहीं के लिए 2।',
   },
   balance_done: {
     en: 'Done. {amt} riyals added. Your balance is now {bal} riyals.',
     ar: 'تم. أُضيف {amt} ريال، ورصيدك الآن {bal} ريال.',
     ur: 'ہو گیا۔ {amt} ریال شامل کر دیے گئے۔ اب آپ کا بیلنس {bal} ریال ہے۔',
     id: 'Selesai. {amt} riyal sudah ditambahkan. Pulsa Anda sekarang {bal} riyal.',
+    hi: 'हो गया। {amt} रियाल जोड़ दिए गए। अब आपका बैलेंस {bal} रियाल है।',
   },
   balance_ok: {
     en: 'Your balance is {bal} riyals, with {gb} GB of data left.',
     ar: 'رصيدك {bal} ريال، والمتبقي من البيانات {gb} جيجابايت.',
     ur: 'آپ کا بیلنس {bal} ریال ہے اور {gb} جی بی ڈیٹا باقی ہے۔',
     id: 'Pulsa Anda {bal} riyal, dengan sisa data {gb} GB.',
+    hi: 'आपका बैलेंस {bal} रियाल है, और {gb} GB डेटा बाकी है।',
   },
   sim_answer: {
     en: "Your SIM is waiting for registration to finish with the operator, so it can't connect yet. Shall I text you the steps and the nearest outlet? Press 1 for yes.",
     ar: 'شريحتك بانتظار إكمال التسجيل لدى المشغّل، لذلك لا تتصل بالشبكة بعد. هل أرسل لك الخطوات وأقرب فرع برسالة نصية؟ اضغط 1 للموافقة.',
     ur: 'آپ کی سم آپریٹر کے پاس رجسٹریشن مکمل ہونے کا انتظار کر رہی ہے، اس لیے ابھی کنیکٹ نہیں ہو رہی۔ کیا میں طریقہ اور قریبی دفتر SMS پر بھیج دوں؟ ہاں کے لیے 1 دبائیں۔',
     id: 'Kartu SIM Anda menunggu pendaftaran selesai di operator, jadi belum bisa terhubung. Mau saya kirimkan langkah-langkahnya dan gerai terdekat lewat SMS? Tekan 1 untuk ya.',
+    hi: 'आपकी सिम ऑपरेटर के पास रजिस्ट्रेशन पूरा होने का इंतज़ार कर रही है, इसलिए अभी कनेक्ट नहीं हो रही। क्या मैं तरीका और नज़दीकी आउटलेट SMS से भेज दूँ? हाँ के लिए 1 दबाएँ।',
   },
   sim_done: {
     en: 'Sent. Please check your messages. Your line will work once the registration is finished.',
     ar: 'تم الإرسال. تحقق من رسائلك. سيعمل خطك بعد إكمال التسجيل.',
     ur: 'بھیج دیا گیا۔ اپنے میسج دیکھیں۔ رجسٹریشن مکمل ہوتے ہی آپ کی لائن چل پڑے گی۔',
     id: 'Sudah terkirim. Silakan cek pesan Anda. Nomor Anda akan aktif setelah pendaftaran selesai.',
+    hi: 'भेज दिया। कृपया अपने मैसेज देखें। रजिस्ट्रेशन पूरा होते ही आपकी लाइन चलने लगेगी।',
   },
   sim_ok: {
     en: 'Your SIM is active and connected. If something is still wrong, press 0 for an agent.',
     ar: 'شريحتك مفعّلة ومتصلة بالشبكة. إن بقيت المشكلة، اضغط 0 للتحدث مع موظف.',
     ur: 'آپ کی سم فعال ہے اور نیٹ ورک سے جڑی ہے۔ اگر مسئلہ باقی ہے تو نمائندے کے لیے 0 دبائیں۔',
     id: 'Kartu SIM Anda aktif dan terhubung. Jika masih ada masalah, tekan 0 untuk petugas.',
+    hi: 'आपकी सिम चालू है और नेटवर्क से जुड़ी है। अगर समस्या बनी रहे, तो एजेंट के लिए 0 दबाएँ।',
   },
   rereg_offer: {
     en: "Your balance and line are fine, and there is no outage near you, but your phone has no data connection. I can re-register your line on the network now. It's free and takes a few seconds. Press 1 for yes, or 2 for no.",
     ar: 'رصيدك وخطك سليمان، ولا يوجد عطل قربك، لكن جوالك بلا اتصال بيانات. يمكنني إعادة تسجيل خطك في الشبكة الآن، مجانًا وخلال ثوانٍ. اضغط 1 للموافقة أو 2 للرفض.',
     ur: 'آپ کا بیلنس اور لائن ٹھیک ہیں اور آپ کے قریب کوئی خرابی نہیں، لیکن آپ کے فون کا ڈیٹا کنکشن بند ہے۔ میں ابھی آپ کی لائن نیٹ ورک پر دوبارہ رجسٹر کر سکتا ہوں۔ یہ مفت ہے اور چند سیکنڈ لگتے ہیں۔ ہاں کے لیے 1 دبائیں، نہیں کے لیے 2۔',
     id: 'Pulsa dan nomor Anda normal, dan tidak ada gangguan di dekat Anda, tetapi ponsel Anda tidak punya koneksi data. Saya bisa mendaftarkan ulang nomor Anda ke jaringan sekarang. Gratis dan hanya beberapa detik. Tekan 1 untuk ya, atau 2 untuk tidak.',
+    hi: 'आपका बैलेंस और लाइन ठीक हैं, और आपके पास कोई खराबी नहीं है, लेकिन आपके फ़ोन का डेटा कनेक्शन बंद है। मैं अभी आपकी लाइन को नेटवर्क पर दोबारा रजिस्टर कर सकता हूँ। यह मुफ़्त है और कुछ सेकंड लगते हैं। हाँ के लिए 1 दबाएँ, नहीं के लिए 2।',
   },
   rereg_check: {
     en: "Done. Now I'm checking whether your data connection is back.",
     ar: 'تم. أتحقق الآن هل عاد اتصال البيانات.',
     ur: 'ہو گیا۔ اب میں دیکھ رہا ہوں کہ آپ کا ڈیٹا کنکشن بحال ہوا یا نہیں۔',
     id: 'Selesai. Sekarang saya periksa apakah koneksi data Anda sudah kembali.',
+    hi: 'हो गया। अब मैं देख रहा हूँ कि आपका डेटा कनेक्शन वापस आया या नहीं।',
   },
   rereg_fixed: {
     en: 'Your data connection is working again. If you still have trouble, restart your phone.',
     ar: 'عاد اتصال البيانات يعمل. إن بقيت مشكلة، أعد تشغيل جوالك.',
     ur: 'آپ کا ڈیٹا کنکشن دوبارہ چل رہا ہے۔ اگر پھر بھی مسئلہ ہو تو فون دوبارہ چلائیں۔',
     id: 'Koneksi data Anda sudah berfungsi lagi. Jika masih bermasalah, nyalakan ulang ponsel Anda.',
+    hi: 'आपका डेटा कनेक्शन फिर से चल रहा है। अगर अब भी दिक्कत हो, तो फ़ोन दोबारा चालू करें।',
   },
   rereg_failed: {
     en: 'I checked again and the data connection is still down, so this needs a technical investigation.',
     ar: 'تحققت مرة أخرى، واتصال البيانات ما زال مقطوعًا، لذا يحتاج الأمر إلى فحص فني.',
     ur: 'میں نے دوبارہ چیک کیا، ڈیٹا کنکشن اب بھی بند ہے، اس لیے اس کی تکنیکی جانچ ضروری ہے۔',
     id: 'Saya sudah periksa lagi dan koneksi data masih terputus, jadi ini perlu pemeriksaan teknis.',
+    hi: 'मैंने दोबारा जाँच की, डेटा कनेक्शन अब भी बंद है, इसलिए इसकी तकनीकी जाँच ज़रूरी है।',
   },
   rereg_declined: {
     en: "Okay, I won't change anything on your line.",
     ar: 'حسنًا، لن أغيّر شيئًا على خطك.',
     ur: 'ٹھیک ہے، میں آپ کی لائن میں کچھ تبدیل نہیں کروں گا۔',
     id: 'Baik, saya tidak akan mengubah apa pun pada nomor Anda.',
+    hi: 'ठीक है, मैं आपकी लाइन में कुछ नहीं बदलूँगा।',
   },
   reprompt: {
     en: "Sorry, I didn't catch that. Please say it again in one short sentence.",
     ar: 'عذرًا، لم أفهم. من فضلك قلها مرة أخرى في جملة قصيرة واحدة.',
     ur: 'معاف کیجیے، میں سمجھ نہیں سکا۔ براہ کرم ایک مختصر جملے میں دوبارہ بتائیں۔',
     id: 'Maaf, saya kurang menangkap. Silakan ulangi dalam satu kalimat singkat.',
+    hi: 'माफ़ कीजिए, मैं समझ नहीं पाया। कृपया एक छोटे वाक्य में दोबारा बताइए।',
   },
   keypad: {
     en: "Let's use the keypad. Press 1 for balance, 2 for internet, 3 for your SIM, or 0 for an agent.",
     ar: 'لنستخدم لوحة الأرقام. اضغط 1 للرصيد، 2 للإنترنت، 3 للشريحة، أو 0 للتحدث مع موظف.',
     ur: 'چلیں کی پیڈ استعمال کرتے ہیں۔ بیلنس کے لیے 1، انٹرنیٹ کے لیے 2، سم کے لیے 3، یا نمائندے کے لیے 0 دبائیں۔',
     id: 'Mari gunakan tombol. Tekan 1 untuk pulsa, 2 untuk internet, 3 untuk kartu SIM, atau 0 untuk petugas.',
+    hi: 'चलिए कीपैड का इस्तेमाल करते हैं। बैलेंस के लिए 1, इंटरनेट के लिए 2, सिम के लिए 3, या एजेंट के लिए 0 दबाएँ।',
   },
   handoff: {
     en: "I'm connecting you to an agent now. They already have your details, so you won't need to repeat yourself.",
     ar: 'سأحوّلك الآن إلى موظف. لديه تفاصيلك، فلن تحتاج إلى إعادة ما قلته.',
     ur: 'میں آپ کو ابھی نمائندے سے ملا رہا ہوں۔ ان کے پاس آپ کی تفصیلات موجود ہیں، آپ کو دوبارہ بتانا نہیں پڑے گا۔',
     id: 'Saya sambungkan Anda ke petugas sekarang. Petugas sudah menerima detail Anda, jadi Anda tidak perlu mengulang.',
+    hi: 'मैं आपको अभी एजेंट से जोड़ रहा हूँ। उनके पास आपकी जानकारी है, इसलिए आपको दोबारा बताना नहीं पड़ेगा।',
   },
   declined: {
     en: 'Okay, nothing was charged. Press 0 if you would like an agent.',
     ar: 'حسنًا، لم يُخصم شيء. اضغط 0 إن أردت التحدث مع موظف.',
     ur: 'ٹھیک ہے، کوئی رقم نہیں کٹی۔ نمائندے سے بات کے لیے 0 دبائیں۔',
     id: 'Baik, tidak ada biaya yang dipotong. Tekan 0 jika ingin berbicara dengan petugas.',
+    hi: 'ठीक है, कोई पैसा नहीं कटा। एजेंट से बात करनी हो तो 0 दबाएँ।',
   },
   bye: {
     en: 'Thank you for calling. Goodbye.',
     ar: 'شكرًا لاتصالك. مع السلامة.',
     ur: 'کال کرنے کا شکریہ۔ خدا حافظ۔',
     id: 'Terima kasih sudah menelepon. Sampai jumpa.',
+    hi: 'कॉल करने के लिए धन्यवाद। नमस्ते।',
   },
   lang_switched: {
     en: "Language changed. We'll remember it next time you call.",
     ar: 'تم تغيير اللغة، وسنتذكر اختيارك في المرة القادمة.',
     ur: 'زبان بدل دی گئی۔ اگلی بار کال کرنے پر ہم یہی یاد رکھیں گے۔',
     id: 'Bahasa sudah diganti. Kami akan mengingatnya untuk panggilan berikutnya.',
+    hi: 'भाषा बदल दी गई है। अगली बार कॉल करने पर हम इसे याद रखेंगे।',
   },
 }
 
