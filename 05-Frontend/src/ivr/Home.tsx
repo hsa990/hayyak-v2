@@ -5,7 +5,10 @@ import { useEffect, useRef, useState } from 'react'
 import { PROMPTS, SCENARIOS } from '../call/callScript'
 import Shell, { ICON, Icon, tx, useLang, type L } from './Shell'
 import { DEMO_ONLY, PROVIDERS } from './providers'
-import { VideoSlot } from './Watch'
+import { STORY_VIDEO } from '../config/media'
+
+const STORY_LEN = STORY_VIDEO.duration
+import { StoryVideo, VideoSlot } from './Watch'
 import './home.css'
 
 const SC = SCENARIOS.find((s) => s.id === 'no_data')!
@@ -222,6 +225,32 @@ export default function Home() {
             ))}
           </div>
           <p className="prov-note">{tx({ ar: 'الشعارات معروضة للتوضيح فقط وتعود لأصحابها. لا توجد شراكة أو موافقة أو تكامل مع أي من هذه الشركات، وكل اتصال بالمشغّل في هذا النموذج محاكاة.', en: 'Logos are shown for illustration only and belong to their owners. HAYYAK has no partnership, endorsement or integration with any of these operators; every operator connection in this prototype is simulated.' }, ui)}</p>
+        </div>
+      </section>
+
+      <section className="sec hm-story" aria-labelledby="h-story" id="story">
+        <div className="ivr-wrap ivr-wrap--wide hm-story-grid">
+          <div className="hm-story-text">
+            <p className="sec-eyebrow hm-story-eyebrow">{tx({ ar: 'لماذا بنينا حيّاك', en: 'Why we built HAYYAK' }, ui)}</p>
+            <h2 id="h-story">{tx({ ar: 'خلف كل مكالمة إنسان.', en: 'Behind every call is a person.' }, ui)}</h2>
+            <p className="hm-story-lede">{tx({
+              ar: 'استمع لتجربة عميل حقيقي مع خدمة العملاء التقليدية في الاتصالات، واكتشف لماذا تهم سهولة الوصول باللغة.',
+              en: 'Hear a real customer\'s experience with traditional telecommunications support and discover why language accessibility matters.',
+            }, ui)}</p>
+            <ul className="hm-story-meta">
+              <li><Icon d={ICON.play} /><span dir="ltr">{STORY_LEN}</span></li>
+              <li><Icon d={ICON.globe} />{tx({ ar: 'بصوته الأصلي · بالعربية', en: 'His own voice · English subtitles' }, ui)}</li>
+            </ul>
+            <div className="hero-ctas">
+              <a className="ivr-btn hm-btn-gold" href="#/watch"><Icon d={ICON.play} />{tx({ ar: 'شاهد عرض المنتج', en: 'Watch Product Demo' }, ui)}</a>
+              <a className="ivr-btn hm-btn-line" href="#/trial"><Icon d={ICON.phone} />{tx({ ar: 'ابدأ التجربة الموجّهة', en: 'Start Guided Trial' }, ui)}</a>
+            </div>
+            <p className="hm-story-note">{tx({
+              ar: 'مقابلة حقيقية بصوت صاحبها. المشاهد التي تعرض حيّاك داخل الفيديو تصوير توضيحي للفكرة، وليست تسجيلًا من المنتج.',
+              en: 'A real interview in the customer\'s own voice. The scenes showing HAYYAK inside the video are an illustrative concept, not a product recording.',
+            }, ui)}</p>
+          </div>
+          <StoryVideo />
         </div>
       </section>
 
