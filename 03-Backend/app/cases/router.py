@@ -1,4 +1,5 @@
-"""/cases: tickets (level 3), their lifecycle and customer follow-ups, plus outcome counts for the dashboard."""
+"""/cases: tickets (level 3), their lifecycle and customer follow-ups, outcome counts for the dashboard, and the
+call log that recognises repeat calls."""
 from typing import Any, List, Optional
 
 from fastapi import APIRouter
@@ -23,6 +24,7 @@ class TicketIn(BaseModel):
     tool_results: List[Any] = []
     unresolved_reason_ar: str = ""
     next_steps_ar: str = ""
+    repeat_of: Optional[str] = None  # case_ref of the earlier call HAYYAK closed as fixed (repeat call)
 
 
 class CreateIn(TicketIn):
@@ -85,3 +87,39 @@ def outcome(body: OutcomeIn):
 @router.get("/metrics")
 def metrics():
     return service.metrics()
+
+
+class ConsentIn(BaseModel):
+    action: str                      # e.g. "network_reregister", "topup_20"
+    answer: str                      # "yes" | "no"
+    words: str = Field(max_length=300)  # the caller's exact words: the consent record
+    language: str = "ar"
+    at: Optional[str] = None
+
+
+class CallIn(BaseModel):
+    case_ref: str = Field(min_length=1, max_length=64)
+    msisdn: str
+    language: str = "ar"
+    intent: Optional[str] = None
+    outcome: str                     # ai_resolved | handoff | abandoned
+    verified: bool = False           # ai_resolved only after re-reading the line
+    steps: List[str] = []
+    consents: List[ConsentIn] = []
+
+
+@router.post("/calls")
+def log_call(body: CallIn):
+    """Log a finished call (one record per case_ref). Feeds the repeat-call check."""
+    return service.record_call(body.model_dump())
+
+
+@router.get("/calls")
+def calls(msisdn: str):
+    return service.calls_for(msisdn)
+
+
+@router.get("/calls/repeat")
+def repeat(msisdn: str, intent: Optional[str] = None, window_hours: float = service.REPEAT_WINDOW_HOURS):
+    """At call start: did HAYYAK close the same problem for this number recently? Then verify and go to a person."""
+    return service.repeat_check(msisdn, intent, window_hours)
