@@ -122,3 +122,12 @@ The report's figure 8: the visitor calls a free number, speaks their language wi
 - [x] Replies read aloud when the browser has a voice for that language; no speech-to-text in the demo (the presenter "speaks" the sample line or types one)
 - [ ] Khalid: real voice agent; add `"voice"` to the chat channel in the contract (the call sends `"sms"` for short answers until then)
 
+
+## H. v2 IVR product pages (`src/ivr/`) — Hisham
+The operator-facing product for HAYYAK by SYNTRA. `#/call`, `#/agent` and `#/results` belong to Riyadh (`src/call/`); these pages link to them and read their `casesApi` client, never edit it.
+- [x] `#/` operator homepage (the QR lands here): hero, illustrative replay of the `no_data` call (lines from `callScript.ts`), IVR vs HAYYAK, resolution journey, providers (no partnership implied), integration and impact teasers
+- [x] `#/tickets` ticket workspace on `/cases` (search; status, priority, department and language filters; drawer with timeline, follow-ups marked simulated, status moves)
+- [x] `#/integrate` interactive architecture: built / simulated / proposed per block, Phase 1–3 adoption
+- [x] `#/impact` ROI projection: editable labelled assumptions, scenarios, cost breakdown, break-even; only Gartner 2019 as an external figure
+- [x] The v1 gateway moved to `#/visitors`; `#/ops`, `#/geo`, `#/demo` unchanged and linked from the footer
+- [ ] Provider filter on tickets: needs a provider field on tickets (Obai, `/cases`)
