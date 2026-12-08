@@ -1,0 +1,10 @@
+# Netlify build for the public site (hayyak-syntra.netlify.app). Set the site's base directory to 05-Frontend.
+# The API is same-origin through public/_redirects, so the build points at /api and never at localhost.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  VITE_API_URL = "/api"
+  VITE_USE_MOCK = "false"
+  NODE_VERSION = "20"
