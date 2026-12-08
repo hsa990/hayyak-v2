@@ -17,7 +17,7 @@ import { lastListenError, listen, speak, stopListening, stopSpeaking, sttSupport
 import AppShell, { Chip } from '../ivr/AppShell'
 import { Icon } from '../ivr/Shell'
 import { I } from '../ivr/icons'
-import { PROVIDERS } from '../ivr/providers'
+import { DEMO_ONLY, PROVIDERS } from '../ivr/providers'
 import './as.css'
 
 const T = {
@@ -389,7 +389,7 @@ export default function AgentDesk() {
                     </span>
                     <span className="as-q-issue" dir="rtl" lang="ar">{q.reasonAr}</span>
                     <span className="as-q-meta">
-                      {provider.logo ? <img src={provider.logo} alt={provider.name} /> : <em>{provider.name}</em>}
+                      {provider.logo ? <img src={provider.logo} alt={`${provider.name} (${tx(DEMO_ONLY, ui)})`} title={tx(DEMO_ONLY, ui)} /> : <em title={tx(DEMO_ONLY, ui)}>{provider.name}</em>}
                       <span>{LANG_NAME[q.language][ui]}</span>
                       <span>{ui === 'ar' ? q.queueAr : q.queueEn}</span>
                     </span>

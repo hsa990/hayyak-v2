@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { PROMPTS, SCENARIOS } from '../call/callScript'
 import Shell, { ICON, Icon, tx, useLang, type L } from './Shell'
-import { PROVIDERS } from './providers'
+import { DEMO_ONLY, PROVIDERS } from './providers'
 import { VideoSlot } from './Watch'
 import './home.css'
 
@@ -212,6 +212,7 @@ export default function Home() {
 
       <section className="hm-strip" aria-labelledby="h-prov">
         <div className="ivr-wrap ivr-wrap--wide">
+          <p className="prov-demo"><span>{tx(DEMO_ONLY, ui)}</span></p>
           <h2 id="h-prov" className="hm-strip-h">{tx({ ar: 'مصمم لمنظومة الاتصالات السعودية.', en: 'Designed for the Saudi telecommunications ecosystem.' }, ui)}</h2>
           <div className="prov" role="list">
             {PROVIDERS.map((p) => (
@@ -220,7 +221,7 @@ export default function Home() {
               </div>
             ))}
           </div>
-          <p className="prov-note">{tx({ ar: 'الأسماء والشعارات لأصحابها، ولا تعني شراكة أو تكاملًا قائمًا. كل تكامل في هذا النموذج محاكاة.', en: 'Names and logos belong to their owners and imply no partnership or live integration. Every integration in this prototype is simulated.' }, ui)}</p>
+          <p className="prov-note">{tx({ ar: 'الشعارات معروضة للتوضيح فقط وتعود لأصحابها. لا توجد شراكة أو موافقة أو تكامل مع أي من هذه الشركات، وكل اتصال بالمشغّل في هذا النموذج محاكاة.', en: 'Logos are shown for illustration only and belong to their owners. HAYYAK has no partnership, endorsement or integration with any of these operators; every operator connection in this prototype is simulated.' }, ui)}</p>
         </div>
       </section>
 

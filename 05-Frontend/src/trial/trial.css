@@ -115,3 +115,4 @@
   .tp-opts, .tp-sum { grid-template-columns: minmax(0, 1fr); }
   .tp { padding: 28px 16px 56px; }
 }
+.tp .tp-demo { margin: -2px 0 10px; font-size: 12.5px; color: #7a4b00; }

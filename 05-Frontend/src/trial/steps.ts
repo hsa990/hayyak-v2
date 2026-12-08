@@ -57,14 +57,14 @@ const SPEAK: Step = {
 const CONFIRM: Step = {
   route: 'call', target: 'speak',
   title: { ar: 'أكّد ما فهمه حيّاك', en: 'Confirm what HAYYAK understood' },
-  body: { ar: 'اضغط 1 للتأكيد. بعدها يفحص حيّاك الخط والشبكة عند المشغّل.', en: 'Press 1 to confirm. HAYYAK then checks the line and network with the operator.' },
+  body: { ar: 'أجب بنعم: قلها في المايك أو اضغط إجابة «نعم». بعدها يفحص حيّاك الخط والشبكة عند المشغّل.', en: 'Answer yes: say it into the mic or tap the “yes” answer. HAYYAK then checks the line and network with the operator.' },
   log: { ar: 'تم التشخيص من بيانات المشغّل', en: 'Diagnosed from operator data' },
   done: (s) => st(s, 'diagnose') === 'done',
 }
 const CONSENT: Step = {
   route: 'call', target: 'consent',
   title: { ar: 'وافق على الإجراء', en: 'Approve the action' },
-  body: { ar: 'لا يُنفَّذ شيء دون «نعم» صريحة من المتصل. اضغط 1 للموافقة.', en: 'Nothing runs without the caller’s explicit yes. Press 1 to approve.' },
+  body: { ar: 'لا يُنفَّذ شيء دون «نعم» صريحة من المتصل. قل «نعم» في المايك أو اضغط إجابة الموافقة.', en: 'Nothing runs without the caller’s explicit yes. Say “yes” into the mic or tap the yes answer.' },
   log: { ar: 'نُفّذ الإجراء بعد موافقة صريحة', en: 'Action executed after an explicit yes' },
   done: (s) => ['done', 'fail'].includes(st(s, 'execute') ?? ''),
 }

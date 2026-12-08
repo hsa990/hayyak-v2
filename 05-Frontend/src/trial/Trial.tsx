@@ -2,7 +2,7 @@
 // #/trial/done: the summary, built only from events that really happened in this run (see Tour.tsx).
 import { useState } from 'react'
 import Shell, { Icon, ICON, useLang, type L } from '../ivr/Shell'
-import { PROVIDERS } from '../ivr/providers'
+import { DEMO_ONLY, PROVIDERS } from '../ivr/providers'
 import { newDemoSession } from '../shared/api'
 import { TRIALS, readTrial, saveTrial, type TrialId, type TrialMode } from './steps'
 import './trial.css'
@@ -58,7 +58,8 @@ function Entry() {
 
       <div className="tp-opts">
         <div className="tp-box">
-          <h4>{ui === 'ar' ? 'المشغّل (للعرض فقط، محاكى)' : 'Operator (display only, simulated)'}</h4>
+          <h4>{ui === 'ar' ? 'شعار المشغّل في المكالمة' : 'Operator shown in the call'}</h4>
+          <p className="tp-demo">{DEMO_ONLY[ui]}. {ui === 'ar' ? 'المشغّل محاكى بالكامل.' : 'The operator is fully simulated.'}</p>
           <div className="tp-provs">
             {PROVIDERS.map((p) => (
               <button key={p.id} type="button" className="tp-prov" aria-pressed={prov === p.id} onClick={() => setProv(p.id)}>
