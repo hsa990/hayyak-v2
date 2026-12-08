@@ -128,4 +128,6 @@
   .as-side { overflow: visible; }
   .as-turn { max-width: 94%; }
   .as-bar { flex-wrap: wrap; }
+  .as-bar-who { flex: 1 1 100%; }
+  .as-bar-tools { flex-wrap: wrap; }
 }

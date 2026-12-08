@@ -42,7 +42,7 @@ export default function Tour({ route }: { route: string }) {
         moved = true
       }
       if (!moved) return
-      if (cur.step >= def.steps.length) cur = { ...cur, finishedAt: Date.now() }
+      if (cur.step >= def.steps.length) cur = { ...cur, finishedAt: Date.now(), finishedOn: def.steps[def.steps.length - 1].route }
       saveTrial(cur)
     }
     const onCall = (e: Event) => {
@@ -88,6 +88,7 @@ export default function Tour({ route }: { route: string }) {
 
   if (!t || !def || (route !== 'call' && route !== 'agent')) return null
   if (t.finishedAt) {
+    if (t.finishedOn !== route || Date.now() - t.finishedAt > 5 * 60e3) return null
     // Leave the result on screen; the visitor opens the summary when ready
     return (
       <div className="tr-card tr-card--dock tr-card--done" dir={ui === 'ar' ? 'rtl' : 'ltr'} role="dialog" aria-live="polite" aria-label={ui === 'ar' ? 'اكتملت التجربة' : 'Trial complete'}>
