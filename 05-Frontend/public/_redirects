@@ -1,0 +1,2 @@
+# Same-origin API: the browser calls /api/... and Netlify forwards it to the HAYYAK backend on Railway (no CORS).
+/api/*  https://hayyak-platform-api-production.up.railway.app/:splat  200

@@ -13,7 +13,7 @@ import './gateway.css'
 export type Experience = 'gateway' | 'visitor' | 'provider' | 'guardian' | 'host' | 'geo'
 const ASLAM = '0590000002'
 const ROLE_OF: Partial<Record<Experience, string>> = { provider: 'operator', guardian: 'guardian', host: 'host' }
-const HASH_OF: Record<Experience, string> = { gateway: '#/', visitor: '#/visitor', provider: '#/ops/overview', guardian: '#/ops/guardian', host: '#/ops/overview', geo: '#/geo' }
+const HASH_OF: Record<Experience, string> = { gateway: '#/visitors', visitor: '#/visitor', provider: '#/ops/overview', guardian: '#/ops/guardian', host: '#/ops/overview', geo: '#/geo' }
 
 function readLang(): SiteLang {
   try { const v = JSON.parse(localStorage.getItem('hayyak.lang') || '"en"'); return v in G ? v : 'en' } catch { return 'en' }
