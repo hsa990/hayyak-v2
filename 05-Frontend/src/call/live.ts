@@ -14,6 +14,8 @@ export interface LiveTurn {
   via?: 'mic' | 'typed' | 'quick' | 'script'
   /** A ticket follow-up from the server (/cases), mirrored to the caller's screen. Simulated: no SMS/WhatsApp gateway. */
   sms?: { ticketId: string; kind: string; text: string; lang: CallLang; ar: string }
+  /** Live mode: ms from the end of the sentence (final recognition) to the translated turn being sent */
+  latencyMs?: number
 }
 
 export type LiveState = 'waiting' | 'connected' | 'ended'
@@ -26,6 +28,8 @@ export interface LiveSession {
   acceptedAt?: string
   endedAt?: string
   endReason?: string
+  /** Live captions: what someone is saying right now, before the sentence ends (not translated yet) */
+  caption?: { from: 'caller' | 'agent'; text: string; lang: CallLang; final?: boolean } | null
 }
 
 export type LiveMsg =
@@ -51,8 +55,9 @@ export function openSession(caseId: string, callerLang: CallLang): LiveSession {
   return s
 }
 
-export function addTurn(s: LiveSession, t: Omit<LiveTurn, 'id' | 'at'>): LiveSession {
-  const next: LiveSession = { ...s, turns: [...s.turns, { ...t, id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, at: new Date().toISOString() }] }
+export function addTurn(s0: LiveSession, t: Omit<LiveTurn, 'id' | 'at'>): LiveSession {
+  const s = loadSession(s0.caseId) ?? s0 // both screens write: always start from the latest copy
+  const next: LiveSession = { ...s, caption: t.from === s.caption?.from ? null : s.caption, turns: [...s.turns, { ...t, id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, at: new Date().toISOString() }] }
   saveSession(next)
   return next
 }
@@ -66,13 +71,25 @@ export function onSession(cb: (s: LiveSession) => void): () => void {
   return () => { chan?.removeEventListener('message', fromChan); window.removeEventListener('hayyak:live', fromWin) }
 }
 
-export function setState(s: LiveSession, state: LiveState): LiveSession {
+/** Live caption update (many per second while someone speaks); empty text clears it */
+export function setCaption(caseId: string, from: 'caller' | 'agent', text: string, lang: CallLang, final = false) {
+  const s = loadSession(caseId)
+  if (!s) return
+  const caption = text ? { from, text, lang, final } : null
+  if (!caption && !s.caption) return
+  if (caption && s.caption && s.caption.text === text && s.caption.from === from && !!s.caption.final === final) return
+  saveSession({ ...s, caption })
+}
+
+export function setState(s0: LiveSession, state: LiveState): LiveSession {
+  const s = loadSession(s0.caseId) ?? s0
   const next: LiveSession = { ...s, state, acceptedAt: state === 'connected' ? new Date().toISOString() : s.acceptedAt }
   saveSession(next)
   return next
 }
 
-export function endSession(s: LiveSession, reason: string): LiveSession {
+export function endSession(s0: LiveSession, reason: string): LiveSession {
+  const s = loadSession(s0.caseId) ?? s0
   const next: LiveSession = { ...s, state: 'ended', endedAt: new Date().toISOString(), endReason: reason }
   saveSession(next)
   return next

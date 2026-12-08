@@ -1,4 +1,4 @@
-// Turn-based translation between the caller (ar / en / ur / id) and the Arabic-speaking agent.
+// Turn-based translation between the caller (ar / en / ur / id / hi) and the Arabic-speaking agent.
 // Order: same language → the phrase bank (fixed demo lines, translated in advance) → the browser's on-device
 // Translator API (Chrome 138+, no key, no server) → fail honestly. Every result says where it came from.
 // Urdu and Indonesian bank lines are NOT yet reviewed by native speakers (06-Demo/LANGUAGE_QA.md).
@@ -17,12 +17,14 @@ export const CALLER_HUMAN_LINES: Row[] = [
     en: "I restarted my phone, but the internet still isn't working.",
     ur: 'میں نے فون دوبارہ چلایا، لیکن انٹرنیٹ اب بھی نہیں چل رہا۔',
     id: 'Sudah saya restart, tapi internet masih tidak jalan.',
+    hi: 'मैंने फ़ोन दोबारा चालू किया, लेकिन इंटरनेट अब भी नहीं चल रहा।',
   },
   {
     ar: 'حسنًا، شكرًا. أرجو أن تبلغوني.',
     en: 'Okay, thank you. Please keep me posted.',
     ur: 'ٹھیک ہے، شکریہ۔ مجھے اطلاع دے دیجیے گا۔',
     id: 'Baik, terima kasih. Tolong kabari saya.',
+    hi: 'ठीक है, धन्यवाद। कृपया मुझे बताते रहिए।',
   },
 ]
 
@@ -34,6 +36,7 @@ export const AGENT_QUICK: (Row & { label: string })[] = [
     en: "Hello, this is customer service. I've read your issue, so you don't need to repeat it.",
     ur: 'السلام علیکم، میں کسٹمر سروس سے بات کر رہا ہوں۔ میں نے آپ کا مسئلہ دیکھ لیا ہے، آپ کو دوبارہ بتانے کی ضرورت نہیں۔',
     id: 'Halo, saya petugas layanan pelanggan. Saya sudah membaca masalah Anda, jadi Anda tidak perlu mengulanginya.',
+    hi: 'नमस्ते, मैं ग्राहक सेवा से बोल रहा हूँ। मैंने आपकी समस्या पढ़ ली है, आपको दोबारा बताने की ज़रूरत नहीं।',
   },
   {
     label: 'هل أعاد التشغيل؟',
@@ -41,6 +44,7 @@ export const AGENT_QUICK: (Row & { label: string })[] = [
     en: 'Did you restart your phone after the settings arrived?',
     ur: 'کیا آپ نے سیٹنگز ملنے کے بعد فون دوبارہ چلایا؟',
     id: 'Apakah Anda sudah menyalakan ulang ponsel setelah pengaturan diterima?',
+    hi: 'क्या सेटिंग्स मिलने के बाद आपने फ़ोन दोबारा चालू किया?',
   },
   {
     label: 'إعادة تسجيل الخط',
@@ -48,6 +52,7 @@ export const AGENT_QUICK: (Row & { label: string })[] = [
     en: "I'm re-registering your line on the network now, please wait a moment.",
     ur: 'میں ابھی آپ کی لائن کو نیٹ ورک پر دوبارہ رجسٹر کر رہا ہوں، براہ کرم ایک لمحہ انتظار کریں۔',
     id: 'Saya akan mendaftarkan ulang nomor Anda ke jaringan sekarang, mohon tunggu sebentar.',
+    hi: 'मैं अभी आपकी लाइन को नेटवर्क पर दोबारा रजिस्टर कर रहा हूँ, कृपया एक पल रुकिए।',
   },
   {
     label: 'فتح بلاغ فني',
@@ -55,6 +60,7 @@ export const AGENT_QUICK: (Row & { label: string })[] = [
     en: "I'm opening a report with the technical team, and we'll send you updates in your language.",
     ur: 'میں تکنیکی ٹیم کے لیے شکایت درج کر رہا ہوں، اور ہم آپ کو آپ کی زبان میں اپ ڈیٹس بھیجیں گے۔',
     id: 'Saya akan membuat laporan untuk tim teknis, dan kami akan mengirim kabar terbaru dalam bahasa Anda.',
+    hi: 'मैं तकनीकी टीम के लिए शिकायत दर्ज कर रहा हूँ, और हम आपको आपकी भाषा में अपडेट भेजेंगे।',
   },
   {
     label: 'شكر وختام',
@@ -62,6 +68,7 @@ export const AGENT_QUICK: (Row & { label: string })[] = [
     en: 'Thank you for your patience. Is there anything else I can help with?',
     ur: 'آپ کے صبر کا شکریہ۔ کیا میں کسی اور چیز میں مدد کر سکتا ہوں؟',
     id: 'Terima kasih atas kesabaran Anda. Ada lagi yang bisa saya bantu?',
+    hi: 'आपके धैर्य के लिए धन्यवाद। क्या मैं किसी और चीज़ में मदद कर सकता हूँ?',
   },
 ]
 
