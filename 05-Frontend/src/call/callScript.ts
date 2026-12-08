@@ -65,43 +65,6 @@ export interface Scenario {
 
 export const SCENARIOS: Scenario[] = [
   {
-    // The three levels in one call: the AI acts with consent, verifies, finds it still broken, and hands over
-    // everything to an agent (live translation), who opens a ticket. The network checks are simulated (/netsim).
-    id: 'no_data',
-    msisdn: '0590000010',
-    lang: 'id',
-    title: { ar: 'الإنترنت لا يعمل ← إجراء ← تحقق ← موظف ← تذكرة', en: 'No internet → act → verify → agent → ticket' },
-    hint: { ar: 'إعادة تسجيل الخط بموافقته، ثم تحقق: ما زال مقطوعًا فيُحوّل بكامل السياق', en: 'Re-register on a yes, verify: still down, so it hands over with the full context' },
-    says: [{ text: 'Internet saya tidak jalan sejak pagi.', ar: 'الإنترنت عندي لا يعمل منذ الصباح.', en: "My internet hasn't worked since this morning." }],
-    expect: 'internet',
-    cache: {
-      plan: { ar: 'باقة زائر 21 يومًا', en: 'Visitor 21-day plan' },
-      recent: { ar: 'لا اتصالات خلال 30 يومًا', en: 'No contacts in 30 days' },
-      known: { ar: 'لا عطل معروف على البرج الذي يخدمه', en: 'No known fault on the serving tower' },
-    },
-    outage: null,
-    outageCheckMs: 130,
-    fallbackLine: { status: 'active', balance_sar: 30, data_mb_left: 5400, plan: 'Umrah 21 days' },
-  },
-  {
-    // Hindi: HAYYAK fixes it on the first call; a second call about the same problem is a repeat and goes to an agent
-    id: 'no_data_hi',
-    msisdn: '0590000012',
-    lang: 'hi',
-    title: { ar: 'هندي: يحلّه حيّاك، ثم اتصال متكرر ← موظف بترجمة حية', en: 'Hindi: HAYYAK fixes it, a repeat call → agent with live translation' },
-    hint: { ar: 'المكالمة الأولى تُحل بإعادة التسجيل. اتصل مرة ثانية: يُعرف أنه متكرر ويُحوَّل مع السجل', en: 'First call fixed by re-registration. Call again: recognised as a repeat, handed over with the history' },
-    says: [{ text: 'सुबह से मेरा इंटरनेट नहीं चल रहा है।', ar: 'الإنترنت عندي لا يعمل منذ الصباح.', en: "My internet hasn't worked since this morning." }],
-    expect: 'internet',
-    cache: {
-      plan: { ar: 'باقة زائر 21 يومًا', en: 'Visitor 21-day plan' },
-      recent: { ar: 'لا اتصالات خلال 30 يومًا', en: 'No contacts in 30 days' },
-      known: { ar: 'لا عطل معروف على البرج الذي يخدمه', en: 'No known fault on the serving tower' },
-    },
-    outage: null,
-    outageCheckMs: 130,
-    fallbackLine: { status: 'active', balance_sar: 40, data_mb_left: 7200, plan: 'Umrah 21 days' },
-  },
-  {
     // Arabic (Saudi) caller: no translation anywhere; HAYYAK fixes it, and a second call about the same problem
     // is recognised as a repeat and goes to a person
     id: 'no_data_ar',
@@ -136,6 +99,43 @@ export const SCENARIOS: Scenario[] = [
     },
     outage: null,
     outageCheckMs: 120,
+    fallbackLine: { status: 'active', balance_sar: 40, data_mb_left: 7200, plan: 'Umrah 21 days' },
+  },
+  {
+    // The three levels in one call: the AI acts with consent, verifies, finds it still broken, and hands over
+    // everything to an agent (live translation), who opens a ticket. The network checks are simulated (/netsim).
+    id: 'no_data',
+    msisdn: '0590000010',
+    lang: 'id',
+    title: { ar: 'الإنترنت لا يعمل ← إجراء ← تحقق ← موظف ← تذكرة', en: 'No internet → act → verify → agent → ticket' },
+    hint: { ar: 'إعادة تسجيل الخط بموافقته، ثم تحقق: ما زال مقطوعًا فيُحوّل بكامل السياق', en: 'Re-register on a yes, verify: still down, so it hands over with the full context' },
+    says: [{ text: 'Internet saya tidak jalan sejak pagi.', ar: 'الإنترنت عندي لا يعمل منذ الصباح.', en: "My internet hasn't worked since this morning." }],
+    expect: 'internet',
+    cache: {
+      plan: { ar: 'باقة زائر 21 يومًا', en: 'Visitor 21-day plan' },
+      recent: { ar: 'لا اتصالات خلال 30 يومًا', en: 'No contacts in 30 days' },
+      known: { ar: 'لا عطل معروف على البرج الذي يخدمه', en: 'No known fault on the serving tower' },
+    },
+    outage: null,
+    outageCheckMs: 130,
+    fallbackLine: { status: 'active', balance_sar: 30, data_mb_left: 5400, plan: 'Umrah 21 days' },
+  },
+  {
+    // Hindi: HAYYAK fixes it on the first call; a second call about the same problem is a repeat and goes to an agent
+    id: 'no_data_hi',
+    msisdn: '0590000012',
+    lang: 'hi',
+    title: { ar: 'هندي: يحلّه حيّاك، ثم اتصال متكرر ← موظف بترجمة حية', en: 'Hindi: HAYYAK fixes it, a repeat call → agent with live translation' },
+    hint: { ar: 'المكالمة الأولى تُحل بإعادة التسجيل. اتصل مرة ثانية: يُعرف أنه متكرر ويُحوَّل مع السجل', en: 'First call fixed by re-registration. Call again: recognised as a repeat, handed over with the history' },
+    says: [{ text: 'सुबह से मेरा इंटरनेट नहीं चल रहा है।', ar: 'الإنترنت عندي لا يعمل منذ الصباح.', en: "My internet hasn't worked since this morning." }],
+    expect: 'internet',
+    cache: {
+      plan: { ar: 'باقة زائر 21 يومًا', en: 'Visitor 21-day plan' },
+      recent: { ar: 'لا اتصالات خلال 30 يومًا', en: 'No contacts in 30 days' },
+      known: { ar: 'لا عطل معروف على البرج الذي يخدمه', en: 'No known fault on the serving tower' },
+    },
+    outage: null,
+    outageCheckMs: 130,
     fallbackLine: { status: 'active', balance_sar: 40, data_mb_left: 7200, plan: 'Umrah 21 days' },
   },
   {
