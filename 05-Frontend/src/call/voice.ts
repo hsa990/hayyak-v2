@@ -5,13 +5,14 @@
 //
 // Voice engines (Obai, voice owner). Pick one in the small "Voice" box on #/call and #/agent (localStorage 'hayyak.voice.engine'):
 //   v3        = ElevenLabs v3 recordings of the fixed prompts, served from public/voice/v3 (no key, no credits, no internet).
-//               Recorded: every fixed prompt in each call language, plus the demo's number prompts. A line with no recording (the judges'
-//               own conversation, agent replies, other balance figures) goes to live ElevenLabs v3 on
+//               Recorded: every fixed prompt in each call language, plus the demo's number prompts. A line with no recording (the caller's
+//               own words, agent replies, other balance figures) goes to live ElevenLabs v3 on
 //               http://127.0.0.1:5186 if that server runs (same voice, costs credits, cached), else OmniVoice, else the browser.
 //   omnivoice = OmniVoice on http://127.0.0.1:5182 (local and offline, one setting per Arabic dialect; weights are non-commercial)
 //   browser   = speechSynthesis below (needs no server)
 // Servers, the recorder and how to run them: 09-Voice/README.md. The v3 clips were recorded on a paid ElevenLabs plan.
 import type { CallLang } from './callScript'
+import { API_URL, USE_MOCK, newDemoSession } from '../shared/api'
 
 export const BCP47: Record<CallLang, string> = { ar: 'ar-SA', en: 'en-US', ur: 'ur-PK', id: 'id-ID' }
 
@@ -61,7 +62,7 @@ const ENGINE_KEY = 'hayyak.voice.engine'
 const DIALECT_KEY = 'hayyak.voice.dialect'
 const OMNI = 'http://127.0.0.1:5182'
 const ELEVEN = 'http://127.0.0.1:5186' // live ElevenLabs: the key stays in that server (09-Voice/eleven_server.py)
-// Voice link: on another device (the judges' screen on the Netlify site) the servers above are not there. The demo
+// Voice link: on another device (a visitor's phone or a kiosk screen) the servers above are not there. The demo
 // laptop opens a Cloudflare tunnel to 09-Voice/voice_gateway.py and gives its https link here, either in the Voice box
 // or once in the address: ...?voice=https://xyz.trycloudflare.com#/call. It is saved, so later visits keep it.
 const LINK_KEY = 'hayyak.voice.link'
@@ -78,8 +79,29 @@ export function setVoiceLink(l: string) {
   voiceLink = l.trim().replace(/\/+$/, '')
   try { if (voiceLink) localStorage.setItem(LINK_KEY, voiceLink); else localStorage.removeItem(LINK_KEY) } catch { /* ignore */ }
 }
-const elevenUrl = () => (voiceLink ? voiceLink + '/eleven' : ELEVEN)
-const omniUrl = () => (voiceLink ? voiceLink + '/omni' : OMNI)
+// The laptop-only addresses are tried only on a page opened on this computer: on a public device they don't exist,
+// and newer Chrome would ask the visitor for "local network" access.
+const localPage = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)
+const elevenUrl = () => (voiceLink ? voiceLink + '/eleven' : localPage ? ELEVEN : '')
+const omniUrl = () => (voiceLink ? voiceLink + '/omni' : localPage ? OMNI : '')
+// Any device: the team backend speaks lines with no recording (03-Backend/app/voice_tts.py, key on the server).
+// On the public site it needs the visitor's demo session, which the shared API client keeps in localStorage.
+const backendVoice = !USE_MOCK
+const storedSession = () => { try { return localStorage.getItem('hayyak.demoSession') } catch { return null } }
+let sessionAsked: Promise<void> | null = null
+/** The visitor's demo session header. With none yet (voice used before any API call), the shared client opens one. */
+async function sessionHeader(): Promise<Record<string, string>> {
+  if (!storedSession()) { sessionAsked ??= newDemoSession().catch(() => {}); await sessionAsked }
+  const s = storedSession()
+  return s ? { 'X-Hayyak-Session': s } : {}
+}
+async function backendVoiceOn(): Promise<boolean> {
+  if (!backendVoice) return false
+  try {
+    const r = await fetch(API_URL + '/voice/health', { headers: await sessionHeader(), signal: AbortSignal.timeout(4000) })
+    return r.ok && !!(await r.json()).enabled
+  } catch { return false }
+}
 const quick = (url: string) => fetch(url, { signal: AbortSignal.timeout(4000) }).then((r) => r.ok).catch(() => false)
 const CLIPS = `${import.meta.env.BASE_URL}voice/v3/`
 const stored = <T extends string>(k: string, d: T): T => { try { return (localStorage.getItem(k) as T) || d } catch { return d } }
@@ -142,31 +164,40 @@ async function speakClips(files: string[]): Promise<boolean> {
 }
 
 /** One line from live ElevenLabs v3 (same voice as the recordings). false if the server is off or fails. */
-async function speakEleven(text: string, lang: CallLang): Promise<boolean> {
-  try {
-    const r = await fetch(elevenUrl() + '/tts', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, lang, voice: 'male', model: 'v3' }),
-    })
-    if (!r.ok) throw new Error(`ElevenLabs ${r.status}: ${(await r.text()).slice(0, 120)}`)
-    const url = URL.createObjectURL(await r.blob())
-    stopSpeaking()
-    const ok = await playUrl(url)
-    URL.revokeObjectURL(url)
-    return ok
-  } catch (e) {
-    console.warn('[voice] live ElevenLabs unavailable, falling back:', e)
-    return false
+async function speakEleven(text: string, lang: CallLang, voice: 'male' | 'female' = 'male'): Promise<boolean> {
+  const tries: [string, RequestInit][] = []
+  const json = { 'Content-Type': 'application/json' }
+  if (elevenUrl()) tries.push([elevenUrl() + '/tts', { method: 'POST', headers: json, body: JSON.stringify({ text, lang, voice, model: 'v3' }) }])
+  if (backendVoice) tries.push([API_URL + '/voice/tts', { method: 'POST', headers: { ...json, ...(await sessionHeader()) }, body: JSON.stringify({ text, lang, voice }) }])
+  for (const [url, init] of tries) {
+    try {
+      let r = await fetch(url, { ...init, signal: AbortSignal.timeout(30000) })
+      if (r.status === 401 && url.startsWith(API_URL)) { // saved session expired (server restarted): open a new one, once
+        sessionAsked = null
+        await newDemoSession().catch(() => {})
+        r = await fetch(url, { ...init, headers: { ...json, ...(await sessionHeader()) }, signal: AbortSignal.timeout(30000) })
+      }
+      if (!r.ok) throw new Error(`${r.status}: ${(await r.text()).slice(0, 120)}`)
+      const blob = URL.createObjectURL(await r.blob())
+      stopSpeaking()
+      const ok = await playUrl(blob)
+      URL.revokeObjectURL(blob)
+      return ok
+    } catch (e) {
+      console.warn('[voice] live ElevenLabs unavailable at', url, e)
+    }
   }
+  return false
 }
 
 /** One line from the local OmniVoice server. false if the server is off or fails (the caller falls back). */
-async function speakOmni(text: string, lang: CallLang): Promise<boolean> {
+async function speakOmni(text: string, lang: CallLang, voice: 'male' | 'female' = 'male'): Promise<boolean> {
+  if (!omniUrl()) return false
   try {
     const r = await fetch(omniUrl() + '/tts', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       // OmniVoice takes a dialect code for Arabic
-      body: JSON.stringify({ text, lang: lang === 'ar' ? dialect : lang, voice: 'male' }),
+      body: JSON.stringify({ text, lang: lang === 'ar' ? dialect : lang, voice }),
     })
     if (!r.ok) throw new Error(`OmniVoice ${r.status}`)
     const url = URL.createObjectURL(await r.blob())
@@ -190,6 +221,17 @@ export async function speak(text: string, lang: CallLang): Promise<boolean> {
     if (await speakEleven(text, lang)) return true
   }
   if (engine !== 'browser' && (await speakOmni(text, lang))) return true
+  return speakBrowser(text, lang)
+}
+
+/**
+ * The caller's scripted sentence, in a different voice (a woman's) so it never sounds like HAYYAK. Live only:
+ * ElevenLabs (link, laptop or team backend), then OmniVoice, then the browser voice. Repeats are cached on the server.
+ */
+export async function speakCaller(text: string, lang: CallLang): Promise<boolean> {
+  if (!text) return false
+  if (engine === 'v3' && (await speakEleven(text, lang, 'female'))) return true
+  if (engine !== 'browser' && (await speakOmni(text, lang, 'female'))) return true
   return speakBrowser(text, lang)
 }
 
@@ -302,7 +344,10 @@ function mountPicker() {
     sel('dialect').style.display = engine === 'browser' ? 'none' : ''
     if (engine === 'browser') { state.textContent = ''; return }
     await manifestReady
-    const [omni, live] = await Promise.all([quick(omniUrl() + '/health'), engine === 'v3' ? quick(elevenUrl() + '/health') : false])
+    const [omni, live] = await Promise.all([
+      omniUrl() ? quick(omniUrl() + '/health') : false,
+      engine === 'v3' ? (elevenUrl() ? quick(elevenUrl() + '/health') : Promise.resolve(false)).then((on) => on || backendVoiceOn()) : false,
+    ])
     const rest = live ? 'live ElevenLabs' : omni ? 'OmniVoice' : 'browser voice'
     const via = voiceLink ? ' (via link)' : ''
     state.textContent = (engine === 'v3'
