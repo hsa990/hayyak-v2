@@ -15,24 +15,40 @@ import PhoneQR from './gateway/PhoneQR'
 import CallSim from './call/CallSim'
 import AgentDesk from './call/AgentDesk'
 import Results from './call/Results'
+import IvrHome from './ivr/Home'
+import IvrTickets from './ivr/Tickets'
+import IvrIntegrate from './ivr/Integrate'
+import IvrImpact from './ivr/Impact'
+import Watch, { QrPage } from './ivr/Watch'
+import Trial from './trial/Trial'
+import Operations from './ivr/Operations'
+import Tour from './trial/Tour'
 import './App.css'
 
 // The map engine (~1 MB) loads only when someone opens #/geo
 const GeoIntel = lazy(() => import('./geo/GeoIntel'))
 
 // Three experiences on one backend, chosen by the URL hash (no router dependency):
-//   #/            experience gateway: the judges' QR code lands here (ported from the riyadh build)
+//   #/            v2: operator-facing IVR homepage (the judges' QR code lands here)
+//   #/tickets     v2: ticket workspace on /cases · #/integrate architecture · #/impact ROI model
+//   #/visitors    v1 experience gateway (ported from the riyadh build), kept for the earlier experiences
 //   #/visitor     visitor website (#/prepare, #/here, #/help, #/circle)
 //   #/call        v2: IVR call simulation (voice not built, simulated data)
 //   #/agent       v2: agent desk, the hand-off HAYYAK passes on a transfer
 //   #/results     v2: verified resolutions vs. transfers and tickets (server counts)
+//   #/trial       guided trial (A/B/C) over #/call and #/agent; #/trial/done is its summary
+//   #/watch       demo video (src/config/media.ts) · #/qr the two QR cards · #/operations the Operations Center (#/results kept)
 //   #/geo         HAYYAK Geo Intelligence: the campaign operations map (lazy)
 //   #/ops/...     provider workspace; #/guardian, #/host, #/provider open it in that role
 //   #/demo/...    the judges' split screen and its tabs (kept as it was)
 // "Switch experience" (gateway/Chrome.tsx) floats over every experience.
 type DemoTab = 'split' | 'host' | 'visitor' | 'presenter'
 type Route =
+  | { app: 'home' }
   | { app: 'gateway' }
+  | { app: 'tickets' }
+  | { app: 'integrate' }
+  | { app: 'impact' }
   | { app: 'site'; page: SitePage }
   | { app: 'ops'; section: OpsSection }
   | { app: 'demo'; tab: DemoTab }
@@ -41,7 +57,13 @@ type Route =
   | { app: 'call' }
   | { app: 'agent' }
   | { app: 'results' }
+  | { app: 'trial'; done: boolean }
+  | { app: 'operations' }
+  | { app: 'watch' }
+  | { app: 'qr' }
 
+// The v2 IVR product pages have their own navigation: the v1 "Switch experience" overlay stays off them
+const IVR_APPS: Route['app'][] = ['board', 'call', 'agent', 'results', 'home', 'tickets', 'integrate', 'impact', 'trial', 'watch', 'qr', 'operations']
 const SITE_PAGES: SitePage[] = ['home', 'prepare', 'here', 'help', 'circle']
 const DEMO_TABS: DemoTab[] = ['split', 'host', 'visitor', 'presenter']
 // Old bookmarks from before the split (#split, #host, #visitor, #demo) still open the demo screens
@@ -53,13 +75,21 @@ function readRoute(): Route {
   const raw = window.location.hash.replace(/^#/, '')
   if (raw in LEGACY) return { app: 'demo', tab: LEGACY[raw] }
   const [head, sub] = raw.replace(/\?.*$/, '').replace(/^\//, '').split('/')
-  if (head === '') return { app: 'gateway' }
+  if (head === '') return { app: 'home' }
+  if (head === 'visitors' || head === 'gateway') return { app: 'gateway' }
+  if (head === 'tickets') return { app: 'tickets' }
+  if (head === 'integrate' || head === 'integrations') return { app: 'integrate' }
+  if (head === 'impact' || head === 'roi') return { app: 'impact' }
   if (head === 'visitor' || head === 'home') return { app: 'site', page: 'home' }
   if (head === 'geo' || head === 'map') return { app: 'geo' }
   if (head === 'board') return { app: 'board' }
   if (head === 'call') return { app: 'call' }
   if (head === 'agent') return { app: 'agent' }
   if (head === 'results') return { app: 'results' }
+  if (head === 'operations') return { app: 'operations' }
+  if (head === 'trial') return { app: 'trial', done: sub === 'done' }
+  if (head === 'watch') return { app: 'watch' }
+  if (head === 'qr') return { app: 'qr' }
   if (head === 'ops') return { app: 'ops', section: (sub || 'overview') as OpsSection }
   if (head === 'demo') return { app: 'demo', tab: DEMO_TABS.includes(sub as DemoTab) ? (sub as DemoTab) : 'split' }
   return { app: 'site', page: SITE_PAGES.includes(head as SitePage) ? (head as SitePage) : 'home' }
@@ -140,6 +170,10 @@ export default function App() {
   return (
     <>
       <ErrorBoundary key={route.app}>
+      {route.app === 'home' && <IvrHome />}
+      {route.app === 'tickets' && <IvrTickets />}
+      {route.app === 'integrate' && <IvrIntegrate />}
+      {route.app === 'impact' && <IvrImpact />}
       {route.app === 'gateway' && <Gateway />}
       {route.app === 'site' && <Site page={route.page} />}
       {route.app === 'ops' && <Ops key={roleKey} section={route.section} />}
@@ -148,13 +182,18 @@ export default function App() {
       {route.app === 'call' && <CallSim />}
       {route.app === 'agent' && <AgentDesk />}
       {route.app === 'results' && <Results />}
+      {route.app === 'trial' && <Trial done={route.done} />}
+      {route.app === 'operations' && <Operations />}
+      {route.app === 'watch' && <Watch />}
+      {route.app === 'qr' && <QrPage />}
       {route.app === 'geo' && (
         <Suspense fallback={<div className="geo-loading" role="status">جارٍ تحميل الخريطة…</div>}>
           <GeoIntel />
         </Suspense>
       )}
       </ErrorBoundary>
-      {route.app !== 'board' && route.app !== 'call' && route.app !== 'agent' && route.app !== 'results' && <Chrome />}
+      {!IVR_APPS.includes(route.app) && <Chrome />}
+      <Tour route={route.app} />
     </>
   )
 }
