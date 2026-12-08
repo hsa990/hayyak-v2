@@ -18,8 +18,8 @@
 [dir='rtl'] .wv-play svg { transform: scaleX(-1); margin-inline-start: 0; margin-inline-end: 4px; }
 .wv-cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 28px; }
 .wv-btn { display: inline-flex; align-items: center; height: 46px; padding: 0 22px; border-radius: 12px; border: 1px solid #d6dbd3; background: #fff; color: #122a24; font-weight: 700; text-decoration: none; }
-.wv-btn--primary { background: #103f32; border-color: #103f32; color: #fff; }
-.wv-btn--primary:hover { background: #092c23; }
+.wv .wv-btn--primary { background: #103f32; border-color: #103f32; color: #fff; }
+.wv .wv-btn--primary:hover { background: #092c23; }
 .wv-note { margin-top: 22px; font-size: 14px; }
 .wv-note a { color: #26745f; font-weight: 650; }
 .qr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 320px)); justify-content: center; gap: 24px; }
