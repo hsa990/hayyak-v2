@@ -6,6 +6,7 @@ story and are kept for reference.
 | File | What |
 |---|---|
 | [`HAYYAK-by-SYNTRA-pitch.pptx`](HAYYAK-by-SYNTRA-pitch.pptx) | The official Telethon template, filled in (7 slides after removing the template's guide slide; nothing else moved). Speaker notes on every slide |
+| [`PITCH_SCRIPT_EN.md`](PITCH_SCRIPT_EN.md) | The same 6-minute talk in English, with a few Arabic touches |
 | [`PITCH_SCRIPT_SA.md`](PITCH_SCRIPT_SA.md) | The full 6-minute talk, slide by slide, in Saudi dialect, with the demo lines and English fallback lines |
 | [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md) | Live demo steps and spoken lines (about 3 min), with fallbacks if voice, translation or the internet fails |
 | [`JUDGE_QA.md`](JUDGE_QA.md) | Judge questions: PDPL, hallucination and control, cost, integration, global vendors, pay per resolved call |
