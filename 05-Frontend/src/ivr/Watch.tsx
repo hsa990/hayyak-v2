@@ -1,6 +1,6 @@
 // #/watch: the demo video (from src/config/media.ts) or an honest placeholder, plus #/qr: the two QR cards.
 import Shell, { Icon, ICON, useLang, type L } from './Shell'
-import { DEMO_VIDEO, QR_LINKS } from '../config/media'
+import { DEMO_VIDEO, QR_LINKS, STORY_VIDEO } from '../config/media'
 import './watch.css'
 
 export function VideoSlot({ big }: { big?: boolean }) {
@@ -19,6 +19,20 @@ export function VideoSlot({ big }: { big?: boolean }) {
       <span className="wv-play" aria-hidden><Icon d={ICON.play} /></span>
       <p>{ui === 'ar' ? 'سيتوفر فيديو عرض المنتج هنا.' : 'Product demonstration video will be available here.'}</p>
       <a href="#/trial">{ui === 'ar' ? 'جرّبه بنفسك الآن' : 'Try it yourself now'}</a>
+    </div>
+  )
+}
+
+/** The customer story: never autoplays; the English or Arabic cut follows the page language. */
+export function StoryVideo() {
+  const ui = useLang()
+  const src = ui === 'ar' ? STORY_VIDEO.ar : STORY_VIDEO.en
+  return (
+    <div className="wv-frame wv-frame--story">
+      <video key={src} controls playsInline preload="none" poster={ui === 'ar' ? STORY_VIDEO.posterAr : STORY_VIDEO.poster} src={src}
+        aria-label={ui === 'ar' ? 'فيديو: قصة عميل حقيقي، 40 ثانية' : 'Video: a real customer story, 40 seconds'}>
+        {ui === 'ar' ? 'المتصفح لا يدعم تشغيل الفيديو.' : 'Your browser cannot play this video.'}
+      </video>
     </div>
   )
 }

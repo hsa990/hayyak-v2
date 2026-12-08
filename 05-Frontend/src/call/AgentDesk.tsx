@@ -10,6 +10,7 @@ import { Waves } from '../site/Art'
 import { useOpsLang, type OpsLang } from '../ops/opsLang'
 import { LANG_NAME, RTL_LANGS, type CallLang } from './callScript'
 import { readHandoff, readHandoffs, type HandoffRecord } from './handoff'
+import { sessionId, warmSession } from './session'
 import { addTurn, endSession, loadSession, onSession, openSession, setCaption, setState, type LiveSession, type LiveTurn } from './live'
 import { DEPARTMENTS, NEXT_STATUS, PRIORITY_AR, STATUS_AR, cases, type Priority, type Ticket, type TicketInput } from './casesApi'
 import { AGENT_QUICK, SOURCE_LABEL, browserPairState, browserTranslatorPresent, translate, warmUp } from './translate'
@@ -131,7 +132,7 @@ export default function AgentDesk() {
   const [hearAr, setHearAr] = useState(true)
   const [pair, setPair] = useState<string>('')
   const [srv, setSrv] = useState<{ engine: string | null; model: string | null } | null>(null)
-  useEffect(() => { fetch(`${API_URL}/live/translate/status`).then((r) => r.json()).then(setSrv).catch(() => setSrv(null)) }, [])
+  useEffect(() => { void warmSession().then(() => { const s = sessionId(); return fetch(`${API_URL}/live/translate/status`, s ? { headers: { 'X-Hayyak-Session': s } } : undefined) }).then((r) => r.json()).then(setSrv).catch(() => setSrv(null)) }, [])
   const [notes, setNotes] = useState<{ ar: string; en: string; tone?: 'ok' | 'warn' }[]>([])
   const listening = useRef<null | (() => void)>(null)
   const spoken = useRef(new Set<string>())
