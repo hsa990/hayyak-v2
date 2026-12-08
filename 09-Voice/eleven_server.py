@@ -10,6 +10,9 @@ POST /tts     {"text": "...", "lang": "ar", "voice": "male" | "female", "model":
 flash = eleven_flash_v2_5: fast (first sound in under a second), half the credits, no Urdu.
 v3 = eleven_v3: more expressive, covers Urdu, about 2 seconds a sentence.
 
+Credit cap: one run of this server spends at most ELEVEN_BUDGET credits (default 5000), then refuses new lines
+(cached lines still play). Restart it to get a fresh cap. This protects the balance if the voice link leaks.
+
 Every result is saved in 09-Voice/cache/ (gitignored), keyed by text + voice + model: asking again costs nothing.
 Online only: the text leaves this computer. Same voice (George) and model (v3) as the recordings, so it sounds the same.
 """
@@ -30,6 +33,8 @@ if not KEY:
 VOICES = {"male": "JBFqnCBsd6RMkjVDRZzb", "female": "EXAVITQu4vr4xnSDxMaL"}  # ElevenLabs' standard George and Sarah
 MODELS = {"v3": "eleven_v3", "flash": "eleven_flash_v2_5"}
 MAX_CHARS = 400  # one request may not eat the month's credits by accident
+BUDGET = int(os.environ.get("ELEVEN_BUDGET", "5000"))  # most credits this run may spend
+spent = 0  # credits spent since this server started
 lock = threading.Lock()
 
 
@@ -38,6 +43,7 @@ def usage():
 
 
 def synth(text, lang, voice, model="v3"):
+    global spent
     model = MODELS.get(model, MODELS["v3"])
     if model == MODELS["flash"] and lang == "ur":  # checked here so a refusal never reaches the API
         raise ValueError("Flash has no Urdu. Pick v3 for Urdu.")
@@ -48,6 +54,8 @@ def synth(text, lang, voice, model="v3"):
     path = os.path.join(CACHE, key + ".mp3")
     if os.path.exists(path):
         return open(path, "rb").read(), True
+    if spent + len(text) > BUDGET:  # checked before calling ElevenLabs, so the cap is never passed by much
+        raise ValueError(f"credit cap reached ({spent} of {BUDGET} this run); restart the server or raise ELEVEN_BUDGET")
     body = json.dumps({"text": text, "model_id": model, "language_code": lang}).encode()
     req = urllib.request.Request(
         f"https://api.elevenlabs.io/v1/text-to-speech/{VOICES.get(voice, VOICES['male'])}?output_format=mp3_44100_128",
@@ -60,9 +68,10 @@ def synth(text, lang, voice, model="v3"):
     cost = int(r.headers.get("character-cost") or len(text))
     open(path, "wb").write(audio)
     with lock:
+        spent += cost
         u = usage(); u["chars"] += cost; u["requests"] += 1
         json.dump(u, open(USAGE, "w"))
-    print(f"{model} {lang} {voice} cost {cost}, total {u['chars']}: {text[:50]}", flush=True)
+    print(f"{model} {lang} {voice} cost {cost}, this run {spent}/{BUDGET}: {text[:50]}", flush=True)
     return audio, False
 
 
@@ -78,7 +87,7 @@ class H(BaseHTTPRequestHandler):
 
     def do_GET(self):
         self.send_response(200); self._cors(); self.send_header("Content-Type", "application/json"); self.end_headers()
-        self.wfile.write(json.dumps({"ok": True, "used": usage()["chars"]}).encode())
+        self.wfile.write(json.dumps({"ok": True, "used": usage()["chars"], "spent_this_run": spent, "budget": BUDGET}).encode())
 
     def do_POST(self):
         try:
@@ -91,11 +100,12 @@ class H(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(audio)
         except Exception as ex:
+            print("refused:", ex, flush=True)
             self.send_response(500); self._cors(); self.end_headers(); self.wfile.write(str(ex).encode())
 
     def log_message(self, *a):
         pass
 
 
-print("ElevenLabs server on http://127.0.0.1:5186")
+print(f"ElevenLabs server on http://127.0.0.1:5186 (credit cap this run: {BUDGET})", flush=True)
 ThreadingHTTPServer(("127.0.0.1", 5186), H).serve_forever()

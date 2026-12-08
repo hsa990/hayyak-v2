@@ -48,6 +48,26 @@ const ENGINE_KEY = 'hayyak.voice.engine'
 const DIALECT_KEY = 'hayyak.voice.dialect'
 const OMNI = 'http://127.0.0.1:5182'
 const ELEVEN = 'http://127.0.0.1:5186' // live ElevenLabs: the key stays in that server (09-Voice/eleven_server.py)
+// Voice link: on another device (the judges' screen on the Netlify site) the servers above are not there. The demo
+// laptop opens a Cloudflare tunnel to 09-Voice/voice_gateway.py and gives its https link here, either in the Voice box
+// or once in the address: ...?voice=https://xyz.trycloudflare.com#/call. It is saved, so later visits keep it.
+const LINK_KEY = 'hayyak.voice.link'
+let voiceLink = ''
+try {
+  const fromUrl = new URLSearchParams(location.search).get('voice')
+  if (fromUrl !== null) {
+    localStorage.setItem(LINK_KEY, fromUrl.trim().replace(/\/+$/, ''))
+    history.replaceState(null, '', location.pathname + location.hash) // keep the address clean
+  }
+  voiceLink = localStorage.getItem(LINK_KEY) || ''
+} catch { /* no storage: no link */ }
+export function setVoiceLink(l: string) {
+  voiceLink = l.trim().replace(/\/+$/, '')
+  try { if (voiceLink) localStorage.setItem(LINK_KEY, voiceLink); else localStorage.removeItem(LINK_KEY) } catch { /* ignore */ }
+}
+const elevenUrl = () => (voiceLink ? voiceLink + '/eleven' : ELEVEN)
+const omniUrl = () => (voiceLink ? voiceLink + '/omni' : OMNI)
+const quick = (url: string) => fetch(url, { signal: AbortSignal.timeout(4000) }).then((r) => r.ok).catch(() => false)
 const CLIPS = `${import.meta.env.BASE_URL}voice/v3/`
 const stored = <T extends string>(k: string, d: T): T => { try { return (localStorage.getItem(k) as T) || d } catch { return d } }
 let engine: VoiceEngine = stored<VoiceEngine>(ENGINE_KEY, 'v3')
@@ -111,7 +131,7 @@ async function speakClips(files: string[]): Promise<boolean> {
 /** One line from live ElevenLabs v3 (same voice as the recordings). false if the server is off or fails. */
 async function speakEleven(text: string, lang: CallLang): Promise<boolean> {
   try {
-    const r = await fetch(ELEVEN + '/tts', {
+    const r = await fetch(elevenUrl() + '/tts', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, lang, voice: 'male', model: 'v3' }),
     })
@@ -130,7 +150,7 @@ async function speakEleven(text: string, lang: CallLang): Promise<boolean> {
 /** One line from the local OmniVoice server. false if the server is off or fails (the caller falls back). */
 async function speakOmni(text: string, lang: CallLang): Promise<boolean> {
   try {
-    const r = await fetch(OMNI + '/tts', {
+    const r = await fetch(omniUrl() + '/tts', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       // OmniVoice takes a dialect code for Arabic
       body: JSON.stringify({ text, lang: lang === 'ar' ? dialect : lang, voice: 'male' }),
@@ -327,22 +347,24 @@ function mountPicker() {
     '<select data-k="engine"><option value="v3">ElevenLabs v3 (recorded)</option><option value="omnivoice">OmniVoice (local)</option>' +
     '<option value="browser">Browser</option></select>' +
     '<select data-k="dialect" title="Arabic dialect for OmniVoice">' + DIALECTS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('') + '</select>' +
+    '<input data-k="link" placeholder="voice link (other device)" title="https link from 09-Voice/start_live_voice.ps1. Empty = this computer" style="width:190px;font:11px monospace">' +
     '<span data-k="state" style="color:#5d6b64"></span>'
   const sel = (k: string) => box.querySelector(`[data-k="${k}"]`) as HTMLSelectElement
   const state = box.querySelector('[data-k="state"]') as HTMLSpanElement
   sel('engine').value = engine
   sel('dialect').value = dialect
+  const link = box.querySelector('[data-k="link"]') as HTMLInputElement
+  link.value = voiceLink
+  link.onchange = () => { setVoiceLink(link.value); link.value = voiceLink; void check() }
   const check = async () => {
     sel('dialect').style.display = engine === 'browser' ? 'none' : ''
     if (engine === 'browser') { state.textContent = ''; return }
-    let omni = false
-    let live = false
-    try { omni = (await fetch(OMNI + '/health')).ok } catch { /* off */ }
-    if (engine === 'v3') { try { live = (await fetch(ELEVEN + '/health')).ok } catch { /* off */ } }
+    const [omni, live] = await Promise.all([quick(omniUrl() + '/health'), engine === 'v3' ? quick(elevenUrl() + '/health') : false])
     const rest = live ? 'live ElevenLabs' : omni ? 'OmniVoice' : 'browser voice'
-    state.textContent = engine === 'v3'
+    const via = voiceLink ? ' (via link)' : ''
+    state.textContent = (engine === 'v3'
       ? `recorded: ar en ur hi id bn · other lines: ${rest}`
-      : omni ? '● OmniVoice on' : '● OmniVoice off: browser voice is used'
+      : omni ? '● OmniVoice on' : '● OmniVoice off: browser voice is used') + via
     state.style.color = engine === 'omnivoice' && !omni ? '#a33' : '#5d6b64'
   }
   sel('engine').onchange = () => { setVoiceEngine(sel('engine').value as VoiceEngine); void check() }
