@@ -28,8 +28,10 @@ TRANSITIONS = {
 LANGS = {"ar", "en", "ur", "id", "hi"}
 
 # Operator rules for priority and department (configurable: an operator would load its own table).
-# First matching rule wins. `when` keys: intent, outage (bool), line_status, reason_has (Arabic substring).
+# First matching rule wins. `when` keys: intent, outage (bool), line_status, repeat (bool), reason_has (Arabic substring).
 PRIORITY_RULES = [
+    {"when": {"repeat": True}, "priority": "high", "department": "technical_investigation",
+     "reason_ar": "اتصال متكرر: رجعت المشكلة نفسها بعد حلّ سابق من حيّاك"},
     {"when": {"line_status": "suspended"}, "priority": "high", "department": "account_services",
      "reason_ar": "الخط موقوف: الخدمة متوقفة كليًا"},
     {"when": {"intent": "internet", "outage": False}, "priority": "high", "department": "technical_investigation",
@@ -90,7 +92,9 @@ def _now() -> str:
 
 
 def _bucket() -> dict:
-    return store._state.setdefault("cases", {"tickets": {}, "outcomes": []})
+    b = store._state.setdefault("cases", {"tickets": {}, "outcomes": []})
+    b.setdefault("calls", [])
+    return b
 
 
 def _match(when: dict, facts: dict) -> bool:
@@ -124,7 +128,8 @@ def proposal(body: dict) -> dict:
     """The ticket HAYYAK proposes, for the agent to review and edit before submitting (nothing is stored)."""
     lang = body.get("language") if body.get("language") in LANGS else "ar"
     line = _line_facts(body["msisdn"])
-    facts = {"intent": body.get("intent"), "outage": bool(body.get("outage")),
+    repeat_of = body.get("repeat_of") or None
+    facts = {"intent": body.get("intent"), "outage": bool(body.get("outage")), "repeat": bool(repeat_of),
              "line_status": (line or {}).get("status"), "reason_ar": body.get("unresolved_reason_ar")}
     cls = classify(facts)
     existing = find_open(body["case_ref"])
@@ -139,6 +144,8 @@ def proposal(body: dict) -> dict:
         "follow_up": {"required": True, "channel": "sms_simulated", "language": lang,
                       "first_update_within_hours": min(cls["sla_hours"], 24)},
         "duplicate_of": existing["id"] if existing else None,
+        "repeat_of": repeat_of,
+        "previous_call": call_by_ref(repeat_of) if repeat_of else None,
     }
 
 
@@ -254,3 +261,47 @@ def metrics() -> dict:
         "verified_ticket_resolutions": sum(1 for t in tickets if t["status"] in {"resolved", "closed"} and (t["resolution"] or {}).get("verified")),
         "note": "resolutions count only when verified with the operator; transfers and tickets are not resolutions",
     }
+
+
+# ---------- call log: every call HAYYAK closed, so a repeat call is recognised on the server ----------
+CALL_OUTCOMES = {"ai_resolved", "handoff", "abandoned"}
+REPEAT_WINDOW_HOURS = 24
+
+
+def record_call(body: dict) -> dict:
+    """Log one finished call: what HAYYAK understood, what it did, and the caller's spoken consents, word for word."""
+    if body.get("outcome") not in CALL_OUTCOMES:
+        raise OperatorError(f"unknown call outcome {body.get('outcome')}", 422)
+    lang = body.get("language") if body.get("language") in LANGS else "ar"
+    rec = {"case_ref": body["case_ref"], "msisdn": body["msisdn"], "language": lang, "intent": body.get("intent"),
+           "outcome": body["outcome"], "steps": list(body.get("steps") or []), "consents": list(body.get("consents") or []),
+           "verified": bool(body.get("verified")), "at": _now()}
+    calls = _bucket()["calls"]
+    calls[:] = [c for c in calls if c["case_ref"] != rec["case_ref"]] + [rec]  # one record per call (last write wins)
+    store.log_event(rec["msisdn"], "call_logged", f"{rec['case_ref']} · {rec['intent']} · {rec['outcome']}", source="cases")
+    return rec
+
+
+def calls_for(msisdn: str) -> list:
+    return sorted((c for c in _bucket()["calls"] if c["msisdn"] == msisdn), key=lambda c: c["at"], reverse=True)
+
+
+def call_by_ref(case_ref: str) -> Optional[dict]:
+    return next((c for c in _bucket()["calls"] if c["case_ref"] == case_ref), None)
+
+
+def repeat_check(msisdn: str, intent: Optional[str] = None, window_hours: float = REPEAT_WINDOW_HOURS) -> dict:
+    """Is this a repeat call? Yes when the same number had a call HAYYAK closed as resolved (and verified) within the
+    window, for the same problem when an intent is given. Also returns any open ticket for that number."""
+    now = datetime.now(timezone.utc)
+    prev = None
+    for c in calls_for(msisdn):
+        age_h = (now - datetime.fromisoformat(c["at"])).total_seconds() / 3600
+        if age_h > window_hours:
+            break
+        if c["outcome"] == "ai_resolved" and (intent is None or c["intent"] == intent):
+            prev = {**c, "minutes_ago": round(age_h * 60)}
+            break
+    open_t = next((t for t in list_tickets() if t["msisdn"] == msisdn and t["status"] in OPEN_STATUSES), None)
+    return {"msisdn": msisdn, "intent": intent, "window_hours": window_hours, "repeat": prev is not None,
+            "previous": prev, "open_ticket": open_t["id"] if open_t else None}
